@@ -1,5 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers */
-import { Cause, Effect, Exit } from 'effect';
+import { Cause, Effect, Exit, Option } from 'effect';
 import {
 	Component,
 	getLinkpath,
@@ -534,13 +534,18 @@ class TavernView extends ItemView {
 			return;
 		}
 		const exit = await Effect.runPromiseExit(
-			Effect.tryPromise({ catch: (error) => String(error), try: create }),
+			Effect.tryPromise({
+				catch: errorMessage,
+				try: create,
+			}),
 		);
 		if (this.closed) {
 			return;
 		}
 		if (Exit.isFailure(exit)) {
-			new Notice(`Tavern could not create a project: ${Cause.pretty(exit.cause)}`);
+			new Notice(
+				`Tavern could not create a project: ${Option.getOrElse(Cause.failureOption(exit.cause), () => 'Unknown error')}`,
+			);
 			return;
 		}
 		await this.refreshProjects();
@@ -2577,6 +2582,13 @@ class TavernView extends ItemView {
 		return handle;
 	}
 }
+
+const errorMessage = (error: unknown): string => {
+	if (error instanceof Error) {
+		return error.message;
+	}
+	return String(error);
+};
 
 const sidebarProjectSections = (projects: ProjectSummary[]): SidebarProjectSection[] => {
 	const sections = new Map<string, ProjectSummary[]>();

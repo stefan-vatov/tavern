@@ -112,4 +112,3 @@ const createDailyNoteFromTemplate = async (
 };
 
 export { createDailyNoteFromTemplate, ensureFolder, getTemplate, getTemplater };
-export type { TemplaterCreator };
