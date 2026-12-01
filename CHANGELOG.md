@@ -1,3 +1,15 @@
+# [1.11.0](https://github.com/stefan-vatov/tavern/compare/1.10.0...1.11.0) (2026-12-01)
+
+### Bug Fixes
+
+- **view:** show a clean new project error message ([9c14c5d](https://github.com/stefan-vatov/tavern/commit/9c14c5d900ce6edd3b193c8cf6eac27fffaf160e))
+
+### Features
+
+- **projects:** add focused frontmatter field with migration ([6d06eab](https://github.com/stefan-vatov/tavern/commit/6d06eabd6798b9cbe427bdcee91cbb5e3b09934b))
+- **projects:** pin new project button and record focused projects in canon ([c8d0b52](https://github.com/stefan-vatov/tavern/commit/c8d0b524f0c777f0f1e6040d4c85c293314fd6fc))
+- **view:** add focused strip, focus toggle and new project button ([c7410b0](https://github.com/stefan-vatov/tavern/commit/c7410b00ef6aa6b0f37d5f570333f732936b7667))
+
 # [1.10.0](https://github.com/stefan-vatov/tavern/compare/1.9.4...1.10.0) (2026-11-21)
 
 ### Features
