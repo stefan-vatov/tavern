@@ -74,6 +74,8 @@
 	scrollbar-color: #3a3e43 var(--tavern-bg);
 }
 .tavern-panel-list {
+	display: flex;
+	flex-direction: column;
 	padding: 12px 8px;
 	border-right: 1px solid #303337;
 	background: #191b1c;
@@ -1608,23 +1610,29 @@
 	font-family: var(--font-monospace);
 }
 
-.tavern-new-project {
+.tavern-panel-list > .tavern-list-items {
+	flex: 1 0 auto;
+}
+.tavern-container .tavern-new-project {
 	position: sticky;
 	bottom: 0;
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	width: 100%;
 	margin-top: 12px;
 	padding: 8px 10px;
+	justify-content: center;
 	border: 1px solid #303337;
 	border-radius: 6px;
 	background: #191b1c;
+	box-shadow: none;
 	color: #bfc5cd;
 	font-size: 12px;
 	cursor: pointer;
 }
-.tavern-new-project:hover {
+.tavern-container .tavern-new-project:hover {
 	background: #25292c;
 	color: #eef0f2;
 }

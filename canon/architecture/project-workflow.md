@@ -7,7 +7,9 @@ validation:
   - test/project-note.test.ts
   - test/project-library.test.ts
   - test/view.test.ts
+  - test/project-focus.test.ts
 related:
+  - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
   - ./persistence.md
 ---
@@ -34,6 +36,28 @@ creation is rejected, as are operations on missing tasks. Editor cleanup of
 cleared rows follows the shared task-editing contract.
 Dropping a task onto itself leaves it unchanged. Positioned moves between
 different project notes are rejected.
+
+## Focused projects and new projects
+
+A project note's frontmatter `focused: true` marks it focused; `false` or an
+absent field means not focused. Focused projects appear in an informational
+strip at the top of the detail pane; selecting one opens it, and the strip is
+omitted when none are focused. A control in the project toolbar toggles the
+field in the note. This is separate from `Status`, `Category`, and the folder
+grouping in the sidebar.
+
+When a Tavern view first loads in a plugin session, project notes in the
+configured folders that lack `focused` receive `focused: false` in their
+frontmatter. Existing values are never changed, notes that are not Tavern
+projects are untouched, and the template file is not edited.
+
+**New Project** requires an enabled Templater plugin and a template file chosen
+in Tavern settings. Tavern asks Templater to create an `Untitled` note in the
+first configured project folder, creating that folder if needed, without
+opening it; the template supplies the name and final location. Missing
+configuration, a missing template, unavailable Templater, or failed rendering
+is a visible error, and no basic note is created. The resulting note is selected
+when it is a project note in the configured folders.
 
 ## Focus queue and search
 
