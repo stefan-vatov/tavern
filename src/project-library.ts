@@ -1,5 +1,6 @@
 /* eslint-disable eslint/func-style, eslint/no-magic-numbers, eslint/no-ternary */
 import { Effect } from 'effect';
+import { isFocusedValue } from './project-focus';
 import { indentWidth, parseProjectNote, type ProjectNote, type ProjectTask } from './project-note';
 
 type ProjectSourceFile = {
@@ -18,6 +19,7 @@ type ProjectLibrary = {
 
 type ProjectSummary = {
 	category: string | undefined;
+	focused: boolean;
 	folderName: string;
 	note: ProjectNote;
 	path: string;
@@ -215,6 +217,7 @@ const taskTreeKeysFromIndex = (
 
 const projectSummary = (path: string, note: ProjectNote): ProjectSummary => ({
 	category: note.frontmatter.Category,
+	focused: isFocusedValue(note.frontmatter.focused),
 	folderName: projectFolderName(path),
 	note,
 	path,

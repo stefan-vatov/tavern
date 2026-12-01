@@ -8,6 +8,8 @@ import {
 	deleteVaultProjectTask,
 	editVaultProjectTask,
 	loadVaultProjectLibrary,
+	migrateVaultFocusedField,
+	setVaultProjectFocused,
 	moveVaultProjectTask,
 	moveVaultProjectTaskToPosition,
 	type ProjectVault,
@@ -379,4 +381,30 @@ describe('project vault adapter', () => {
 			expect(files['04_ProjectsPi.md']).toBe(PROJECT_MARKDOWN);
 		},
 	);
+
+	it('should migrate project notes lacking focused and leave everything else alone', async () => {
+		const { files, vault } = buildVault({
+			'04_Projects/Pi.md': PROJECT_MARKDOWN,
+			'04_Projects/Done.md': PROJECT_MARKDOWN.replace('tavern:', 'focused: true\ntavern:'),
+			'04_Projects/Plain.md': '# Plain\n',
+			'Other/Pi.md': PROJECT_MARKDOWN,
+		});
+
+		const count = await Effect.runPromise(migrateVaultFocusedField(vault, ['04_Projects']));
+
+		expect(count).toBe(1);
+		expect(files['04_Projects/Pi.md']).toContain('tavern: project\nfocused: false\n---');
+		expect(files['04_Projects/Done.md']).toContain('focused: true');
+		expect(files['04_Projects/Plain.md']).toBe('# Plain\n');
+		expect(files['Other/Pi.md']).toBe(PROJECT_MARKDOWN);
+		expect(await Effect.runPromise(migrateVaultFocusedField(vault, ['04_Projects']))).toBe(0);
+	});
+
+	it('should toggle focused on a project note', async () => {
+		const { files, vault } = buildVault({ '04_Projects/Pi.md': PROJECT_MARKDOWN });
+
+		await Effect.runPromise(setVaultProjectFocused(vault, '04_Projects/Pi.md', true));
+
+		expect(files['04_Projects/Pi.md']).toContain('focused: true');
+	});
 });

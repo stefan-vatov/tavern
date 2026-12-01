@@ -1,4 +1,4 @@
-/* eslint-disable eslint/func-names, eslint/func-style, eslint/new-cap */
+/* eslint-disable eslint/func-names, eslint/func-style, eslint/new-cap, eslint/no-magic-numbers */
 import { Data, Effect } from 'effect';
 import {
 	addProjectTask,
@@ -20,7 +20,12 @@ import {
 	type ProjectLibrary,
 	type ProjectSourceFile,
 } from './project-library';
-import type { ProjectTaskDropPlacement, ProjectTaskReorderDirection } from './project-note';
+import { hasFocusedField, withFocusedField } from './project-focus';
+import {
+	parseProjectNote,
+	type ProjectTaskDropPlacement,
+	type ProjectTaskReorderDirection,
+} from './project-note';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 
 type ProjectVaultFile = {
@@ -88,6 +93,39 @@ const loadVaultProjectLibrary = (
 			}),
 		),
 	);
+
+const setVaultProjectFocused = (
+	vault: ProjectVault,
+	projectPath: string,
+	focused: boolean,
+): Effect.Effect<void, VaultActionError> =>
+	updateProjectSource(vault, projectPath, (markdown) =>
+		Effect.succeed(withFocusedField(markdown, focused)),
+	);
+
+/** Adds `focused: false` to project notes in the folders that lack the field. Returns the count migrated. */
+const migrateVaultFocusedField = (vault: ProjectVault, folders: string[]): Effect.Effect<number> =>
+	Effect.forEach(
+		vault.getMarkdownFiles().filter((file) => isInsideAnyFolder(file.path, folders)),
+		(file) =>
+			Effect.gen(function* () {
+				const markdown = yield* Effect.tryPromise({
+					catch: () =>
+						new ProjectVaultError({ message: 'Unable to read project file.', path: file.path }),
+					try: () => vault.read(file),
+				});
+				if (hasFocusedField(markdown)) {
+					return 0;
+				}
+				yield* parseProjectNote(markdown);
+				yield* Effect.tryPromise({
+					catch: () =>
+						new ProjectVaultError({ message: 'Unable to write project file.', path: file.path }),
+					try: () => vault.modify(file, withFocusedField(markdown, false)),
+				});
+				return 1;
+			}).pipe(Effect.catchAll(() => Effect.succeed(0))),
+	).pipe(Effect.map((counts) => counts.reduce((total, count) => total + count, 0)));
 
 const addVaultProjectTask = ({
 	projectPath,
@@ -294,8 +332,10 @@ export {
 	editVaultProjectTaskPlan,
 	loadVaultProjectLibrary,
 	moveVaultProjectTask,
+	migrateVaultFocusedField,
 	moveVaultProjectTaskToPosition,
 	ProjectVaultError,
 	reorderVaultProjectTask,
+	setVaultProjectFocused,
 };
 export type { ProjectVault, ProjectVaultFile, VaultActionError };
