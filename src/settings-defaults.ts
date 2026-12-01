@@ -7,6 +7,7 @@ interface TavernSettings {
 	dailyLogTemplate?: string;
 	dailyTaskLinks?: DailyTaskLink[];
 	projectFolders: string[];
+	projectTemplate?: string;
 	sidebarCollapsedSections?: string[];
 	tavernName: string;
 }
@@ -18,6 +19,7 @@ const DEFAULT_SETTINGS: TavernSettings = {
 	dailyLogTemplate: '',
 	dailyTaskLinks: [],
 	projectFolders: ['04_Projects'],
+	projectTemplate: '',
 	sidebarCollapsedSections: [],
 	tavernName: 'Tavern',
 };

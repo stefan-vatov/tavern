@@ -11,13 +11,14 @@ import { DEFAULT_SETTINGS } from './settings-defaults';
 import { normalizeTavernName, parseProjectFolders } from './settings-model';
 import TavernPlugin from './main';
 
-class DailyTemplatePicker extends FuzzySuggestModal<TFile> {
+class TemplatePicker extends FuzzySuggestModal<TFile> {
 	constructor(
 		app: App,
+		placeholder: string,
 		private readonly choose: (file: TFile) => Promise<void>,
 	) {
 		super(app);
-		this.setPlaceholder('Choose a daily log template');
+		this.setPlaceholder(placeholder);
 	}
 
 	getItems(): TFile[] {
@@ -43,6 +44,7 @@ export class TavernSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	// eslint-disable-next-line eslint/max-statements
 	display(): void {
 		const { containerEl } = this;
 
@@ -109,7 +111,41 @@ export class TavernSettingTab extends PluginSettingTab {
 			})
 			.addButton((button) =>
 				button.setButtonText('Choose').onClick(() => {
-					new DailyTemplatePicker(this.app, (file) => saveTemplate(file.path)).open();
+					new TemplatePicker(this.app, 'Choose a daily log template', (file) =>
+						saveTemplate(file.path),
+					).open();
+				}),
+			);
+
+		let projectTemplateInput: TextComponent | undefined = undefined;
+		const saveProjectTemplate = async (value: string) => {
+			const previous = this.plugin.settings.projectTemplate ?? '';
+			this.plugin.settings.projectTemplate = value.trim();
+			try {
+				await this.plugin.saveSettings();
+			} catch (error) {
+				this.plugin.settings.projectTemplate = previous;
+				new Notice(`Tavern could not save the project template: ${String(error)}`);
+			}
+			projectTemplateInput?.setValue(this.plugin.settings.projectTemplate);
+		};
+		new Setting(containerEl)
+			.setName('New project template')
+			.setDesc(
+				'Templater template used by New Project. It runs in the first project source folder and should ask for the name.',
+			)
+			.addText((text) => {
+				projectTemplateInput = text;
+				text
+					.setPlaceholder('Templates/Project Template.md')
+					.setValue(this.plugin.settings.projectTemplate ?? '')
+					.onChange(saveProjectTemplate);
+			})
+			.addButton((button) =>
+				button.setButtonText('Choose').onClick(() => {
+					new TemplatePicker(this.app, 'Choose a project template', (file) =>
+						saveProjectTemplate(file.path),
+					).open();
 				}),
 			);
 

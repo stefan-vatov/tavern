@@ -491,6 +491,7 @@ describe('Tavern app window', () => {
 			dailyLogTemplate: '',
 			dailyTaskLinks: [],
 			projectFolders: ['Projects'],
+			projectTemplate: '',
 			sidebarCollapsedSections: [],
 			tavernName: 'Tavern',
 		});

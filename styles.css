@@ -1607,3 +1607,64 @@
 	width: 100%;
 	font-family: var(--font-monospace);
 }
+
+.tavern-new-project {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	margin-top: 12px;
+	padding: 8px 10px;
+	border: 1px solid #303337;
+	border-radius: 6px;
+	background: #191b1c;
+	color: #bfc5cd;
+	font-size: 12px;
+	cursor: pointer;
+}
+.tavern-new-project:hover {
+	background: #25292c;
+	color: #eef0f2;
+}
+.tavern-new-project-icon svg {
+	width: 13px;
+	height: 13px;
+}
+.tavern-focused-projects {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+	padding: 10px 24px;
+	border-bottom: 1px solid #303337;
+	background: #1d1f20;
+}
+.tavern-focused-label {
+	color: #7e8790;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.tavern-container .tavern-focused-chip {
+	height: 22px;
+	padding: 0 9px;
+	border: 1px solid #34373b;
+	border-radius: 11px;
+	background: transparent;
+	color: #bfc5cd;
+	font-size: 12px;
+	cursor: pointer;
+}
+.tavern-container .tavern-focused-chip:hover,
+.tavern-container .tavern-focused-chip.is-selected {
+	background: #292d31;
+	color: #eef0f2;
+}
+.tavern-container .tavern-focus-btn.is-focused {
+	color: #e0b44c;
+	opacity: 1;
+}

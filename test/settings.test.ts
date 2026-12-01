@@ -122,21 +122,23 @@ describe('settings tab', () => {
 		tab.display();
 		await textControls[0]?.onChangeHandler?.(' Project Pub ');
 		await textControls[1]?.onChangeHandler?.(' /Daily Notes/Logs/ ');
-		await textControls[3]?.onChangeHandler?.('04_Projects, 05_Areas,, ');
+		await textControls[4]?.onChangeHandler?.('04_Projects, 05_Areas,, ');
 
 		expect(empty).toHaveBeenCalled();
 		expect(settingRecords.map((record) => record.name)).toEqual([
 			'Tavern name',
 			'Daily log folder',
 			'Daily log template',
+			'New project template',
 			'Project source folders',
 		]);
-		expect(settingRecords[3]?.desc).toBe(
+		expect(settingRecords[4]?.desc).toBe(
 			'Comma-separated vault folders Tavern scans for project notes, such as 04_Projects.',
 		);
 		expect(textControls.map((control) => control.value)).toEqual([
 			'Tavern',
 			'02_Daily_Log/Daily_Log',
+			'',
 			'',
 			'04_Projects',
 		]);

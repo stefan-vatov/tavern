@@ -1,12 +1,14 @@
 import { Notice, Platform, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { DailyLogService } from './daily-log-service';
 import { createDailyNoteFromTemplate } from './daily-note-creator';
+import { Effect } from 'effect';
+import { createProjectFromTemplate } from './project-note-creator';
 import { DailyLogStore, type DailyLogVault } from './daily-log-store';
 import { createTavernViewState } from './project-mode';
 import { DEFAULT_SETTINGS, TavernSettingTab } from './settings';
 import type { TavernSettings } from './settings-defaults';
 import { TAVERN_VIEW_TYPE, TavernView } from './view';
-import type { ProjectVault } from './project-vault';
+import { migrateVaultFocusedField, type ProjectVault } from './project-vault';
 
 const EMPTY_LEAF_COUNT = 0;
 const FIRST_LEAF_INDEX = 0;
@@ -63,7 +65,21 @@ class TavernPlugin extends Plugin {
 			TAVERN_VIEW_TYPE,
 			(leaf) =>
 				new TavernView(leaf, {
+					createProject: () =>
+						createProjectFromTemplate(
+							this.app,
+							this.settings.projectTemplate ?? '',
+							this.settings.projectFolders[FIRST_LEAF_INDEX] ??
+								DEFAULT_SETTINGS.projectFolders[FIRST_LEAF_INDEX]!,
+						),
 					dailyLogs: this.dailyLogs,
+					migrateProjects: () =>
+						Effect.runPromise(
+							migrateVaultFocusedField(
+								this.app.vault as unknown as ProjectVault,
+								this.settings.projectFolders,
+							),
+						),
 					saveSettings: () => this.saveSettings(),
 					settings: this.settings,
 					vault: this.app.vault as unknown as ProjectVault,

@@ -1,5 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers */
-import { Effect, Exit } from 'effect';
+import { Cause, Effect, Exit } from 'effect';
 import {
 	Component,
 	getLinkpath,
@@ -34,6 +34,7 @@ import {
 	moveVaultProjectTask,
 	moveVaultProjectTaskToPosition,
 	reorderVaultProjectTask,
+	setVaultProjectFocused,
 	type ProjectVault,
 } from './project-vault';
 import { TAVERN_VIEW_TYPE } from './project-mode';
@@ -74,6 +75,8 @@ type SidebarProjectSection = {
 };
 
 type TavernViewDeps = {
+	migrateProjects?: () => Promise<unknown>;
+	createProject?: () => Promise<string>;
 	taskSearch?: TaskSearchClient;
 	dailyLogs?: DailyLogController;
 	saveSettings: () => Promise<void>;
@@ -113,6 +116,7 @@ class TavernView extends ItemView {
 	private errorMessage: string | null = null;
 	private library: ProjectLibrary = EMPTY_LIBRARY;
 	private loading = true;
+	private focusedFieldMigrated = false;
 	private availableTasksCollapsed: boolean;
 	private boardPage: TavernBoardPage = 'global';
 	private globalTaskQuery = '';
@@ -315,6 +319,11 @@ class TavernView extends ItemView {
 		const revision = ++this.refreshRevision;
 		this.errorMessage = null;
 
+		if (!this.focusedFieldMigrated) {
+			this.focusedFieldMigrated = true;
+			await this.deps.migrateProjects?.();
+		}
+
 		const exit = await Effect.runPromiseExit(
 			loadVaultProjectLibrary(
 				this.deps.vault,
@@ -500,7 +509,71 @@ class TavernView extends ItemView {
 		this.renderSearch(containerEl);
 		const itemsEl = containerEl.createDiv('tavern-list-items');
 		this.renderListItems(itemsEl);
+		this.renderNewProjectButton(containerEl);
 		onQueryChange();
+	}
+
+	private renderNewProjectButton(containerEl: HTMLElement): void {
+		if (!this.deps.createProject) {
+			return;
+		}
+		const button = containerEl.createEl('button', {
+			cls: 'tavern-new-project',
+			attr: { 'aria-label': 'New project' },
+		});
+		setIcon(button.createSpan('tavern-new-project-icon'), 'plus');
+		button.createSpan({ text: 'New Project' });
+		this.renderEvents.registerDomEvent(button, 'click', () => {
+			void this.createProject();
+		});
+	}
+
+	private async createProject(): Promise<void> {
+		const create = this.deps.createProject;
+		if (!create) {
+			return;
+		}
+		const exit = await Effect.runPromiseExit(
+			Effect.tryPromise({ catch: (error) => String(error), try: create }),
+		);
+		if (this.closed) {
+			return;
+		}
+		if (Exit.isFailure(exit)) {
+			new Notice(`Tavern could not create a project: ${Cause.pretty(exit.cause)}`);
+			return;
+		}
+		await this.refreshProjects();
+		if (this.library.projects.some((project) => project.path === exit.value)) {
+			this.boardPage = 'project';
+			this.selectedPath = exit.value;
+			this.projectQuery = '';
+			this.renderShell(true);
+		}
+	}
+
+	private renderFocusedProjects(containerEl: HTMLElement): void {
+		const focused = this.library.projects.filter((project) => project.focused);
+		if (focused.length === 0) {
+			return;
+		}
+		const strip = containerEl.createDiv('tavern-focused-projects');
+		strip.createSpan({ cls: 'tavern-focused-label', text: 'Focused' });
+		for (const project of focused) {
+			const chip = strip.createEl('button', { cls: 'tavern-focused-chip', text: project.title });
+			if (this.boardPage === 'project' && project.path === this.selectedPath) {
+				chip.addClass('is-selected');
+			}
+			this.renderEvents.registerDomEvent(chip, 'click', () => {
+				const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
+				this.boardPage = 'project';
+				if (this.selectedPath !== project.path) {
+					this.projectQuery = '';
+				}
+				this.selectedPath = project.path;
+				this.renderShell(animateDetail);
+			});
+		}
 	}
 
 	private renderListItems(itemsEl: HTMLElement): void {
@@ -1056,6 +1129,8 @@ class TavernView extends ItemView {
 				return;
 			}
 
+			this.renderFocusedProjects(containerEl);
+
 			if (this.boardPage === 'global') {
 				this.renderGlobalWorkQueue(containerEl);
 				return;
@@ -1220,6 +1295,27 @@ class TavernView extends ItemView {
 
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderSidebarToggle(right);
+		let focusLabel = 'Add to focused projects';
+		if (project.focused) {
+			focusLabel = 'Remove from focused projects';
+		}
+		const focusButton = right.createEl('button', {
+			cls: 'tavern-toolbar-btn tavern-focus-btn',
+			attr: {
+				'aria-label': focusLabel,
+				'aria-pressed': String(project.focused),
+			},
+		});
+		if (project.focused) {
+			focusButton.addClass('is-focused');
+		}
+		setIcon(focusButton, 'star');
+		this.renderEvents.registerDomEvent(focusButton, 'click', async () => {
+			await Effect.runPromiseExit(
+				setVaultProjectFocused(this.deps.vault, project.path, !project.focused),
+			);
+			await this.refreshProjects();
+		});
 		const refreshButton = right.createEl('button', {
 			cls: 'tavern-toolbar-btn',
 			attr: { 'aria-label': 'Refresh projects' },
