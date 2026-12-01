@@ -1,3 +1,9 @@
+# [1.12.0](https://github.com/stefan-vatov/tavern/compare/1.11.0...1.12.0) (2026-12-01)
+
+### Features
+
+- **sidebar:** drag projects between folder sections to move their notes ([5d09065](https://github.com/stefan-vatov/tavern/commit/5d09065eca615478ceeccb45a8c76997e80541e3))
+
 # [1.11.0](https://github.com/stefan-vatov/tavern/compare/1.10.0...1.11.0) (2026-12-01)
 
 ### Bug Fixes
