@@ -21,6 +21,7 @@ type ProjectSummary = {
 	category: string | undefined;
 	focused: boolean;
 	folderName: string;
+	folderPath: string;
 	note: ProjectNote;
 	path: string;
 	status: string | undefined;
@@ -219,6 +220,7 @@ const projectSummary = (path: string, note: ProjectNote): ProjectSummary => ({
 	category: note.frontmatter.Category,
 	focused: isFocusedValue(note.frontmatter.focused),
 	folderName: projectFolderName(path),
+	folderPath: parentFolderPath(path),
 	note,
 	path,
 	status: note.frontmatter.Status,
@@ -227,14 +229,21 @@ const projectSummary = (path: string, note: ProjectNote): ProjectSummary => ({
 
 const projectFolderName = (path: string): string => {
 	const parts = normalizePath(path).split('/');
-	const parentFolder = parts.length > 2 ? (parts.at(-2) ?? '') : '';
-	const normalizedFolder = parentFolder
+	return parts.length > 2 ? folderTitle(parentFolderPath(path)) : 'Projects';
+};
+
+/** Readable label for a folder: its last segment without ordering prefixes or separators. */
+const folderTitle = (folderPath: string): string => {
+	const normalizedFolder = (normalizePath(folderPath).split('/').at(-1) ?? '')
 		.replace(/^\d+[_ -]+/, '')
 		.replace(/[_-]+/g, ' ')
 		.trim();
 
 	return normalizedFolder.length > 0 ? normalizedFolder : 'Projects';
 };
+
+const parentFolderPath = (path: string): string =>
+	normalizePath(path).split('/').slice(0, -1).join('/');
 
 const isInsideAnyFolder = (path: string, folders: string[]): boolean => {
 	const normalizedPath = normalizePath(path);
@@ -330,7 +339,9 @@ export {
 	createProjectLibraryBuilder,
 	filterProjects,
 	filterTasks,
+	folderTitle,
 	isInsideAnyFolder,
+	parentFolderPath,
 	projectTasks,
 	selectedProjectTasks,
 	taskSelectionKey,

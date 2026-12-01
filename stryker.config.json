@@ -24,6 +24,7 @@
 		"src/project-board-model.ts",
 		"src/project-library.ts",
 		"src/project-mode.ts",
+		"src/project-move.ts",
 		"src/project-note.ts",
 		"src/project-vault.ts",
 		"src/settings-defaults.ts",

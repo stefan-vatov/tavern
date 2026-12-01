@@ -3,6 +3,7 @@ import { DailyLogService } from './daily-log-service';
 import { createDailyNoteFromTemplate } from './daily-note-creator';
 import { Effect } from 'effect';
 import { createProjectFromTemplate } from './project-note-creator';
+import { moveProjectToFolder } from './project-mover';
 import { DailyLogStore, type DailyLogVault } from './daily-log-store';
 import { createTavernViewState } from './project-mode';
 import { DEFAULT_SETTINGS, TavernSettingTab } from './settings';
@@ -73,6 +74,7 @@ class TavernPlugin extends Plugin {
 								DEFAULT_SETTINGS.projectFolders[FIRST_LEAF_INDEX]!,
 						),
 					dailyLogs: this.dailyLogs,
+					moveProject: (sourcePath, folder) => moveProjectToFolder(this.app, sourcePath, folder),
 					migrateProjects: () =>
 						Effect.runPromise(
 							migrateVaultFocusedField(

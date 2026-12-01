@@ -47,7 +47,8 @@ identity to every task in the vault.
 Human input is still needed before specifying:
 
 - Whether unlinked queue selections must survive externally edited task text,
-  reordered notes, renamed project files, or changes to the task-ID format,
+  reordered notes, project files renamed outside Tavern's own project moves,
+  or changes to the task-ID format,
   and what migration or recovery behavior should apply.
 - How simultaneous Tavern actions, external edits, or Obsidian Sync updates
   should resolve conflicting note writes, including any retry or recovery policy.

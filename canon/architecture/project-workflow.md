@@ -8,6 +8,7 @@ validation:
   - test/project-library.test.ts
   - test/view.test.ts
   - test/project-focus.test.ts
+  - test/project-move.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
@@ -58,6 +59,21 @@ opening it; the template supplies the name and final location. Missing
 configuration, a missing template, unavailable Templater, or failed rendering
 is a visible error, and no basic note is created. The resulting note is selected
 when it is a project note in the configured folders.
+
+## Sidebar sections and moving projects
+
+The sidebar groups project notes into sections named after their containing
+folder, without ordering prefixes; same-named folders in different groups share
+one section. Empty folders beside a folder that holds projects, inside the
+configured project folders, also appear as sections so they can receive a
+project.
+
+Dragging a project card onto another section moves its note into that
+section's folder through Obsidian's file manager, preferring the section's
+folder beside the note's current one. Dropping onto the note's own section does
+nothing. A missing note, a note of the same name in the destination, or a failed
+move is a visible error and leaves the note where it was. Focus-queue selections
+and the open project follow a note moved this way.
 
 ## Focus queue and search
 

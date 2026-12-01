@@ -33,6 +33,7 @@ type ProjectVaultFile = {
 };
 
 type ProjectVault = {
+	getAllFolders?: () => ProjectVaultFile[];
 	getMarkdownFiles: () => ProjectVaultFile[];
 	modify: (file: ProjectVaultFile, markdown: string) => Promise<void>;
 	read: (file: ProjectVaultFile) => Promise<string>;

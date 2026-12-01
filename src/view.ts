@@ -26,6 +26,12 @@ import {
 } from './project-library';
 import { indentWidth, type ProjectTask } from './project-note';
 import {
+	projectMoveFolder,
+	remapProjectTaskKeys,
+	sidebarProjectSections,
+	type SidebarProjectSection,
+} from './project-move';
+import {
 	addVaultProjectTaskPlan,
 	completeVaultProjectTask,
 	deleteVaultProjectTaskPlan,
@@ -62,6 +68,7 @@ const TASK_ID_MIME = 'text/plain';
 const TASK_QUEUE_KEY_MIME = 'application/x-tavern-task-key';
 const QUEUE_KEY_MIME = 'application/x-tavern-queue-key';
 const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
+const PROJECT_PATH_MIME = 'application/x-tavern-project-path';
 
 type ResizeConfig = {
 	cssVar: string;
@@ -69,14 +76,10 @@ type ResizeConfig = {
 	min: number;
 };
 
-type SidebarProjectSection = {
-	projects: ProjectSummary[];
-	title: string;
-};
-
 type TavernViewDeps = {
 	migrateProjects?: () => Promise<unknown>;
 	createProject?: () => Promise<string>;
+	moveProject?: (sourcePath: string, folder: string) => Effect.Effect<string, { message: string }>;
 	taskSearch?: TaskSearchClient;
 	dailyLogs?: DailyLogController;
 	saveSettings: () => Promise<void>;
@@ -113,6 +116,8 @@ class TavernView extends ItemView {
 	private dailyDay: string;
 	private dailyQuery = '';
 	private dragCleanup: (() => void) | null = null;
+	private projectDragPath: string | undefined;
+	private projectMoveInFlight = false;
 	private errorMessage: string | null = null;
 	private library: ProjectLibrary = EMPTY_LIBRARY;
 	private loading = true;
@@ -384,7 +389,8 @@ class TavernView extends ItemView {
 		const prunedBoardTaskKeys = originalBoardTaskKeys.filter(
 			(key) => currentTaskKeys.has(key) && !completedTreeKeys.has(key),
 		);
-		if (prunedBoardTaskKeys.length !== originalBoardTaskKeys.length) {
+		// A project note being moved by Tavern is briefly absent; its queue keys are remapped once the move lands.
+		if (!this.projectMoveInFlight && prunedBoardTaskKeys.length !== originalBoardTaskKeys.length) {
 			await this.updateBoardTaskKeys(prunedBoardTaskKeys);
 		}
 
@@ -595,8 +601,14 @@ class TavernView extends ItemView {
 			return;
 		}
 
-		for (const section of sidebarProjectSections(model.visibleProjects)) {
+		const sections = sidebarProjectSections(
+			model.visibleProjects,
+			(this.deps.vault.getAllFolders?.() ?? []).map((folder) => folder.path),
+			this.deps.settings.projectFolders,
+		);
+		for (const section of sections) {
 			const sectionEl = itemsEl.createDiv('tavern-sidebar-section');
+			this.registerProjectDropTarget(sectionEl, section);
 			const collapsed = this.sidebarCollapsedSections.has(section.title);
 			if (collapsed) {
 				sectionEl.addClass('is-collapsed');
@@ -638,6 +650,94 @@ class TavernView extends ItemView {
 		this.deps.settings.sidebarCollapsedSections = [...this.sidebarCollapsedSections];
 		void this.deps.saveSettings();
 		this.renderShell();
+	}
+
+	private makeProjectCardDraggable(card: HTMLElement, project: ProjectSummary): void {
+		card.draggable = true;
+		this.renderEvents.registerDomEvent(card, 'dragstart', (event) => {
+			this.projectDragPath = project.path;
+			card.addClass('is-dragging-project');
+			if (event.dataTransfer) {
+				event.dataTransfer.effectAllowed = 'move';
+				event.dataTransfer.setData(PROJECT_PATH_MIME, project.path);
+			}
+		});
+		this.renderEvents.registerDomEvent(card, 'dragend', () => {
+			this.projectDragPath = undefined;
+			card.removeClass('is-dragging-project');
+		});
+	}
+
+	private registerProjectDropTarget(sectionEl: HTMLElement, section: SidebarProjectSection): void {
+		const accepts = (sourcePath: string | undefined): sourcePath is string =>
+			sourcePath !== undefined && Option.isSome(projectMoveFolder(sourcePath, section.folderPaths));
+		this.renderEvents.registerDomEvent(sectionEl, 'dragover', (event) => {
+			const carriesProject = event.dataTransfer?.types.includes(PROJECT_PATH_MIME) ?? false;
+			if (!carriesProject || !accepts(this.projectDragPath)) {
+				return;
+			}
+			if (event.dataTransfer) {
+				event.dataTransfer.dropEffect = 'move';
+			}
+			this.markDropTarget(event, sectionEl);
+		});
+		this.renderEvents.registerDomEvent(sectionEl, 'dragleave', (event) => {
+			if (!sectionEl.contains(event.relatedTarget as Node | null)) {
+				this.clearDropTarget(sectionEl);
+			}
+		});
+		this.renderEvents.registerDomEvent(sectionEl, 'drop', (event) => {
+			this.clearDropTarget(sectionEl);
+			this.projectDragPath = undefined;
+			// Trust only the path this drag carries; a re-render mid-drag can leave stale view state.
+			const sourcePath = event.dataTransfer?.getData(PROJECT_PATH_MIME) || undefined;
+			if (!accepts(sourcePath)) {
+				return;
+			}
+			event.preventDefault();
+			void this.moveProjectToSection(sourcePath, section);
+		});
+	}
+
+	private async moveProjectToSection(
+		sourcePath: string,
+		section: SidebarProjectSection,
+	): Promise<void> {
+		const move = this.deps.moveProject;
+		const folder = projectMoveFolder(sourcePath, section.folderPaths);
+		if (!move || Option.isNone(folder)) {
+			return;
+		}
+		this.projectMoveInFlight = true;
+		const exit = await Effect.runPromiseExit(
+			move(sourcePath, folder.value).pipe(
+				Effect.tap((targetPath) => {
+					if (this.selectedPath === sourcePath) {
+						this.selectedPath = targetPath;
+					}
+					return Effect.tryPromise({
+						catch: () => ({ message: 'the note moved, but the focus queue could not be saved.' }),
+						try: () =>
+							this.updateBoardTaskKeys(
+								remapProjectTaskKeys(this.deps.settings.boardTaskKeys, sourcePath, targetPath),
+							),
+					});
+				}),
+			),
+		);
+		this.projectMoveInFlight = false;
+		if (this.closed) {
+			return;
+		}
+		if (Exit.isFailure(exit)) {
+			new Notice(
+				`Tavern could not move the project: ${Option.match(Cause.failureOption(exit.cause), {
+					onNone: () => 'Unknown error',
+					onSome: (error) => error.message,
+				})}`,
+			);
+		}
+		await this.refreshProjects();
 	}
 
 	private renderSearch(containerEl: HTMLElement): void {
@@ -1084,6 +1184,7 @@ class TavernView extends ItemView {
 		const header = card.createDiv('tavern-skill-header');
 		header.createSpan({ cls: 'tavern-skill-name', text: project.title });
 		this.renderProjectMeta(card, openTaskCount);
+		this.makeProjectCardDraggable(card, project);
 
 		this.renderEvents.registerDomEvent(card, 'click', () => {
 			const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
@@ -2588,17 +2689,6 @@ const errorMessage = (error: unknown): string => {
 		return error.message;
 	}
 	return String(error);
-};
-
-const sidebarProjectSections = (projects: ProjectSummary[]): SidebarProjectSection[] => {
-	const sections = new Map<string, ProjectSummary[]>();
-	for (const project of projects) {
-		sections.set(project.folderName, [...(sections.get(project.folderName) ?? []), project]);
-	}
-
-	return [...sections.entries()]
-		.sort(([left], [right]) => left.localeCompare(right))
-		.map(([title, sectionProjects]) => ({ projects: sectionProjects, title }));
 };
 
 type InlineMarkdownSegment =

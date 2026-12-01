@@ -1002,6 +1002,142 @@ describe('tavern view', () => {
 		expect(textValues(activeSection as FakeElement)).not.toContain('Pi');
 	});
 
+	describe('moving projects between sidebar sections', () => {
+		const PI_PATH = '04_Projects/01_Manage/Active/Pi.md';
+		const sidebarSection = (root: FakeElement, title: string): FakeElement | undefined =>
+			allElements(root)
+				.filter((element) => element.classes.has('tavern-sidebar-section'))
+				.find((element) => textValues(element)[0] === title);
+		const setup = (
+			moveProject: (source: string, folder: string) => Effect.Effect<string, { message: string }>,
+		) => {
+			const files: Record<string, string> = {
+				[PI_PATH]: PROJECT_MARKDOWN,
+				'04_Projects/01_Manage/Backlog/Blogging.md': OTHER_MARKDOWN,
+			};
+			const vault = {
+				...createVault(files),
+				getAllFolders: vi.fn(() =>
+					['Active', 'Backlog', 'Done'].map((name) => ({ path: `04_Projects/01_Manage/${name}` })),
+				),
+				getMarkdownFiles: vi.fn(() => Object.keys(files).map((path) => ({ path }))),
+			};
+			const settings = {
+				boardTaskKeys: [
+					`${PI_PATH}::backlog-1-build-board`,
+					'04_Projects/01_Manage/Backlog/Blogging.md::backlog-1-draft-post',
+				],
+				projectFolders: ['04_Projects'],
+				tavernName: 'Tavern',
+			};
+			const view = new TavernView({} as never, {
+				moveProject: vi.fn(moveProject),
+				saveSettings: vi.fn(),
+				settings,
+				vault,
+			});
+			return { files, settings, view };
+		};
+		const dragPiTo = (root: FakeElement, title: string) => {
+			const card = findByText(root, 'Pi')?.parent?.parent;
+			const section = sidebarSection(root, title);
+			if (!card || !section) {
+				throw new Error('sidebar card or section was not rendered');
+			}
+			const data = new Map<string, string>();
+			const dataTransfer = {
+				getData: (type: string) => data.get(type) ?? '',
+				setData: vi.fn((type: string, value: string) => data.set(type, value)),
+				get types() {
+					return [...data.keys()];
+				},
+			};
+			card.dispatch('dragstart', { dataTransfer });
+			section.dispatch('dragover', { dataTransfer });
+			const highlighted = section.classes.has('is-drop-target');
+			section.dispatch('drop', { dataTransfer });
+			card.dispatch('dragend');
+			return { card, dataTransfer, highlighted, section };
+		};
+
+		it('should list an empty sibling folder and move a dropped project note into it', async () => {
+			const { files, settings, view } = setup((source, folder) => {
+				const target = `${folder}/Pi.md`;
+				files[target] = files[source] ?? '';
+				delete files[source];
+				return Effect.succeed(target);
+			});
+			await view.setState({ mode: 'board', selectedPath: PI_PATH }, { history: false });
+			const root = rootElements.at(-1) as FakeElement;
+			expect(textValues(sidebarSection(root, 'Done') as FakeElement)).toEqual(['Done', '0']);
+
+			const { card, dataTransfer, highlighted, section } = dragPiTo(root, 'Done');
+
+			expect(card.draggable).toBe(true);
+			expect(dataTransfer.setData).toHaveBeenCalledWith(
+				'application/x-tavern-project-path',
+				PI_PATH,
+			);
+			expect(highlighted).toBe(true);
+			expect(section.classes.has('is-drop-target')).toBe(false);
+			await vi.waitFor(() =>
+				expect(textValues(sidebarSection(root, 'Done') as FakeElement)).toContain('Pi'),
+			);
+			expect(Object.keys(files)).toContain('04_Projects/01_Manage/Done/Pi.md');
+			expect(settings.boardTaskKeys).toEqual([
+				'04_Projects/01_Manage/Done/Pi.md::backlog-1-build-board',
+				'04_Projects/01_Manage/Backlog/Blogging.md::backlog-1-draft-post',
+			]);
+			expect(view.getState()).toMatchObject({ selectedPath: '04_Projects/01_Manage/Done/Pi.md' });
+		});
+
+		it('should ignore a drop back onto the project current section', async () => {
+			const moveProject = vi.fn(() => Effect.succeed(''));
+			const { view } = setup(moveProject);
+			await view.setState({ mode: 'board', selectedPath: PI_PATH }, { history: false });
+
+			const { highlighted } = dragPiTo(rootElements.at(-1) as FakeElement, 'Active');
+
+			expect(highlighted).toBe(false);
+			expect(moveProject).not.toHaveBeenCalled();
+		});
+
+		it('should ignore drops that do not carry a project, even after an interrupted drag', async () => {
+			const moveProject = vi.fn(() => Effect.succeed(''));
+			const { view } = setup(moveProject);
+			await view.setState({ mode: 'board', selectedPath: PI_PATH }, { history: false });
+			const root = rootElements.at(-1) as FakeElement;
+			findByText(root, 'Pi')?.parent?.parent?.dispatch('dragstart', {
+				dataTransfer: { setData: vi.fn() },
+			});
+			const done = sidebarSection(root, 'Done') as FakeElement;
+			const taskDrag = { dataTransfer: { getData: () => '', types: ['text/plain'] } };
+
+			done.dispatch('dragover', taskDrag);
+			done.dispatch('drop', taskDrag);
+
+			expect(done.classes.has('is-drop-target')).toBe(false);
+			expect(moveProject).not.toHaveBeenCalled();
+		});
+
+		it('should report a failed move and keep the focus queue', async () => {
+			const { Notice } = await import('obsidian');
+			const { settings, view } = setup(() =>
+				Effect.fail({ message: 'Done already has a note named Pi.md.' }),
+			);
+			await view.setState({ mode: 'board', selectedPath: PI_PATH }, { history: false });
+
+			dragPiTo(rootElements.at(-1) as FakeElement, 'Done');
+
+			await vi.waitFor(() =>
+				expect(Notice).toHaveBeenCalledWith(
+					'Tavern could not move the project: Done already has a note named Pi.md.',
+				),
+			);
+			expect(settings.boardTaskKeys).toContain(`${PI_PATH}::backlog-1-build-board`);
+		});
+	});
+
 	it('should switch between the global queue and project detail from the sidebar', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),
