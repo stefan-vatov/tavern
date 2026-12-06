@@ -4,7 +4,8 @@ status: reference
 
 # Tavern Canon
 
-- [Standards](standards.md) — read for any repository change, especially project discovery, plugin lifecycle, platform support, privacy, or settings.
+- [Standards](standards.md) — read for any repository change, especially project discovery, plugin lifecycle, platform support, privacy, settings, or stylesheet colours and fonts.
+- [Follow the Obsidian theme decision](decisions/2026-12-06-follow-obsidian-theme.md) — read for the human choice that Tavern follows the active Obsidian theme, accent colour and font settings with no palette of its own.
 - [Releases](architecture/releases.md) — read when changing release generation, validation, version metadata, or published assets.
 - [Project workflow](architecture/project-workflow.md) — read when changing project sections, task completion, nested tasks, search, or the focus queue.
 - [Queue shortcut decision](decisions/2026-12-06-queue-shortcut.md) — read for the human choice that Q on a focused task row toggles its focus-queue membership.

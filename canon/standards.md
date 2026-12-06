@@ -4,6 +4,7 @@ scope:
   - tavern
 validation:
   - .ai/harder-to-fool/check_sync.py
+  - test/theme.test.ts
 ---
 
 # Tavern standards
@@ -22,3 +23,13 @@ The repository-root `AGENTS.md` also owns the adopted Harder to Fool protocol
 and its repository-specific decision-record locations. Build and release CI
 require its drift check to pass against the vendored Code and the inlined
 agent block.
+
+## Theme
+
+By explicit human decision, Tavern renders with the active Obsidian theme.
+Every colour in its stylesheet comes from Obsidian's theme variables, used
+directly or mixed only with each other, `transparent` or `currentColor`, so a
+light or dark theme and the user's accent colour apply to Tavern as they apply
+to Obsidian, including a change made while Tavern is open. The stylesheet holds
+no colour literals: no hex values, no colour functions such as `rgb()` or
+`hsl()`, and no named colours other than `transparent` and `currentColor`.
