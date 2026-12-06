@@ -1,3 +1,23 @@
+# [1.15.0](https://github.com/stefan-vatov/tavern/compare/1.14.1...1.15.0) (2026-12-06)
+
+### Bug Fixes
+
+- **a11y:** add headings, landmarks and toggle states ([e6bee96](https://github.com/stefan-vatov/tavern/commit/e6bee96bf6f2cf44807625c3069ac8831ceb13fe))
+- **a11y:** give every control, checkboxes included, a 2px focus ring ([c9651d9](https://github.com/stefan-vatov/tavern/commit/c9651d981fc2870b2884db373e686095c1ab72f8))
+- **a11y:** keep keyboard focus through re-renders ([97b53cb](https://github.com/stefan-vatov/tavern/commit/97b53cb9002be4e55b1ffeb7b8384db99fd10b71))
+- **daily:** keep today in its slot when the bulk move does not fit ([15b5973](https://github.com/stefan-vatov/tavern/commit/15b5973ca232443647f1813a3de76a3fea486b25))
+- **menu:** keep the context-menu row marked through background rebuilds ([ec510f9](https://github.com/stefan-vatov/tavern/commit/ec510f97ac0f6deeab8fcaed42617e1711833fb8))
+- **motion:** skip the detail entrance for keyboard navigation ([474d316](https://github.com/stefan-vatov/tavern/commit/474d3164f0fc685a551f630abecac522826d729f))
+- **rows:** drop tooltips that repeat the visible task text ([de2fc69](https://github.com/stefan-vatov/tavern/commit/de2fc696d3edc91fa56f06375abd018c06a24735))
+- **search:** open task search on intent and make it a real modal ([8679dec](https://github.com/stefan-vatov/tavern/commit/8679dec380cb6e20341213410c9da157bbab5572))
+- **sidebar:** make the queue, inbox and project cards keyboard buttons ([c8f01e1](https://github.com/stefan-vatov/tavern/commit/c8f01e1e4144c9ad489fa094d93e9cf9a693e705))
+- **view:** save and anchor scroll on the element that scrolls when stacked ([5ced459](https://github.com/stefan-vatov/tavern/commit/5ced45910cf26c1d64272222e47c7ad8e453f825))
+
+### Features
+
+- **rows:** move the focused task with alt+arrow and trim row tab stops ([30406a6](https://github.com/stefan-vatov/tavern/commit/30406a6ec4a2d7a23ae1102ea4195e3f1a1c85d9))
+- **rows:** toggle the focus queue with q on the focused task row ([397f69b](https://github.com/stefan-vatov/tavern/commit/397f69b0f2da76748f73e103ab4214d5bb08aeda))
+
 ## [1.14.1](https://github.com/stefan-vatov/tavern/compare/1.14.0...1.14.1) (2026-12-06)
 
 ### Bug Fixes
