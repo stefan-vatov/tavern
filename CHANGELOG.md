@@ -1,3 +1,12 @@
+# [1.13.0](https://github.com/stefan-vatov/tavern/compare/1.12.0...1.13.0) (2026-12-06)
+
+### Features
+
+- **inbox:** create an inbox note in the first project folder ([6318dc5](https://github.com/stefan-vatov/tavern/commit/6318dc5fee62ee53c87b60dd675fe5346b7f3dc7))
+- **inbox:** move an inbox task to a project from its context menu ([58e4c07](https://github.com/stefan-vatov/tavern/commit/58e4c07e5b87cd25afb18b1c1e2b1e3711568944))
+- **sidebar:** drop inbox tasks on a project to send them to its backlog ([c67d298](https://github.com/stefan-vatov/tavern/commit/c67d2983d257f7b04b9ae1e66949abf275059710))
+- **view:** open the inbox from the sidebar beside the captain's log ([8cb7cc0](https://github.com/stefan-vatov/tavern/commit/8cb7cc036f51eeb9f0386eec25e1e601daccf6b1))
+
 # [1.12.0](https://github.com/stefan-vatov/tavern/compare/1.11.0...1.12.0) (2026-12-01)
 
 ### Features
