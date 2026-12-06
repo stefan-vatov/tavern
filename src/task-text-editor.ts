@@ -370,7 +370,9 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 		input.focus();
 	};
 
-	const open = () => {
+	// The caret is placed before focus: Chrome scrolls a focused field to its caret, so a long
+	// task opens showing the clicked spot instead of the end of the text.
+	const open = (caret: Option.Option<number> = Option.none()) => {
 		if (root || disposed) {
 			return;
 		}
@@ -393,6 +395,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 		if (!options.isCapture || input.value.trim()) {
 			setEditing(true);
 		}
+		Option.map(caret, (offset) => input.setSelectionRange(offset, offset));
 		input.focus();
 	};
 
@@ -406,8 +409,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			event.stopPropagation();
 			// Read the caret before the label turns into the field; links and the like fall back to the end.
 			const caret = clickedCaret(options.containerEl, options.text, event);
-			open();
-			Option.map(caret, (offset) => root?.input.setSelectionRange(offset, offset));
+			open(caret);
 		});
 		listen(options.containerEl, 'keydown', (event) => {
 			// Task text is a button: Enter or Space opens the editor.
@@ -425,7 +427,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 	}
 
 	return {
-		open,
+		open: () => open(),
 		commit,
 		handleKeydown,
 		dispose: () => {
