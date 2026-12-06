@@ -588,9 +588,10 @@ class TavernView extends ItemView {
 
 		const brand = containerEl.createDiv('tavern-app-name');
 		setIcon(brand.createSpan('tavern-app-icon'), 'sparkles');
-		brand.createSpan({ cls: 'tavern-app-title', text: this.deps.settings.tavernName });
+		brand.createEl('h1', { cls: 'tavern-app-title', text: this.deps.settings.tavernName });
 		this.renderSearch(containerEl);
-		const itemsEl = containerEl.createDiv('tavern-list-items');
+		const itemsEl = containerEl.createEl('nav', { cls: 'tavern-list-items' });
+		this.labels.label(itemsEl, ['Projects']);
 		this.renderListItems(itemsEl);
 		this.renderNewProjectButton(containerEl);
 		restoreFocus(containerEl, focus, this.rowFocusIdentity);
@@ -1298,7 +1299,7 @@ class TavernView extends ItemView {
 			text: taskBreadcrumb(`${task.projectTitle} / ${task.sectionName}`, this.parentText(task)),
 		});
 
-		this.renderTaskPin(row, task, 'search');
+		this.renderTaskPin(row, { list: 'search', task, text });
 	}
 
 	private openTaskProject(task: ProjectBoardTask, pointer: boolean): void {
@@ -1490,6 +1491,12 @@ class TavernView extends ItemView {
 					}),
 				);
 			});
+			// The pane is a region named by its page title.
+			containerEl.setAttribute('role', 'region');
+			Option.map(
+				Option.fromNullable(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-title')[0]),
+				(title) => this.labels.label(containerEl, [title]),
+			);
 			// Keyboard focus survives the rebuild, falling back to a neighbouring row.
 			restoreFocus(containerEl, focus, this.rowFocusIdentity);
 			for (const [key, capture] of this.projectCaptures) {
@@ -1522,7 +1529,7 @@ class TavernView extends ItemView {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		topRow
 			.createDiv('tavern-toolbar-left')
-			.createSpan({ cls: 'tavern-detail-title', text: 'Inbox' });
+			.createEl('h2', { cls: 'tavern-detail-title', text: 'Inbox' });
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderSidebarToggle(right);
 		this.renderRefreshButton(right);
@@ -1613,7 +1620,10 @@ class TavernView extends ItemView {
 		const collapseButton = focusable(
 			titleWrap.createEl('button', {
 				cls: 'tavern-project-section-toggle',
-				attr: { 'aria-label': 'Toggle available tasks' },
+				attr: {
+					'aria-expanded': String(!this.availableTasksCollapsed),
+					'aria-label': 'Toggle available tasks',
+				},
 			}),
 			'available-toggle',
 		);
@@ -1652,7 +1662,7 @@ class TavernView extends ItemView {
 	): void {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		const left = topRow.createDiv('tavern-toolbar-left');
-		left.createSpan({ cls: 'tavern-detail-title', text: 'Global work queue' });
+		left.createEl('h2', { cls: 'tavern-detail-title', text: 'Global work queue' });
 
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderSidebarToggle(right);
@@ -1670,7 +1680,7 @@ class TavernView extends ItemView {
 	private renderDetailToolbar(toolbar: HTMLElement, project: ProjectSummary): void {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		const left = topRow.createDiv('tavern-toolbar-left');
-		left.createSpan({ cls: 'tavern-detail-title', text: project.title });
+		left.createEl('h2', { cls: 'tavern-detail-title', text: project.title });
 
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderSidebarToggle(right);
@@ -1962,7 +1972,7 @@ class TavernView extends ItemView {
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
 		if (!isInboxNote(project.note)) {
-			this.renderTaskPin(taskEl, boardTask, 'project');
+			this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text });
 		}
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
 		this.renderReorderButton(reorder, boardTask, 'up');
@@ -2002,7 +2012,7 @@ class TavernView extends ItemView {
 		this.labels.label(handle, ['Drag', text]);
 		content.createSpan({ cls: 'tavern-global-task-project', text: task.projectTitle });
 
-		this.renderTaskPin(row, task, 'available');
+		this.renderTaskPin(row, { list: 'available', task, text });
 	}
 
 	private applyTaskNesting(containerEl: HTMLElement, depth: number): void {
@@ -2067,10 +2077,14 @@ class TavernView extends ItemView {
 		event.dataTransfer?.setData(DAILY_SOURCE_MIME, key);
 	}
 
+	/** The row's queue toggle: named "Queue <task>" and reporting its state through aria-pressed. */
 	private renderTaskPin(
 		containerEl: HTMLElement,
-		task: ProjectBoardTask | undefined,
-		list: TaskRowList,
+		{
+			list,
+			task,
+			text,
+		}: { list: TaskRowList; task: ProjectBoardTask | undefined; text: HTMLElement },
 	): void {
 		const selected = this.isTaskSelected(task);
 		let label = 'Queue';
@@ -2080,10 +2094,11 @@ class TavernView extends ItemView {
 		const toggleButton = focusable(
 			containerEl.createEl('button', {
 				cls: 'tavern-project-task-pin tavern-queue-toggle',
-				attr: { 'aria-label': `${label} task` },
+				attr: { 'aria-pressed': String(selected) },
 			}),
 			'queue',
 		);
+		this.labels.label(toggleButton, ['Queue', text]);
 		if (selected) {
 			toggleButton.addClass('is-selected');
 		}

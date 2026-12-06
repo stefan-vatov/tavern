@@ -113,7 +113,8 @@ matches.
 Project, available-task, focus-queue, and search-result rows use a dedicated
 drag handle as their drag source. The handle appears on row hover or keyboard
 focus and stays visible on touch-only displays. Dragging elsewhere on a row does
-not move it. Clicking editable task text opens the inline editor; keyboard creation,
+not move it. Clicking editable task text, or pressing Enter or Space while it has
+keyboard focus, opens the inline editor; keyboard creation,
 saving, cancellation, and blank-row cleanup follow the
 [shared task-editing contract](task-editing.md). Markdown links in task text remain clickable. Clicking
 elsewhere on a search result continues to open its source project.

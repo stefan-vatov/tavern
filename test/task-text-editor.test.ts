@@ -270,6 +270,22 @@ describe('inline task editing session', () => {
 		expect(cancelling.list.children).toHaveLength(3);
 	});
 
+	it('exposes task text as a button that Enter or Space opens', async () => {
+		const session = fixture();
+		session.key('Escape');
+		await settleBlur();
+		expect(session.label.attributes.get('role')).toBe('button');
+		session.label.dispatch('keydown', { key: 'a' });
+		expect(session.label.children).toHaveLength(0);
+		const space = session.label.dispatch('keydown', { key: ' ' });
+		expect(space.preventDefault).toHaveBeenCalled();
+		expect(session.input().value).toBe('Original');
+		session.key('Escape');
+		await settleBlur();
+		session.label.dispatch('keydown', { key: 'Enter' });
+		expect(session.input().value).toBe('Original');
+	});
+
 	it('removes an existing task that was already blank when editing began', async () => {
 		const session = fixture({ initialText: '   ' });
 		session.outside.focus();

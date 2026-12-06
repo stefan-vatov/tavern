@@ -741,6 +741,14 @@ const findByText = (root: FakeElement, text: string): FakeElement | undefined =>
 const findByHref = (root: FakeElement, href: string): FakeElement | undefined =>
 	allElements(root).find((element) => element.attr.href === href);
 
+/** The first queue toggle under `root` in the given pressed state. */
+const queueToggle = (root: FakeElement, pressed: boolean): FakeElement | undefined =>
+	allElements(root).find(
+		(element) =>
+			element.classes.has('tavern-queue-toggle') &&
+			element.attr['aria-pressed'] === String(pressed),
+	);
+
 const findAllByAriaLabel = (root: FakeElement, label: string): FakeElement[] =>
 	allElements(root).filter((element) => accessibleName(element) === label);
 
@@ -1296,6 +1304,41 @@ describe('tavern view', () => {
 		expect(text.attr['aria-label']).toBeUndefined();
 	});
 
+	it('should expose headings, landmarks and toggle states', async () => {
+		const settings = {
+			availableTasksCollapsed: false,
+			boardTaskKeys: [] as string[],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings,
+			vault: createVault({ '04_Projects/Blogging.md': OTHER_MARKDOWN }),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		expect(findByClass(root, 'tavern-app-title')?.tag).toBe('h1');
+		const title = findByClass(root, 'tavern-detail-title')!;
+		expect(title.tag).toBe('h2');
+		const detail = findByClass(root, 'tavern-panel-detail')!;
+		expect(detail.attr.role).toBe('region');
+		expect(accessibleName(detail)).toBe('Global work queue');
+		const nav = findByClass(root, 'tavern-list-items')!;
+		expect(nav.tag).toBe('nav');
+		expect(accessibleName(nav)).toBe('Projects');
+		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('true');
+		const queue = findByAriaLabel(root, 'Queue Draft post')!;
+		expect(queue.attr['aria-pressed']).toBe('false');
+		queue.dispatch('click', { stopPropagation: vi.fn() });
+		await vi.waitFor(() =>
+			expect(findByAriaLabel(root, 'Queue Draft post')?.attr['aria-pressed']).toBe('true'),
+		);
+		findByAriaLabel(root, 'Toggle available tasks')!.dispatch('click');
+		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('false');
+	});
+
 	it('should open sidebar cards from the keyboard and mark the current page', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),
@@ -1649,7 +1692,7 @@ tavern: project
 			expect.arrayContaining(['Draft post', 'Blogging / Backlog', 'Queue']),
 		);
 		expect(findByAriaLabel(overlay, 'Complete Draft post')).toBeDefined();
-		expect(findByAriaLabel(overlay, 'Queue task')).toBeDefined();
+		expect(queueToggle(overlay, false)).toBeDefined();
 		const globalTaskRow = findByClass(overlay, 'tavern-search-task');
 		expect(globalTaskRow?.draggable).toBe(false);
 		expect(dragHandleFor(globalTaskRow).draggable).toBe(true);
@@ -1950,7 +1993,7 @@ tavern: project
 		searchInput.value = 'blog';
 		searchInput.dispatch('input');
 		await waitForSearchResults(root);
-		const pinButton = findByAriaLabel(root, 'Queue task');
+		const pinButton = queueToggle(root, false);
 		if (!pinButton) {
 			throw new Error('overlay queue button was not rendered');
 		}
@@ -2041,7 +2084,7 @@ tavern: project
 			throw new Error('search overlay was not rendered');
 		}
 		findByAriaLabel(overlay, 'Complete Draft post')?.dispatch('click');
-		findByAriaLabel(overlay, 'Queue task')?.dispatch('click');
+		queueToggle(overlay, false)?.dispatch('click');
 
 		expect(view.getState()).toEqual(
 			expect.objectContaining({
@@ -2131,7 +2174,7 @@ tavern: project
 		if (!overlay) {
 			throw new Error('search overlay was not rendered');
 		}
-		const queuedButton = findByAriaLabel(overlay, 'Queued task');
+		const queuedButton = queueToggle(overlay, true);
 		const checkbox = findByAriaLabel(overlay, 'Complete Draft post');
 		const taskEl = checkbox?.parent;
 		if (!queuedButton || !taskEl) {
@@ -2945,7 +2988,7 @@ tavern: project
 		});
 
 		await view.onOpen();
-		let pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queue task');
+		let pinButton = queueToggle(rootElements.at(-1) as FakeElement, false);
 		if (!pinButton) {
 			throw new Error('pin button was not rendered');
 		}
@@ -2955,7 +2998,7 @@ tavern: project
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Blogging.md::backlog-1-draft-post']);
 
-		pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queued task');
+		pinButton = queueToggle(rootElements.at(-1) as FakeElement, true);
 		if (!pinButton) {
 			throw new Error('queued pin button was not rendered');
 		}
@@ -2981,7 +3024,7 @@ tavern: project
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
 		const checkbox = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Complete Build board');
 		const taskEl = checkbox?.parent;
-		const pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queued task');
+		const pinButton = queueToggle(rootElements.at(-1) as FakeElement, true);
 		if (!taskEl || !pinButton) {
 			throw new Error('queued task indicator was not rendered');
 		}
@@ -3859,7 +3902,7 @@ tavern: project
 
 		await view.onOpen();
 		// pin via UI to ensure focus queue (robust to id format)
-		const pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queue task');
+		const pinButton = queueToggle(rootElements.at(-1) as FakeElement, false);
 		if (pinButton) {
 			pinButton.dispatch('click', { stopPropagation: vi.fn() });
 			await vi.waitFor(() => expect(saveSettings).toHaveBeenCalled());
@@ -4328,7 +4371,7 @@ tavern: project
 
 		await view.onOpen();
 		// pin via UI action first (robust to internal id format changes in createTaskId)
-		const pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queue task');
+		const pinButton = queueToggle(rootElements.at(-1) as FakeElement, false);
 		if (!pinButton) {
 			throw new Error('pin/queue button was not rendered');
 		}
@@ -4368,7 +4411,7 @@ tavern: project
 
 		await view.onOpen();
 		// pin via UI to populate focus queue (avoids hardcoding id literal that can change with createTaskId)
-		const pinButton = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Queue task');
+		const pinButton = queueToggle(rootElements.at(-1) as FakeElement, false);
 		if (!pinButton) {
 			throw new Error('pin button was not rendered');
 		}
@@ -4422,14 +4465,14 @@ tavern: project
 					textValues(element.parent).some((value) => value === text),
 			);
 		// Pointer focus returns to the same control on the same row.
-		const firstQueue = control('tavern-global-task', 'Queue task', 'First task')!;
+		const firstQueue = control('tavern-global-task', 'Queue First task', 'First task')!;
 		firstQueue.focus();
 		firstQueue.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
-		expect(fakeDocument.activeElement).toBe(
-			control('tavern-global-task', 'Queued task', 'First task'),
-		);
-		control('tavern-global-task', 'Queue task', 'Second task')!.dispatch('click', {
+		const queued = control('tavern-global-task', 'Queue First task', 'First task');
+		expect(queued?.attr['aria-pressed']).toBe('true');
+		expect(fakeDocument.activeElement).toBe(queued);
+		control('tavern-global-task', 'Queue Second task', 'Second task')!.dispatch('click', {
 			stopPropagation: vi.fn(),
 		});
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
@@ -5102,7 +5145,7 @@ tavern: project
 				);
 				const root = rootElements.at(-1)!;
 				if (sourceKind === 'focus') {
-					findByAriaLabel(root, 'Queue task')!.dispatch('click');
+					queueToggle(root, false)!.dispatch('click');
 					await view.setState({ boardPage: 'global' }, { history: false });
 					await vi.waitFor(() => expect(findByClass(root, 'tavern-focus-task')).toBeDefined());
 				}
@@ -5208,7 +5251,7 @@ tavern: project
 				false,
 			);
 			expect(files[path]).toContain('## Done\n- [ ] Linked task ^linked');
-			findByAriaLabel(root, 'Queue task')!.dispatch('click');
+			queueToggle(root, false)!.dispatch('click');
 			await vi.waitFor(() => expect(settings.boardTaskKeys).toEqual([`${path}::block:linked`]));
 			await view.setState({ boardPage: 'global' }, { history: false });
 			expect(textValues(findByClass(root, 'tavern-focus-queue')!)).toContain('Linked task');

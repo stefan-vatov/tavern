@@ -76,6 +76,7 @@ class DailyLogPane extends Component {
 	private taskMutationQueue = Promise.resolve();
 	private contentEvents: Component;
 	private readonly header: HTMLElement;
+	private readonly panel: HTMLElement;
 	private readonly content: HTMLElement;
 	private readonly itemsEl: HTMLElement;
 	private captureRow: HTMLElement | undefined;
@@ -103,6 +104,8 @@ class DailyLogPane extends Component {
 			this.register(unsubscribe);
 		}
 		container.addClass('tavern-daily-panel');
+		container.setAttribute('role', 'region');
+		this.panel = container;
 		this.header = container.createDiv('tavern-daily-header');
 		const filter = container.createDiv('tavern-daily-filter');
 		const input = filter.createEl('input', {
@@ -164,7 +167,8 @@ class DailyLogPane extends Component {
 		const focus = captureFocus(this.header, this.rowFocusIdentity);
 		this.header.empty();
 		this.moveButton = undefined;
-		this.header.createEl('h2', { cls: 'tavern-detail-title', text: "Captain's Log" });
+		const title = this.header.createEl('h2', { cls: 'tavern-detail-title', text: "Captain's Log" });
+		this.options.labelControl(this.panel, [title]);
 		this.header.createSpan({ cls: 'tavern-daily-date-chip', text: this.day });
 		const nav = this.header.createEl('nav', {
 			cls: 'tavern-daily-date-nav',

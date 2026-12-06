@@ -357,6 +357,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 	};
 
 	if (!options.inputEl) {
+		options.containerEl.setAttribute('role', 'button');
 		options.containerEl.setAttribute('tabindex', '0');
 		options.containerEl.addClass('tavern-editable-task-text');
 		renderLabel();
@@ -366,7 +367,8 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			open();
 		});
 		listen(options.containerEl, 'keydown', (event) => {
-			if (event.key === 'Enter' && !root) {
+			// Task text is a button: Enter or Space opens the editor.
+			if ((event.key === 'Enter' || event.key === ' ') && !root) {
 				event.preventDefault();
 				event.stopPropagation();
 				open();

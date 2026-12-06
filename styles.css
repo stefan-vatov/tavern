@@ -164,6 +164,8 @@
 	height: 11px;
 }
 .tavern-app-title {
+	margin: 0;
+	line-height: inherit;
 	color: #eef0f2;
 	font-size: 15px;
 	font-weight: 600;
@@ -394,6 +396,7 @@
 	flex: 1;
 }
 .tavern-detail-title {
+	margin: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
