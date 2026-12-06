@@ -7,6 +7,8 @@
 	--tavern-text-muted: #89919a;
 	--tavern-text-faint: #7e8790;
 	--tavern-accent: #607eaa;
+	--tavern-indent: 20px;
+	--tavern-indent-levels: 5;
 	--tavern-motion-fast: 120ms;
 	--tavern-motion-navigation: 180ms;
 	--tavern-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -427,6 +429,7 @@
 	border-color: #536d95;
 }
 .tavern-detail-body {
+	container-type: inline-size;
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
@@ -434,6 +437,24 @@
 	scrollbar-color: #3a3e43 #1d1f20;
 	scrollbar-width: thin;
 	user-select: text;
+}
+@container (max-width: 520px) {
+	.tavern-project-task,
+	.tavern-focus-task {
+		--tavern-indent: 14px;
+		--tavern-indent-levels: 3;
+	}
+}
+@container (max-width: 230px) {
+	.tavern-project-task,
+	.tavern-focus-task {
+		--tavern-indent: 10px;
+	}
+}
+@container (max-width: 520px) {
+	.tavern-project-task:not(.tavern-global-task, .tavern-search-task) {
+		--tavern-indent: 10px;
+	}
 }
 .tavern-detail-empty {
 	display: flex;
@@ -498,13 +519,18 @@
 .tavern-project-task,
 .tavern-focus-task {
 	--tavern-task-depth: 0;
+	/* Indentation stops after a few levels so deeper rows keep room for their text. */
+	--tavern-indent-offset: calc(
+		min(var(--tavern-task-depth), var(--tavern-indent-levels)) * var(--tavern-indent)
+	);
 	position: relative;
 	display: grid;
-	grid-template-columns: 14px minmax(0, 1fr) auto auto;
+	/* Board rows also carry reorder controls, so their text floor is narrower. */
+	grid-template-columns: 14px minmax(4ch, 1fr) auto auto;
 	gap: 12px;
 	align-items: center;
 	min-height: 39px;
-	padding: 4px 8px 4px calc(8px + min(var(--tavern-task-depth) * 24px, 192px));
+	padding: 4px 8px 4px calc(8px + var(--tavern-indent-offset));
 	border-top: 1px solid #2d3135;
 	background: transparent;
 	cursor: default;
@@ -513,7 +539,7 @@
 .tavern-global-task,
 .tavern-search-task,
 .tavern-focus-task {
-	grid-template-columns: 14px minmax(0, 1fr) auto;
+	grid-template-columns: 14px minmax(8ch, 1fr) auto;
 }
 .tavern-project-task:last-child {
 	border-bottom: 1px solid #2d3135;
@@ -531,7 +557,7 @@
 	position: absolute;
 	top: 4px;
 	bottom: 4px;
-	left: calc(8px + min(var(--tavern-task-depth) * 24px, 192px) - 13px);
+	left: calc(8px + var(--tavern-indent-offset) - 13px);
 	width: 1px;
 	background: #3a4045;
 }
@@ -633,7 +659,7 @@
 .tavern-container .tavern-task-drag-handle {
 	position: absolute;
 	top: 50%;
-	left: calc(-18px + min(var(--tavern-task-depth) * 24px, 192px));
+	left: calc(-18px + var(--tavern-indent-offset));
 	display: grid;
 	place-items: center;
 	width: 22px;
@@ -1301,9 +1327,9 @@
 }
 .tavern-has-daily-log .tavern-global-task,
 .tavern-has-daily-log .tavern-focus-task {
-	grid-template-columns: 17px minmax(0, 1fr) auto;
+	grid-template-columns: 17px minmax(8ch, 1fr) auto;
 	min-height: 57px;
-	padding: 7px 10px 7px calc(10px + min(var(--tavern-task-depth) * 24px, 192px));
+	padding: 7px 10px 7px calc(10px + var(--tavern-indent-offset));
 }
 .tavern-has-daily-log .tavern-project-task.is-in-global-queue {
 	background: #222a34;

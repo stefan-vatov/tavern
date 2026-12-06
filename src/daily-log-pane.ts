@@ -39,7 +39,7 @@ type DailyDropTarget = { task: DailyTaskReference; placement: DailyLogDropTarget
 
 const DAILY_TASK_MIME = 'application/x-tavern-daily-task';
 const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
-const DAILY_INDENT_STEP = 17;
+const DAILY_INDENT = { maxDepth: 8, step: 17 };
 
 class DailyLogPane extends Component {
 	private day: string;
@@ -527,7 +527,7 @@ class DailyLogPane extends Component {
 			element.addClass('is-drop-target');
 			if (task?.id) {
 				this.clearPlacement(element);
-				element.addClass(`is-drop-${taskDropPlacement(element, event, DAILY_INDENT_STEP)}`);
+				element.addClass(`is-drop-${taskDropPlacement(element, event, DAILY_INDENT)}`);
 			}
 		});
 		events.registerDomEvent(element, 'dragleave', () => this.clearDrop(element));
@@ -536,7 +536,7 @@ class DailyLogPane extends Component {
 			event.stopPropagation();
 			this.clearDrop(element);
 			const target = task?.id
-				? { task, placement: taskDropPlacement(element, event, DAILY_INDENT_STEP) }
+				? { task, placement: taskDropPlacement(element, event, DAILY_INDENT) }
 				: undefined;
 			void this.drop(event, target);
 		});

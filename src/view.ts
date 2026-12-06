@@ -58,7 +58,7 @@ import {
 } from './project-vault';
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
-import { taskDropPlacement, taskNestingDepth } from './task-drag';
+import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
 import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
@@ -82,6 +82,18 @@ const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
 type TaskRowList = 'available' | 'focus' | 'project' | 'search';
 const taskRowId = (list: TaskRowList, task: ProjectBoardTask | undefined): string =>
 	JSON.stringify([list, taskSelectionKey(task)]);
+/** A numeric custom property as the row renders it, or the fallback outside a styled window. */
+const rowStyleNumber = (row: HTMLElement, property: string, fallback: number): number =>
+	Option.fromNullable(row.ownerDocument.defaultView).pipe(
+		Option.map((view) => Number.parseFloat(view.getComputedStyle(row).getPropertyValue(property))),
+		Option.filter(Number.isFinite),
+		Option.getOrElse(() => fallback),
+	);
+/** The indent a row is drawn with; narrow panes use a smaller step and fewer levels. */
+const renderedIndent = (row: HTMLElement): TaskIndent => ({
+	maxDepth: rowStyleNumber(row, '--tavern-indent-levels', PROJECT_INDENT.maxDepth),
+	step: rowStyleNumber(row, '--tavern-indent', PROJECT_INDENT.step),
+});
 const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.fromNullable(
 		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
@@ -1780,7 +1792,11 @@ class TavernView extends ItemView {
 			this.clearTaskDropTarget(taskEl);
 			const sourceTask = this.projectTaskFromDrop(project.path, event);
 			if (sourceTask) {
-				void this.moveTaskToPosition(sourceTask, boardTask, taskDropPlacement(taskEl, event));
+				void this.moveTaskToPosition(
+					sourceTask,
+					boardTask,
+					taskDropPlacement(taskEl, event, renderedIndent(taskEl)),
+				);
 			}
 		});
 		this.renderEvents.registerDomEvent(taskEl, 'contextmenu', (event) => {
@@ -2841,7 +2857,7 @@ class TavernView extends ItemView {
 		target.removeClass('is-drop-before');
 		target.removeClass('is-drop-after');
 		target.removeClass('is-drop-child');
-		target.addClass(`is-drop-${taskDropPlacement(target, event)}`);
+		target.addClass(`is-drop-${taskDropPlacement(target, event, renderedIndent(target))}`);
 	}
 
 	private clearTaskDropTarget(target: HTMLElement): void {
