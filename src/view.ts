@@ -1123,7 +1123,6 @@ class TavernView extends ItemView {
 		setIcon(searchContainer.createSpan('tavern-search-icon'), 'search');
 		const input = focusable(
 			searchContainer.createEl('input', {
-				attr: { 'aria-label': 'Search tasks' },
 				cls: 'tavern-search-input',
 				placeholder: 'Search tasks…',
 				type: 'text',
@@ -1131,6 +1130,8 @@ class TavernView extends ItemView {
 			}),
 			'sidebar-search',
 		);
+		// A labelledby name: an aria-label would echo the placeholder as a hover tooltip.
+		this.labels.label(input, ['Search tasks']);
 		// Focus alone never opens search, so Tab can pass through the sidebar.
 		this.renderEvents.registerDomEvent(input, 'click', () => {
 			this.openSearchOverlay();
@@ -1885,12 +1886,12 @@ class TavernView extends ItemView {
 		const filterEl = containerEl.createDiv('tavern-project-filter tavern-global-task-filter');
 		setIcon(filterEl.createSpan('tavern-search-icon'), 'search');
 		const input = filterEl.createEl('input', {
-			attr: { 'aria-label': 'Filter global tasks' },
 			cls: 'tavern-search-input tavern-project-filter-input',
 			placeholder: 'Filter global tasks…',
 			type: 'text',
 			value: this.globalTaskQuery,
 		});
+		this.labels.label(input, ['Filter global tasks']);
 		this.detailFilterInput = input;
 		this.renderEvents.registerDomEvent(input, 'input', () => {
 			this.globalTaskQuery = input.value;
@@ -2223,12 +2224,12 @@ class TavernView extends ItemView {
 		const filterEl = containerEl.createDiv('tavern-project-filter');
 		setIcon(filterEl.createSpan('tavern-search-icon'), 'search');
 		const input = filterEl.createEl('input', {
-			attr: { 'aria-label': label },
 			cls: 'tavern-search-input tavern-project-filter-input',
 			placeholder,
 			type: 'text',
 			value: this.projectQuery,
 		});
+		this.labels.label(input, [label]);
 		this.detailFilterInput = input;
 		this.renderEvents.registerDomEvent(input, 'input', () => {
 			this.projectQuery = input.value;

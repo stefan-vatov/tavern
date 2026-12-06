@@ -133,8 +133,10 @@ class DailyLogPane extends Component {
 		const input = filter.createEl('input', {
 			cls: 'tavern-search-input',
 			type: 'search',
-			attr: { placeholder: 'Search log…', 'aria-label': 'Search log' },
+			attr: { placeholder: 'Search log…' },
 		});
+		// A labelledby name: an aria-label would echo the placeholder as a hover tooltip.
+		this.options.labelControl(input, ['Search log']);
 		input.value = this.query;
 		this.filterInput = input;
 		this.registerDomEvent(input, 'input', () => {
@@ -441,10 +443,11 @@ class DailyLogPane extends Component {
 		const input = focusable(
 			row.createEl('input', {
 				cls: 'tavern-add-task-input',
-				attr: { placeholder: 'Add a todo…', 'aria-label': 'Add todo' },
+				attr: { placeholder: 'Add a todo…' },
 			}),
 			'daily:add',
 		);
+		this.options.labelControl(input, ['Add todo']);
 		this.options.bindCapture(row, input, async (plan) => {
 			try {
 				const { day } = this;
