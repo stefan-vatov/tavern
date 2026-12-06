@@ -3369,14 +3369,23 @@ tavern: project
 				filter().dispatch('input');
 				await waitForSearchResults(root);
 			}
+			// Board rows can also move from the menu; other lists follow their own order.
+			const moves = ['Move up', 'Move down'].filter(() => surface === 'project');
+			const disabledMoves = () =>
+				menuItems
+					.filter((item) => item.disabled && item.title.startsWith('Move '))
+					.map((item) => item.title);
 			row('Next task')!.dispatch('contextmenu');
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
 				'Remove from focus queue',
 				'To Captain’s Log',
+				...moves,
 				'---',
 				'Delete item',
 			]);
+			// The last sibling has nowhere further down to go.
+			expect(disabledMoves()).toEqual(moves.slice(1));
 			menuItems.length = 0;
 			filter().value = 'Parent';
 			filter().dispatch('input');
@@ -3396,10 +3405,12 @@ tavern: project
 			expect(menuItems.map((item) => item.title)).toEqual([
 				'Remove from focus queue',
 				'To Captain’s Log',
+				...moves,
 				'---',
 				'Delete item',
 				'Delete tree',
 			]);
+			expect(disabledMoves()).toEqual(moves.slice(0, 1));
 			expect(menuItems.filter((item) => item.warning).map((item) => item.title)).toEqual([
 				'Delete item',
 				'Delete tree',
@@ -4309,6 +4320,39 @@ tavern: project
 		expect(findByAriaLabel(row, 'Move task down')?.attr.tabindex).toBe('-1');
 		expect(dragHandleFor(row).attr.tabindex).toBe('-1');
 		row.dispatch('keydown', { altKey: true, key: 'ArrowDown', target: text });
+		await vi.waitFor(() => expect(vault.modify).toHaveBeenCalledTimes(1));
+		expect(files['04_Projects/Pi.md']).toContain('- [ ] Second task\n- [ ] First task');
+	});
+
+	it('should move a project task from its context menu', async () => {
+		const files = {
+			'04_Projects/Pi.md': `---
+Title: Pi
+tavern: project
+---
+# Pi
+
+## Backlog
+
+- [ ] First task
+- [ ] Second task
+`,
+		};
+		const vault = createVault(files);
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault,
+		});
+
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const root = rootElements.at(-1) as FakeElement;
+		findByAriaLabel(root, 'Complete First task')!.parent!.dispatch('contextmenu');
+		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
+		const moveDown = menuItems.find((item) => item.title === 'Move down')!;
+		expect(moveDown.icon).toBe('arrow-down');
+		expect(menuItems.find((item) => item.title === 'Move up')?.disabled).toBe(true);
+		moveDown.callback!();
 		await vi.waitFor(() => expect(vault.modify).toHaveBeenCalledTimes(1));
 		expect(files['04_Projects/Pi.md']).toContain('- [ ] Second task\n- [ ] First task');
 	});

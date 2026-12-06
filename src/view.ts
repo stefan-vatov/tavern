@@ -61,7 +61,13 @@ import {
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
 import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
-import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
+import {
+	hasSiblingToward,
+	queueMove,
+	relativeTaskDepths,
+	taskAncestors,
+	taskBreadcrumb,
+} from './task-nesting';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { type LabelPart, RowLabels } from './row-labels';
@@ -2575,6 +2581,10 @@ class TavernView extends ItemView {
 					});
 			});
 		}
+		// Board and inbox rows can also move from the menu, within the same bounds as Alt+Arrow.
+		if (list === 'project') {
+			this.addMoveMenuItems(menu, current);
+		}
 		const project = taskNotes(this.library).find(
 			(candidate) => candidate.path === target.projectPath,
 		);
@@ -2605,6 +2615,25 @@ class TavernView extends ItemView {
 					void this.addTaskSelection(task);
 				});
 		});
+	}
+
+	private addMoveMenuItems(menu: Menu, task: ProjectBoardTask): void {
+		const siblings = projectTasks({ projects: taskNotes(this.library) });
+		for (const direction of ['up', 'down'] as const) {
+			menu.addItem((item) => {
+				item
+					.setTitle(`Move ${direction}`)
+					.setIcon(`arrow-${direction}`)
+					.setDisabled(!hasSiblingToward(siblings, task, direction))
+					.onClick(() => {
+						const move = (): Promise<void> => this.reorderTask(task, direction);
+						void Option.match(Option.fromNullable(this.taskRow('project', task)), {
+							onNone: move,
+							onSome: (row) => this.keepRowInPlace({ list: 'project', row, task }, move),
+						});
+					});
+			});
+		}
 	}
 
 	private taskRow(list: TaskRowList, task: ProjectBoardTask): HTMLElement | null {

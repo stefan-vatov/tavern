@@ -686,8 +686,8 @@
 	);
 	position: relative;
 	display: grid;
-	/* Board rows also carry reorder controls, so their text floor is narrower. */
-	grid-template-columns: var(--checkbox-size) minmax(4ch, 1fr) auto auto;
+	/* Checkbox, text, queue control: the control sits at the same right edge in every list. */
+	grid-template-columns: var(--checkbox-size) minmax(8ch, 1fr) auto;
 	gap: 8px;
 	align-items: center;
 	min-height: 39px;
@@ -697,11 +697,6 @@
 	background: transparent;
 	cursor: default;
 	isolation: isolate;
-}
-.tavern-global-task,
-.tavern-search-task,
-.tavern-focus-task {
-	grid-template-columns: var(--checkbox-size) minmax(8ch, 1fr) auto;
 }
 .tavern-global-task,
 .tavern-focus-task {
@@ -894,14 +889,13 @@
 	height: 12px;
 }
 .tavern-project-task-reorder {
-	/* Always the last column, so rows without a queue toggle keep their arrows aligned. */
-	grid-column: -2;
-	display: flex;
+	/* Mouse users drag or use the menu; the arrows only join a row that has keyboard focus. */
+	grid-column: 4;
+	display: none;
 	gap: 2px;
-	opacity: 0;
 }
-.tavern-project-task:focus-within .tavern-project-task-reorder {
-	opacity: 1;
+.tavern-project-task:has(:focus-visible):not(:has(.is-editing)) .tavern-project-task-reorder {
+	display: flex;
 }
 .tavern-container .tavern-project-task-reorder-btn,
 .tavern-container .tavern-add-task-button {
@@ -1196,8 +1190,7 @@
 	.tavern-focus-task::after,
 	.tavern-container .tavern-toolbar-btn,
 	.tavern-container .tavern-project-section-toggle,
-	.tavern-container .tavern-task-drag-handle,
-	.tavern-project-task-reorder {
+	.tavern-container .tavern-task-drag-handle {
 		transition: opacity var(--tavern-motion-fast) var(--tavern-ease-out);
 	}
 	.tavern-skill-card:hover:not(.is-selected, :focus-visible)::after,
@@ -1218,18 +1211,12 @@
 	.tavern-detail-toolbar:hover .tavern-toolbar-btn,
 	.tavern-project-section-header:hover .tavern-project-section-toggle,
 	.tavern-project-task:hover .tavern-task-drag-handle,
-	.tavern-focus-task:hover .tavern-task-drag-handle,
-	.tavern-project-task:hover .tavern-project-task-reorder {
+	.tavern-focus-task:hover .tavern-task-drag-handle {
 		opacity: 1;
 	}
 	:root:has(:focus-visible)
 		.tavern-container
-		:is(
-			.tavern-toolbar-btn,
-			.tavern-project-section-toggle,
-			.tavern-task-drag-handle,
-			.tavern-project-task-reorder
-		),
+		:is(.tavern-toolbar-btn, .tavern-project-section-toggle, .tavern-task-drag-handle),
 	.tavern-skill-card:is(.is-selected, :focus-visible)::after,
 	.tavern-daily-add-task:focus-within::after,
 	:is(.tavern-project-task, .tavern-focus-task):is(
@@ -1242,8 +1229,7 @@
 	.tavern-container .tavern-toolbar-btn:focus-visible,
 	.tavern-container .tavern-project-section-toggle:focus-visible,
 	.tavern-project-task:focus-within .tavern-task-drag-handle,
-	.tavern-focus-task:focus-within .tavern-task-drag-handle,
-	.tavern-project-task:focus-within .tavern-project-task-reorder {
+	.tavern-focus-task:focus-within .tavern-task-drag-handle {
 		transition: none;
 	}
 }
@@ -1251,7 +1237,6 @@
 	.tavern-container .tavern-task-drag-handle {
 		opacity: 0.72;
 	}
-	.tavern-project-task-reorder,
 	.tavern-toolbar-btn,
 	.tavern-project-section-toggle {
 		opacity: 1;

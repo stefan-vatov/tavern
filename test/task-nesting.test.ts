@@ -1,7 +1,13 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Option } from 'effect';
 import { taskSelectionKey, type ProjectBoardTask } from '../src/project-library';
-import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from '../src/task-nesting';
+import {
+	hasSiblingToward,
+	queueMove,
+	relativeTaskDepths,
+	taskAncestors,
+	taskBreadcrumb,
+} from '../src/task-nesting';
 
 const task = (
 	text: string,
@@ -100,5 +106,32 @@ describe('queueMove', () => {
 		expect(queueMove(rows, 'c', 'down')).toStrictEqual(Option.none());
 		expect(queueMove(rows, 'a1', 'up')).toStrictEqual(Option.none());
 		expect(queueMove(rows, 'z', 'down')).toStrictEqual(Option.none());
+	});
+});
+
+describe('hasSiblingToward', () => {
+	const tasks = [...studio, blogging, otherSection];
+
+	it('should find a sibling past the trees of neighbouring siblings', () => {
+		expect(hasSiblingToward(tasks, panels, 'down')).toBe(true);
+		expect(hasSiblingToward(tasks, plumber, 'up')).toBe(true);
+		expect(hasSiblingToward(tasks, measure, 'up')).toBe(true);
+		expect(hasSiblingToward(tasks, order, 'down')).toBe(true);
+	});
+
+	it('should stop at the first or last sibling and at the parent boundary', () => {
+		expect(hasSiblingToward(tasks, panels, 'up')).toBe(false);
+		expect(hasSiblingToward(tasks, plumber, 'down')).toBe(false);
+		expect(hasSiblingToward(tasks, order, 'up')).toBe(false);
+		expect(hasSiblingToward(tasks, measure, 'down')).toBe(false);
+		expect(hasSiblingToward(tasks, mount, 'up')).toBe(false);
+		expect(hasSiblingToward(tasks, mount, 'down')).toBe(false);
+		expect(hasSiblingToward(tasks, valve, 'up')).toBe(false);
+	});
+
+	it('should never reach into another section or note', () => {
+		expect(hasSiblingToward(tasks, blogging, 'up')).toBe(false);
+		expect(hasSiblingToward(tasks, otherSection, 'down')).toBe(false);
+		expect(hasSiblingToward([plumber], valve, 'up')).toBe(false);
 	});
 });

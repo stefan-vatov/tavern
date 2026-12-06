@@ -90,4 +90,30 @@ const queueMove = (
 	}));
 };
 
-export { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb };
+/**
+ * Whether a task has a sibling to move past in `direction`: the nearest task that way at the same
+ * indentation in the same note section, reached before any shallower task (its parent's boundary).
+ * Deeper tasks in between belong to a sibling's tree and are skipped.
+ */
+const hasSiblingToward = (
+	tasks: readonly ProjectBoardTask[],
+	task: ProjectBoardTask,
+	direction: 'down' | 'up',
+): boolean => {
+	const section = tasks
+		.filter((candidate) => sectionKey(candidate) === sectionKey(task))
+		.sort((left, right) => left.lineIndex - right.lineIndex);
+	const index = section.findIndex((candidate) => candidate.id === task.id);
+	if (index < 0) {
+		return false;
+	}
+	const width = indentWidth(task.indent);
+	let toward = section.slice(index + 1);
+	if (direction === 'up') {
+		toward = section.slice(0, index).reverse();
+	}
+	const boundary = toward.find((candidate) => indentWidth(candidate.indent) <= width);
+	return boundary !== undefined && indentWidth(boundary.indent) === width;
+};
+
+export { hasSiblingToward, queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb };
