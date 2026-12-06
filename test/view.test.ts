@@ -1,6 +1,6 @@
 /* eslint-disable eslint/max-classes-per-file, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers, promise/prefer-await-to-callbacks, @typescript-eslint/no-explicit-any */
 import { beforeEach, vi } from 'vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { setProjectTaskChecked } from '../src/project-actions';
 import type { ProjectBoardTask } from '../src/project-library';
 import { parseProjectNote } from '../src/project-note';
@@ -5723,6 +5723,36 @@ tavern: project
 			await view.refreshProjects();
 			await vi.waitFor(() => expect(textValues(chips[0]!)).toEqual(['2/3', '2 of 3 done']));
 			expect(findByClass(root, 'tavern-daily-heading-count')).toBe(chips[0]);
+		});
+
+		it('marks linked copies with their project, by title or by note name', async () => {
+			const controller = {
+				...createDailyController(),
+				linkedOrigin: vi.fn((path: string, taskId: string) => {
+					if (taskId === 'block:review') {
+						return Option.some('04_Projects/Pi.md');
+					}
+					if (taskId === 'block:follow') {
+						return Option.some('04_Projects/Gone/Old Project.md');
+					}
+					return Option.none();
+				}),
+			};
+			const view = dailyView(controller);
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-task-origin')).toBeDefined());
+			expect(controller.linkedOrigin).toHaveBeenCalledWith('logs/2026-10-24.md', 'block:review');
+			const markers = allElements(root).filter((element) =>
+				element.hasClass('tavern-daily-task-origin'),
+			);
+			expect(markers.map((marker) => textValues(marker))).toEqual([['Pi'], ['Old Project']]);
+			expect(markers.map((marker) => marker.attr['aria-label'])).toEqual([
+				'Linked to Pi',
+				'Linked to Old Project',
+			]);
+			expect(markers[0]!.parent!.hasClass('is-linked')).toBe(true);
+			expect(markers[0]!.listeners.size).toBe(0);
 		});
 
 		it('says when the log filter matches nothing and clears it into the focused field', async () => {

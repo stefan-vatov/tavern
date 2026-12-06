@@ -653,6 +653,9 @@ class TavernView extends ItemView {
 					this.renderEditableTaskText(container, text, options),
 				labelControl: (element, parts) => this.labels.label(element, parts),
 				renderText: (container, text, path) => this.renderInlineTaskMarkdown(container, text, path),
+				projectTitle: (path) =>
+					this.library.projects.find((project) => project.path === path)?.title ??
+					(path.split('/').at(-1) ?? path).replace(/\.md$/, ''),
 				refreshLinks: (container, path) => {
 					container.querySelectorAll<HTMLElement>('.tavern-internal-link').forEach((link) => {
 						this.updateInternalLinkState(link, link.getAttribute('data-href') ?? '', path);

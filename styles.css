@@ -1417,6 +1417,8 @@
    the scrollbar sits on the pane edge like the detail pane's. */
 .tavern-daily-panel {
 	--tavern-log-gutter: 28px;
+	/* Rows size their parts against the pane, not the window. */
+	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
@@ -1657,6 +1659,37 @@
 	line-height: 1.35;
 	white-space: normal;
 	overflow-wrap: anywhere;
+}
+/* A linked copy names its project at the row end: display only, never a click target. */
+.tavern-daily-task.is-linked {
+	grid-template-columns: var(--checkbox-size) minmax(0, 1fr) auto;
+}
+.tavern-daily-task-origin {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: 40cqi;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--tavern-text-subtle);
+	font-size: var(--tavern-text-xs);
+	line-height: 1;
+	pointer-events: auto;
+	user-select: none;
+}
+.tavern-daily-task-origin-icon {
+	flex-shrink: 0;
+	color: var(--tavern-text-dim);
+}
+.tavern-daily-task-origin-icon svg {
+	width: 12px;
+	height: 12px;
+}
+.tavern-daily-task-origin-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .tavern-daily-task .tavern-task-link {
 	color: var(--tavern-link);

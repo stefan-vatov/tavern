@@ -1,3 +1,4 @@
+import type { Option } from 'effect';
 import type { DailyNote, DailyTaskDropPlacement } from './daily-note';
 import type { ProjectBoardTask } from './project-library';
 import type { ProjectTaskDropPlacement, ProjectTaskReorderDirection } from './project-note';
@@ -16,6 +17,8 @@ type DailyLogDropTarget = {
 
 interface DailyLogController {
 	isLinked?(task: ProjectBoardTask): boolean;
+	/** The note a daily task in `path` is linked to, when it is a linked copy. */
+	linkedOrigin?(path: string, taskId: string): Option.Option<string>;
 	setProjectTaskChecked?(
 		task: ProjectBoardTask,
 		checked: boolean,

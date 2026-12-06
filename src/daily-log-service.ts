@@ -1,5 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
-import { Effect } from 'effect';
+import { Effect, type Option } from 'effect';
 import type {
 	DailyLogController,
 	DailyLogDropTarget,
@@ -15,6 +15,7 @@ import {
 	type TaskEndpoint,
 	type TaskReference,
 } from './linked-task-operations';
+import linkedOrigin from './linked-origin';
 import type { ProjectBoardTask } from './project-library';
 import type { ProjectTaskDropPlacement, ProjectTaskReorderDirection } from './project-note';
 import { hasTaskEditContent, type TaskDeleteMode, type TaskEditPlan } from './task-edit';
@@ -243,6 +244,10 @@ class DailyLogService implements DailyLogController {
 						endpoint.path === task.projectPath && `block:${endpoint.blockId}` === task.id,
 				),
 			);
+	}
+
+	linkedOrigin(path: string, taskId: string): Option.Option<string> {
+		return linkedOrigin(this.options.links(), path, taskId);
 	}
 
 	copyProjectTask(day: string, task: ProjectBoardTask, target?: DailyLogDropTarget): Promise<void> {

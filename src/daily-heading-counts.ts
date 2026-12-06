@@ -50,4 +50,4 @@ const headingCountLabels = ({ done, total }: HeadingCount): { shown: string; spo
 	spoken: `${done} of ${total} done`,
 });
 
-export { headingCountLabels, headingTaskCounts, type HeadingCount };
+export { headingCountLabels, headingTaskCounts };

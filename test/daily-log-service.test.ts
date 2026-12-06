@@ -1,5 +1,5 @@
 /* eslint-disable eslint/no-magic-numbers, eslint/max-statements, eslint/no-ternary */
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { DailyLogService, type DailyTaskLink } from '../src/daily-log-service';
 import { DailyLogStore, type DailyLogVault } from '../src/daily-log-store';
 import { parseDailyNote } from '../src/daily-note';
@@ -1287,6 +1287,9 @@ describe('linked daily log tasks', () => {
 			.tasks()
 			.find((task) => task.blockId === state.links()[0]!.source.blockId)!;
 		expect(state.service.isLinked(linkedSource)).toBe(true);
+		const copy = parseDailyNote(state.vault.files.get(dailyPath)!).tasks[0]!;
+		expect(state.service.linkedOrigin(dailyPath, copy.id)).toStrictEqual(Option.some(sourcePath));
+		expect(state.service.linkedOrigin(dailyPath, 'line:0')).toStrictEqual(Option.none());
 		await state.service.setProjectTaskChecked(linkedSource, false);
 		expect(
 			parseDailyNote(state.vault.files.get(dailyPath)!).tasks.every((task) => !task.checked),

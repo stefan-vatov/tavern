@@ -46,6 +46,8 @@ interface DailyLogPaneOptions {
 	/** Names a row control from hidden words and the row's visible text, without a tooltip. */
 	labelControl(element: HTMLElement, parts: readonly LabelPart[]): void;
 	renderText(container: HTMLElement, text: string, path: string): void;
+	/** The display name of a project note, for a linked copy's marker. */
+	projectTitle(path: string): string;
 	refreshLinks(container: HTMLElement, path: string): void;
 }
 
@@ -521,10 +523,26 @@ class DailyLogPane extends Component {
 				}
 			},
 		});
+		this.renderLinkedOrigin(row, task);
 		this.options.labelControl(handle, ['Drag', label]);
 		this.taskRows.set(task.id, { row, checkbox, label });
 		this.labelCheckbox(checkbox, label, task.checked);
 		this.registerDrop(row, reference);
+	}
+
+	/** A linked copy names its project at the end of the row; it shows the link and does nothing. */
+	private renderLinkedOrigin(row: HTMLElement, task: DailyTask): void {
+		Option.map(
+			this.controller.linkedOrigin?.(this.notePath, task.id) ?? Option.none<string>(),
+			(path) => {
+				const title = this.options.projectTitle(path);
+				row.addClass('is-linked');
+				const marker = row.createSpan('tavern-daily-task-origin');
+				setIcon(marker.createSpan('tavern-daily-task-origin-icon'), 'link');
+				marker.createSpan({ cls: 'tavern-daily-task-origin-name', text: title });
+				setTooltip(marker, `Linked to ${title}`);
+			},
+		);
 	}
 
 	private labelCheckbox(checkbox: HTMLElement, label: HTMLElement, checked: boolean): void {

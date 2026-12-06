@@ -145,6 +145,12 @@ Editing or reordering a task while retaining its ID preserves that identity.
 Tavern treats linked endpoints as representations of the same task. Markdown
 remains usable without Tavern.
 
+Captain's Log marks each row whose block ID belongs to a registered link with
+the name of the note it is linked to (the link's source, or its first endpoint
+in another note), at the end of the row. The marker is display only: it adds no
+click target or action, and a row that merely matches a project task's text is
+not marked.
+
 ## Linked units and Tavern operations
 
 Task-content operations performed in Tavern affect the source and every linked
