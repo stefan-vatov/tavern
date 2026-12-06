@@ -8,7 +8,7 @@ import type {
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
 import { filterTasks, type ProjectBoardTask } from './project-library';
-import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
+import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
@@ -79,6 +79,7 @@ class DailyLogPane extends Component {
 	private readonly panel: HTMLElement;
 	private readonly content: HTMLElement;
 	private readonly itemsEl: HTMLElement;
+	private readonly contextTarget: ContextTarget;
 	private captureRow: HTMLElement | undefined;
 	/** The day and text each rendered task row shows, as keyboard focus recognises it. */
 	private rowTexts = new WeakMap<HTMLElement, string>();
@@ -121,6 +122,11 @@ class DailyLogPane extends Component {
 		});
 		this.content = container.createDiv('tavern-daily-content');
 		this.itemsEl = this.content.createDiv('tavern-daily-items');
+		this.contextTarget = new ContextTarget(
+			this.content,
+			(root) => Array.from(root.querySelectorAll<HTMLElement>('.tavern-daily-task')),
+			this.rowFocusIdentity,
+		);
 		this.renderHeader();
 		this.registerDrop(this.content, undefined, this);
 		this.register(() => {
@@ -290,6 +296,8 @@ class DailyLogPane extends Component {
 		const focus = captureFocus(this.content, this.rowFocusIdentity);
 		this.renderContentItems(items);
 		restoreFocus(this.content, focus, this.rowFocusIdentity);
+		// An open task menu keeps its row marked through the rebuild.
+		this.contextTarget.reapply();
 	}
 
 	private renderContentItems(items: DailyNote['items'] | undefined): void {
@@ -515,7 +523,9 @@ class DailyLogPane extends Component {
 				}
 			}, [target]),
 		);
-		markContextTarget(menu, row);
+		// The row may have been rebuilt while the menu waited for pending writes.
+		this.contextTarget.mark(menu, row);
+		this.contextTarget.reapply();
 		menu.showAtMouseEvent(event);
 	}
 

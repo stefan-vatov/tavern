@@ -1,3 +1,4 @@
+import { Option } from 'effect';
 import type { Menu, MenuItem } from 'obsidian';
 import type { TaskDeleteMode } from './task-edit';
 
@@ -32,10 +33,56 @@ const addTaskDeleteItems = (
 	}
 };
 
-/** Marks the row a context menu acts on until the menu closes. */
-const markContextTarget = (menu: Menu, row: HTMLElement | null): void => {
-	row?.addClass('is-context-target');
-	menu.onHide(() => row?.removeClass('is-context-target'));
-};
+const CONTEXT_TARGET = 'is-context-target';
+const FIRST = 0;
 
-export { addTaskDeleteItems, markContextTarget };
+/**
+ * Marks the row a context menu acts on until the menu closes. A rebuild while the menu is open
+ * replaces the row, so the pane calls `reapply` after rebuilding to mark the row that now shows
+ * the same task.
+ */
+class ContextTarget {
+	private identity: Option.Option<string> = Option.none();
+
+	constructor(
+		private readonly root: HTMLElement,
+		private readonly rows: (root: HTMLElement) => readonly HTMLElement[],
+		private readonly identify: (row: HTMLElement) => Option.Option<string>,
+	) {}
+
+	mark(menu: Menu, row: HTMLElement | null): void {
+		const identity = Option.flatMap(Option.fromNullable(row), this.identify);
+		this.identity = identity;
+		row?.addClass(CONTEXT_TARGET);
+		menu.onHide(() => {
+			// A menu opened on another row in the meantime keeps its own mark.
+			let newer = this.identity;
+			if (newer === identity) {
+				newer = Option.none();
+				this.identity = newer;
+			}
+			const kept = this.matching(newer);
+			for (const marked of [
+				...Option.toArray(Option.fromNullable(row)),
+				...this.matching(identity),
+			]) {
+				if (!kept.includes(marked)) {
+					marked.removeClass(CONTEXT_TARGET);
+				}
+			}
+		});
+	}
+
+	reapply(): void {
+		this.matching(this.identity).at(FIRST)?.addClass(CONTEXT_TARGET);
+	}
+
+	private matching(identity: Option.Option<string>): HTMLElement[] {
+		return Option.match(identity, {
+			onNone: () => [],
+			onSome: (id) => this.rows(this.root).filter((row) => Option.contains(this.identify(row), id)),
+		});
+	}
+}
+
+export { addTaskDeleteItems, ContextTarget };

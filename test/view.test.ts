@@ -2217,6 +2217,31 @@ tavern: project
 		expect(taskEl.hasClass('is-context-target')).toBe(false);
 	});
 
+	it('should keep the context-menu row marked through a rebuild while the menu is open', async () => {
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault({ '04_Projects/Blogging.md': OTHER_MARKDOWN }),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const row = () => findByAriaLabel(root, 'Complete Draft post')!.parent!;
+		row().dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
+		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
+		const opened = row();
+		expect(opened.hasClass('is-context-target')).toBe(true);
+		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		expect(row()).not.toBe(opened);
+		expect(row().hasClass('is-context-target')).toBe(true);
+		for (const hide of menuHideCallbacks.splice(0)) {
+			hide();
+		}
+		expect(row().hasClass('is-context-target')).toBe(false);
+		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		expect(row().hasClass('is-context-target')).toBe(false);
+	});
+
 	it('should show queued state in the global search overlay', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),

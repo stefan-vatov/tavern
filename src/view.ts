@@ -62,7 +62,7 @@ import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './projec
 import type { TavernSettings } from './settings-defaults';
 import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
 import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
-import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
+import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { RowLabels } from './row-labels';
 import { rowShortcut, type RowShortcut } from './row-shortcuts';
@@ -268,6 +268,11 @@ class TavernView extends ItemView {
 	private ancestryCache:
 		| { ancestors: Map<string, ProjectBoardTask[]>; library: ProjectLibrary }
 		| undefined;
+	private readonly contextTarget = new ContextTarget(
+		this.contentEl,
+		taskRowsIn,
+		this.rowFocusIdentity,
+	);
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -1278,6 +1283,7 @@ class TavernView extends ItemView {
 			this.renderEvents = previous;
 		}
 		restoreFocus(results, focus, this.rowFocusIdentity);
+		this.contextTarget.reapply();
 	}
 
 	private renderTaskSearchResult(containerEl: HTMLElement, task: ProjectBoardTask): void {
@@ -1526,6 +1532,8 @@ class TavernView extends ItemView {
 			);
 			// Keyboard focus survives the rebuild, falling back to a neighbouring row.
 			restoreFocus(containerEl, focus, this.rowFocusIdentity);
+			// An open task menu keeps its row marked through the rebuild.
+			this.contextTarget.reapply();
 			for (const [key, capture] of this.projectCaptures) {
 				if (!containerEl.contains(capture.form)) {
 					this.projectCaptures.delete(key);
@@ -2503,7 +2511,7 @@ class TavernView extends ItemView {
 		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
 		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
 		// The refresh above rebuilt the rows, so find the target's row again before marking it.
-		markContextTarget(menu, this.taskRow(list, current));
+		this.contextTarget.mark(menu, this.taskRow(list, current));
 		menu.showAtMouseEvent(event);
 	}
 
