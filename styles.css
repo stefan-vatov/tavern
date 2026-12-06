@@ -766,8 +766,19 @@
 	font-size: 12px;
 	box-shadow: none;
 }
-.tavern-container .tavern-add-task-input:focus {
-	border-color: #607eaa;
+/* Own the focus style: Obsidian's input:focus halo otherwise outranks these fields.
+   Exactly one field reads as active; idle editors in the same session stay neutral. */
+.tavern-container input.tavern-task-edit-input {
+	border-color: var(--tavern-border);
+}
+.tavern-container input.tavern-task-edit-input:focus,
+.tavern-container input.tavern-add-task-input:focus {
+	border-color: var(--tavern-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--tavern-accent) 22%, transparent);
+}
+.tavern-container .tavern-daily-add-task input.tavern-add-task-input:focus {
+	border: 0;
+	box-shadow: none;
 }
 .tavern-container .tavern-add-task-button {
 	width: 28px;
@@ -993,7 +1004,7 @@
 .tavern-project-task.is-context-target::after,
 .tavern-focus-task.is-context-target::after {
 	opacity: 1;
-	box-shadow: inset 2px 0 var(--interactive-accent);
+	box-shadow: inset 2px 0 var(--tavern-accent);
 	transition: none;
 }
 .tavern-skill-card::after {
