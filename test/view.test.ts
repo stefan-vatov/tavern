@@ -5356,6 +5356,36 @@ tavern: project
 			await vi.waitFor(() => expect(controller.read).toHaveBeenLastCalledWith('2026-10-25'));
 		});
 
+		it('marks today as the current date and keeps the bulk move after Today', async () => {
+			const controller = createDailyController();
+			const view = dailyView(controller);
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			const today = findByText(root, 'Today')!;
+			expect(today.attr['aria-current']).toBe('date');
+			expect(today.attr['aria-disabled']).toBe('true');
+			expect(today.hasClass('is-today')).toBe(true);
+			const label = findByClass(root, 'tavern-daily-date-label')!;
+			expect(label.text).toContain('2026');
+			expect(label.attr['aria-label']).toBe('2026-10-24');
+			expect(findByClass(root, 'tavern-daily-date-chip')).toBeUndefined();
+			const reads = controller.read.mock.calls.length;
+			today.dispatch('click');
+			await Promise.resolve();
+			expect(controller.read).toHaveBeenCalledTimes(reads);
+			findByAriaLabel(root, 'Previous day')!.dispatch('click');
+			await vi.waitFor(() =>
+				expect(findByAriaLabel(root, 'Move unresolved tasks to today')).toBeDefined(),
+			);
+			const pastToday = findByText(root, 'Today')!;
+			expect(pastToday.attr['aria-current']).toBeUndefined();
+			expect(pastToday.hasClass('is-today')).toBe(false);
+			const order = allElements(root);
+			expect(
+				order.indexOf(findByAriaLabel(root, 'Move unresolved tasks to today')!),
+			).toBeGreaterThan(order.indexOf(pastToday));
+		});
+
 		it('offers moving unresolved tasks to today only on other days', async () => {
 			const controller = createDailyController();
 			const view = dailyView(controller);

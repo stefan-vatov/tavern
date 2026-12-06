@@ -343,8 +343,7 @@
 	flex-shrink: 0;
 	margin-top: 4px;
 }
-.tavern-meta-item,
-.tavern-daily-date-chip {
+.tavern-meta-item {
 	display: inline-flex;
 	align-items: center;
 	padding: 4px 8px;
@@ -1433,88 +1432,100 @@
 }
 .tavern-daily-header .tavern-detail-title {
 	display: block;
-	margin: 0 0 12px;
 }
+/* One row: grouped arrows, the date, then Today in a slot of its own at the end. */
 .tavern-daily-date-nav {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 24px;
+	margin-top: 12px;
+}
+.tavern-daily-steps {
+	display: flex;
+	flex-shrink: 0;
+}
+.tavern-container .tavern-daily-date-step {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid var(--tavern-border);
+	border-radius: var(--tavern-radius-s);
+	background: transparent;
+	color: var(--tavern-text-muted);
+}
+.tavern-container .tavern-daily-date-step:first-child {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+.tavern-container .tavern-daily-date-step + .tavern-daily-date-step {
+	margin-left: -1px;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+.tavern-container .tavern-daily-date-step:focus-visible {
+	position: relative;
+	z-index: 1;
+}
+.tavern-container .tavern-daily-date-step svg {
+	width: 14px;
+	height: 14px;
+}
+.tavern-daily-date-label {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--tavern-text);
+	font-size: var(--tavern-text-md);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.tavern-container .tavern-daily-today {
+	flex-shrink: 0;
+	height: 24px;
+	padding: 0 8px;
+	border: 1px solid var(--tavern-border-strong);
+	border-radius: var(--tavern-radius-s);
+	background: transparent;
+	color: var(--tavern-text-muted);
+	font-size: var(--tavern-text-sm);
+}
+/* On today, Today is a state, not an action: accent text in the same box. */
+.tavern-container .tavern-daily-today.is-today {
+	border-color: transparent;
+	color: var(--tavern-accent-text);
+	font-weight: 600;
+	cursor: default;
+}
+.tavern-daily-actions:empty {
+	display: none;
+}
+.tavern-daily-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0 8px;
-	margin-top: 12px;
-	color: var(--tavern-text-subtle);
-	font-size: var(--tavern-text-sm);
-}
-.tavern-daily-date-label {
-	min-width: 18ch;
-	color: var(--tavern-text-muted);
-	font-variant-numeric: tabular-nums;
-}
-.tavern-container .tavern-daily-date-step,
-.tavern-container .tavern-daily-today {
-	height: auto;
-	padding: 2px 6px;
-	border: 0;
-	border-radius: var(--tavern-radius-s);
-	background: transparent;
-	color: var(--tavern-text-subtle);
-	font: inherit;
-}
-.tavern-container .tavern-daily-date-step:hover {
-	color: var(--tavern-text);
-}
-.tavern-container .tavern-daily-today {
-	margin-left: auto;
-	padding: 4px 8px;
-	border: 1px solid var(--tavern-border-strong);
-	border-radius: var(--tavern-radius-s);
-	color: var(--tavern-text-muted);
-	font-size: var(--tavern-text-sm);
+	gap: 8px;
+	flex-shrink: 0;
+	margin: -4px 0 12px;
 }
 .tavern-container .tavern-daily-move-unresolved {
-	height: auto;
-	margin-left: auto;
-	padding: 4px 8px;
+	height: 24px;
+	padding: 0 8px;
 	border: 1px solid var(--tavern-border-strong);
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	font-size: var(--tavern-text-sm);
-}
-.tavern-container .tavern-daily-move-unresolved:not([hidden]) + .tavern-daily-today {
-	margin-left: 0;
 }
 .tavern-container .tavern-daily-move-unresolved[hidden] {
 	display: none;
 }
-.tavern-container .tavern-daily-date-step,
-.tavern-container .tavern-daily-today {
-	flex-shrink: 0;
-}
-/* Too narrow for one line: the bulk move drops below, so Today keeps its slot at the end. */
-@container tavern-daily-header (max-width: 460px) {
-	.tavern-daily-date-nav::after {
-		content: '';
-		flex-basis: 100%;
-		order: 1;
-	}
-	.tavern-container .tavern-daily-move-unresolved {
-		order: 2;
-		margin-top: 8px;
-		margin-left: 0;
-	}
-	.tavern-container .tavern-daily-move-unresolved:not([hidden]) + .tavern-daily-today {
-		margin-left: auto;
-	}
-	.tavern-daily-date-label {
-		flex: 1 1 0;
-		min-width: 0;
-		max-width: 18ch;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}
-.tavern-container .tavern-daily-today:hover,
+.tavern-container .tavern-daily-date-step:hover,
+.tavern-container .tavern-daily-today:not(.is-today):hover,
 .tavern-container .tavern-daily-move-unresolved:hover,
 .tavern-container .tavern-daily-create:hover {
 	border-color: color-mix(in srgb, var(--tavern-accent) 55%, transparent);

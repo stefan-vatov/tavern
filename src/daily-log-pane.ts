@@ -1,12 +1,13 @@
 /* eslint-disable eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
-import { Component, Menu, Notice, setIcon } from 'obsidian';
+import { Component, Menu, Notice, setIcon, setTooltip } from 'obsidian';
 import type {
 	DailyLogController,
 	DailyLogDropTarget,
 	DailyLogSnapshot,
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
+import { dailyDateLabel } from './daily-date';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
@@ -85,6 +86,8 @@ class DailyLogPane extends Component {
 	private taskMutationQueue = Promise.resolve();
 	private contentEvents: Component;
 	private readonly header: HTMLElement;
+	/** Day actions below the filter, after Today in tab order, so they never push the header. */
+	private readonly actions: HTMLElement;
 	private readonly panel: HTMLElement;
 	private readonly content: HTMLElement;
 	private readonly itemsEl: HTMLElement;
@@ -129,6 +132,7 @@ class DailyLogPane extends Component {
 			this.publishState();
 			this.renderContent();
 		});
+		this.actions = container.createDiv('tavern-daily-actions');
 		this.content = container.createDiv('tavern-daily-content');
 		this.itemsEl = this.content.createDiv('tavern-daily-items');
 		this.contextTarget = new ContextTarget(
@@ -180,43 +184,54 @@ class DailyLogPane extends Component {
 
 	private renderHeader(): void {
 		const focus = captureFocus(this.header, this.rowFocusIdentity);
+		const actionFocus = captureFocus(this.actions, this.rowFocusIdentity);
 		this.header.empty();
+		this.actions.empty();
 		this.moveButton = undefined;
 		const title = this.header.createEl('h2', { cls: 'tavern-detail-title', text: 'Captain’s Log' });
 		this.options.labelControl(this.panel, [title]);
-		this.header.createSpan({ cls: 'tavern-daily-date-chip', text: this.day });
-		const nav = this.header.createEl('nav', {
-			cls: 'tavern-daily-date-nav',
-			attr: { 'aria-label': 'Daily note navigation' },
-		});
+		const nav = this.header.createEl('nav', { cls: 'tavern-daily-date-nav' });
+		// Named without a tooltip, which would cover the date and Today.
+		this.options.labelControl(nav, ['Daily note navigation']);
+		// The arrows come first and sit together, so they never move as the date's width changes.
+		const steps = nav.createDiv('tavern-daily-steps');
 		const previous = focusable(
-			nav.createEl('button', {
+			steps.createEl('button', {
 				cls: 'tavern-daily-date-step',
-				text: '←',
 				attr: { 'aria-label': 'Previous day' },
 			}),
 			'daily:previous',
 		);
-		nav.createSpan({
-			cls: 'tavern-daily-date-label',
-			text: new Intl.DateTimeFormat(undefined, {
-				month: 'long',
-				day: 'numeric',
-				year: 'numeric',
-			}).format(new Date(`${this.day}T12:00:00`)),
-		});
+		setIcon(previous, 'chevron-left');
 		const next = focusable(
-			nav.createEl('button', {
+			steps.createEl('button', {
 				cls: 'tavern-daily-date-step',
-				text: '→',
 				attr: { 'aria-label': 'Next day' },
 			}),
 			'daily:next',
 		);
-		// The bulk move sits before Today so Today keeps the same slot on every day.
-		if (this.day !== this.controller.today()) {
+		setIcon(next, 'chevron-right');
+		const label = nav.createSpan({
+			cls: 'tavern-daily-date-label',
+			text: dailyDateLabel(this.day),
+		});
+		setTooltip(label, this.day);
+		const onToday = this.day === this.controller.today();
+		// Today keeps one slot on every day; on today it is the current date and does nothing.
+		const today = focusable(
+			nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' }),
+			'daily:today',
+		);
+		if (onToday) {
+			today.addClass('is-today');
+			today.setAttribute('aria-current', 'date');
+			// Still focusable, so keyboard focus stays on it after jumping to today.
+			today.setAttribute('aria-disabled', 'true');
+		}
+		this.todayButton = today;
+		if (!onToday) {
 			this.moveButton = focusable(
-				nav.createEl('button', {
+				this.actions.createEl('button', {
 					cls: 'tavern-daily-move-unresolved',
 					text: 'Move unresolved to today',
 					attr: { 'aria-label': 'Move unresolved tasks to today', [FOCUS_HOME]: 'daily:today' },
@@ -227,19 +242,19 @@ class DailyLogPane extends Component {
 				this.moveButton,
 				'click',
 				() =>
-					void this.mutate(() => this.controller.moveUnresolvedToToday(this.day), [], this.header),
+					void this.mutate(() => this.controller.moveUnresolvedToToday(this.day), [], this.actions),
 			);
 		}
-		const today = focusable(
-			nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' }),
-			'daily:today',
-		);
-		this.todayButton = today;
 		this.updateMoveButton();
 		restoreFocus(this.header, focus, this.rowFocusIdentity);
+		restoreFocus(this.panel, actionFocus, this.rowFocusIdentity);
 		this.registerDomEvent(previous, 'click', () => void this.selectDay(shiftDay(this.day, -1)));
 		this.registerDomEvent(next, 'click', () => void this.selectDay(shiftDay(this.day, 1)));
-		this.registerDomEvent(today, 'click', () => void this.selectDay(this.controller.today()));
+		this.registerDomEvent(today, 'click', () => {
+			if (this.day !== this.controller.today()) {
+				void this.selectDay(this.controller.today());
+			}
+		});
 	}
 
 	private async selectDay(day: string): Promise<void> {
