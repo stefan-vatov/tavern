@@ -1897,7 +1897,9 @@ class TavernView extends ItemView {
 		options: TaskTextEditorOptions,
 	): void {
 		const label = containerEl.createSpan('tavern-project-task-text tavern-editable-task-text');
-		const row = containerEl.closest<HTMLElement>('.tavern-project-task')!;
+		// Focus-queue rows are task rows too; without them the editor has no row to edit in.
+		const row = (containerEl.closest<HTMLElement>('.tavern-project-task') ??
+			containerEl.closest<HTMLElement>('.tavern-focus-task'))!;
 		if (options.task) {
 			this.renderedTaskReferences.set(label, options.task);
 			if (!this.taskReferencePruneScheduled) {
@@ -1943,7 +1945,7 @@ class TavernView extends ItemView {
 		let end = row;
 		let next = row.nextElementSibling as HTMLElement | null;
 		while (
-			next?.hasClass('tavern-project-task') &&
+			(next?.hasClass('tavern-project-task') || next?.hasClass('tavern-focus-task')) &&
 			Number(next.style.getPropertyValue('--tavern-task-depth')) > depth
 		) {
 			end = next;
