@@ -32,7 +32,7 @@
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
 	--tavern-link: var(--link-external-color, var(--text-accent));
 	--tavern-link-hover: var(--link-external-color-hover, var(--text-accent-hover));
-	--tavern-star: color-mix(in oklab, var(--color-yellow) 75%, var(--text-normal));
+	--tavern-star: color-mix(in oklab, var(--color-yellow) 60%, var(--text-normal));
 	--tavern-error: color-mix(in oklab, var(--text-error) 85%, var(--text-normal));
 	/* Obsidian's checkbox border, nudged toward muted text so an empty box stays visible (≥3:1). */
 	--tavern-checkbox-border: color-mix(
