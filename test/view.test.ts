@@ -3885,6 +3885,16 @@ tavern: project
 		expect(parentRow.style.getPropertyValue('--tavern-task-depth')).toBe('0');
 		expect(childRow.style.getPropertyValue('--tavern-task-depth')).toBe('1');
 		expect(grandchildRow.style.getPropertyValue('--tavern-task-depth')).toBe('2');
+		// Nested rows belong to the queued parent's tree: only the top-level row offers Remove or Q.
+		expect(findByClass(parentRow, 'tavern-queue-toggle-remove')).toBeDefined();
+		expect(findByClass(childRow, 'tavern-queue-toggle-remove')).toBeUndefined();
+		expect(findByClass(grandchildRow, 'tavern-queue-toggle-remove')).toBeUndefined();
+		const childText = findByClass(childRow, 'tavern-editable-task-text')!;
+		expect(childText.attr['aria-keyshortcuts']).toBeUndefined();
+		const preventDefault = vi.fn();
+		childRow.dispatch('keydown', { key: 'q', keyCode: 81, preventDefault, target: childText });
+		expect(preventDefault).not.toHaveBeenCalled();
+		expect(settings.boardTaskKeys).toEqual(['04_Projects/Pi.md::backlog-1-parent-task']);
 	});
 
 	it('should mark focus queue drop targets while dragging', async () => {

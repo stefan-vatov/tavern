@@ -2591,8 +2591,11 @@ class TavernView extends ItemView {
 		}
 		const menu = new Menu();
 		const inInbox = isInboxPath(this.library, target.projectPath);
-		// Inbox tasks are dispatched to projects; they never join the focus queue.
-		if (!inInbox) {
+		// Inbox tasks are dispatched to projects; they never join the focus queue. A nested focus-queue
+		// row is part of its queued ancestor's tree, which leaves the queue only as a whole.
+		const inQueuedTree =
+			list === 'focus' && Boolean(this.taskRow(list, current)?.hasClass('is-nested'));
+		if (!inInbox && !inQueuedTree) {
 			this.addQueueMenuItem(menu, current);
 		}
 		menu.addItem((item) => {
@@ -3189,21 +3192,12 @@ class TavernView extends ItemView {
 					this.parentText(task).pipe(Option.filter(() => depth === 0)),
 				),
 			});
-			const removeButton = focusable(
-				row.createEl('button', {
-					cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
-				}),
-				'queue',
+			// Like moving, removal happens at the top-level row: a nested row is part of its queued
+			// ancestor's tree, so it has no Remove control and Q does nothing on it.
+			const remove = Option.some((): Promise<void> => this.removeTaskSelection(task)).pipe(
+				Option.filter(() => depth === 0),
 			);
-			setIcon(removeButton.createSpan('tavern-queue-toggle-icon'), 'x');
-			removeButton.setAttribute('aria-keyshortcuts', 'Q');
-			// Named without the shortcut; the tooltip (Obsidian's aria-label) also shows the key.
-			this.labels.label(removeButton, ['Remove from focus queue']);
-			setTooltip(removeButton, 'Remove from focus queue (Q)');
-			const remove = (): Promise<void> => this.removeTaskSelection(task);
-			this.renderEvents.registerDomEvent(removeButton, 'click', () => {
-				void remove();
-			});
+			Option.map(remove, (removeTree) => this.renderQueueRemove(row, removeTree));
 			this.bindRowShortcuts(row, {
 				// Only top-level rows move; nested rows follow their note order.
 				move: Option.some(depth).pipe(
@@ -3218,9 +3212,26 @@ class TavernView extends ItemView {
 						}),
 					),
 				),
-				toggleQueue: Option.some(remove),
+				toggleQueue: remove,
 			});
 		}
+	}
+
+	private renderQueueRemove(row: HTMLElement, remove: () => Promise<void>): void {
+		const removeButton = focusable(
+			row.createEl('button', {
+				cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
+			}),
+			'queue',
+		);
+		setIcon(removeButton.createSpan('tavern-queue-toggle-icon'), 'x');
+		removeButton.setAttribute('aria-keyshortcuts', 'Q');
+		// Named without the shortcut; the tooltip (Obsidian's aria-label) also shows the key.
+		this.labels.label(removeButton, ['Remove from focus queue']);
+		setTooltip(removeButton, 'Remove from focus queue (Q)');
+		this.renderEvents.registerDomEvent(removeButton, 'click', () => {
+			void remove();
+		});
 	}
 
 	private isTaskSelected(task: ProjectBoardTask | undefined): boolean {

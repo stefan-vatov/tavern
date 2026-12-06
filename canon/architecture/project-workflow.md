@@ -99,6 +99,13 @@ task references and restores their nesting on reopen; reordering a selected
 parent carries its tree as a block. References that no longer resolve are
 ignored. Persistence limitations belong to the persistence page.
 
+A queue toggle follows its own task's pressed state: an unqueued task adds its
+whole tree, even when part of that tree is already queued, and a queued task
+removes its whole tree. A task shown nested beneath a queued ancestor belongs to
+that ancestor's tree and leaves the queue only with it, removed at the
+top-level row; a nested focus-queue row therefore has no Remove button and no
+queue item in its context menu.
+
 Indentation in the focus queue and in search results describes only structure
 that is visible in that list. A queued task is indented beneath a queued source
 ancestor shown directly above it; otherwise it sits at the top level and its
@@ -130,7 +137,8 @@ through its pressed state. Q does nothing when Shift, Ctrl, Alt or Meta is held,
 while text is being typed into any input, textarea or editable text (including
 the inline task editor), or during input-method composition, and in those cases
 the key is passed through untouched. Inbox rows, done (checked) project rows,
-Captain's Log rows and drafts have no queue toggle, so Q does nothing on them. Keyboard focus after the toggle
+nested focus-queue rows, Captain's Log rows and drafts have no queue toggle or
+Remove button, so Q does nothing on them. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
 announce the shortcut to assistive technology.
 
