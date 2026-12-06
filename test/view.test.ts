@@ -1416,6 +1416,41 @@ describe('tavern view', () => {
 		await vi.waitFor(() => expect(settings.boardTaskKeys).toEqual([]));
 	});
 
+	it('should leave a row alone on Q and Alt+Arrow while its task menu is open', async () => {
+		const settings = {
+			boardTaskKeys: [] as string[],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const saveSettings = vi.fn();
+		const view = new TavernView({} as never, {
+			saveSettings,
+			settings,
+			vault: createVault({ '04_Projects/Pi.md': PROJECT_MARKDOWN }),
+		});
+
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const root = rootElements.at(-1) as FakeElement;
+		const row = findByAriaLabel(root, 'Complete Build board')!.parent!;
+		const text = findByClass(row, 'tavern-editable-task-text')!;
+		row.dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
+		await vi.waitFor(() => expect(showMenuMock).toHaveBeenCalledTimes(1));
+		const press = (event: Record<string, unknown>) => {
+			const preventDefault = vi.fn();
+			row.dispatch('keydown', { isComposing: false, preventDefault, target: text, ...event });
+			return preventDefault;
+		};
+		expect(press({ key: 'q', keyCode: 81 })).not.toHaveBeenCalled();
+		expect(press({ altKey: true, key: 'ArrowDown', keyCode: 40 })).not.toHaveBeenCalled();
+		expect(saveSettings).not.toHaveBeenCalled();
+
+		for (const hide of menuHideCallbacks.splice(0)) {
+			hide();
+		}
+		expect(press({ key: 'q', keyCode: 81 })).toHaveBeenCalled();
+		await vi.waitFor(() => expect(settings.boardTaskKeys).toHaveLength(1));
+	});
+
 	it('should open sidebar cards from the keyboard and mark the current page', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),

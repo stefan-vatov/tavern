@@ -35,6 +35,8 @@ const addTaskDeleteItems = (
 
 const CONTEXT_TARGET = 'is-context-target';
 const FIRST = 0;
+const NO_MENUS = 0;
+const ONE_MENU = 1;
 
 /**
  * Marks the row a context menu acts on until the menu closes. A rebuild while the menu is open
@@ -43,6 +45,7 @@ const FIRST = 0;
  */
 class ContextTarget {
 	private identity: Option.Option<string> = Option.none();
+	private openMenus = NO_MENUS;
 
 	constructor(
 		private readonly root: HTMLElement,
@@ -54,7 +57,9 @@ class ContextTarget {
 		const identity = Option.flatMap(Option.fromNullable(row), this.identify);
 		this.identity = identity;
 		row?.addClass(CONTEXT_TARGET);
+		this.openMenus += ONE_MENU;
 		menu.onHide(() => {
+			this.openMenus -= ONE_MENU;
 			// A menu opened on another row in the meantime keeps its own mark.
 			let newer = this.identity;
 			if (newer === identity) {
@@ -71,6 +76,11 @@ class ContextTarget {
 				}
 			}
 		});
+	}
+
+	/** Whether a task menu is open, so row shortcuts leave its task alone. */
+	isOpen(): boolean {
+		return this.openMenus > NO_MENUS;
 	}
 
 	reapply(): void {

@@ -2326,6 +2326,10 @@ class TavernView extends ItemView {
 			(text) => text.setAttribute('aria-keyshortcuts', shortcuts.join(' ')),
 		);
 		this.renderEvents.registerDomEvent(row, 'keydown', (event) => {
+			// An open task menu owns the keyboard; its row must not change underneath it.
+			if (this.contextTarget.isOpen()) {
+				return;
+			}
 			Option.map(Option.flatMap(rowShortcut(event, event.target as HTMLElement), action), (run) => {
 				event.preventDefault();
 				event.stopPropagation();

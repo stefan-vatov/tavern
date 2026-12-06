@@ -135,8 +135,8 @@ that row's queue toggle or Remove button does: it adds the task's whole tree to
 the focus queue or removes it, and the row's queue toggle reports the result
 through its pressed state. Q does nothing when Shift, Ctrl, Alt or Meta is held,
 while text is being typed into any input, textarea or editable text (including
-the inline task editor), or during input-method composition, and in those cases
-the key is passed through untouched. Inbox rows, done (checked) project rows,
+the inline task editor), during input-method composition, or while a task
+context menu is open, and in those cases the key is passed through untouched. Inbox rows, done (checked) project rows,
 nested focus-queue rows, Captain's Log rows and drafts have no queue toggle or
 Remove button, so Q does nothing on them. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
@@ -152,7 +152,7 @@ top-level rows move, swapping places with the neighbouring top-level row and
 carrying their queued tree as a block; nested rows, the first row moving up and
 the last row moving down are unchanged. Moving queue rows changes only the
 queue's order, never a note. The shortcut follows the same inert cases as Q
-(text entry, composition, and any extra Shift, Ctrl or Meta), does nothing on
+(text entry, composition, an open task menu, and any extra Shift, Ctrl or Meta), does nothing on
 Available, search-result and Captain's Log rows, and keeps the moved row in
 place on screen with keyboard focus on the same control. Because the shortcut
 exists, drag handles and the move up and move down buttons stay out of the Tab
