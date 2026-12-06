@@ -112,6 +112,8 @@
 	--tavern-list-width: 240px;
 	display: grid;
 	grid-template-columns: var(--tavern-list-width) 0 minmax(0, 1fr);
+	/* The Focused strip is a row across both panes, so the pane titles share one baseline. */
+	grid-template-rows: auto minmax(0, 1fr);
 	height: 100%;
 	overflow: hidden;
 	position: relative;
@@ -1820,6 +1822,10 @@
 	.tavern-daily-panel {
 		--tavern-log-gutter: 16px;
 	}
+	.tavern-focused-projects {
+		padding-left: 16px;
+		padding-right: 16px;
+	}
 	.tavern-detail-body {
 		--tavern-detail-gutter: 16px;
 	}
@@ -1849,6 +1855,9 @@
 		height: auto;
 		min-height: 420px;
 		overflow: visible;
+	}
+	.tavern-has-daily-log > .tavern-focused-projects {
+		padding: 8px 12px 8px 24px;
 	}
 	/* The left side keeps room for the drag handles and section toggles that hang left of rows. */
 	.tavern-has-daily-log .tavern-detail-toolbar {
@@ -1939,14 +1948,27 @@
 	height: 13px;
 }
 .tavern-focused-projects {
+	grid-column: 3 / -1;
+	grid-row: 1;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
-	flex-shrink: 0;
+	min-width: 0;
 	padding: 8px 28px;
 	border-bottom: 1px solid var(--tavern-border);
 	background: var(--tavern-bg);
+}
+.tavern-focused-projects[hidden] {
+	display: none;
+}
+.tavern-container > .tavern-panel-list,
+.tavern-container > .tavern-resize-handle {
+	grid-row: 1 / -1;
+}
+.tavern-container > .tavern-panel-detail,
+.tavern-container > .tavern-daily-panel {
+	grid-row: 2;
 }
 .tavern-focused-label {
 	display: inline-flex;

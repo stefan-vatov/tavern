@@ -46,8 +46,9 @@ different project notes are rejected.
 
 A project note's frontmatter `focused: true` marks it focused; `false` or an
 absent field means not focused. Focused projects appear in an informational
-strip at the top of the detail pane; selecting one opens it, and the strip is
-omitted when none are focused. A control in the project toolbar toggles the
+strip above the detail pane, spanning Captain's Log when it is shown so both
+pane titles stay level; selecting one opens it, and the strip is omitted when
+none are focused. A control in the project toolbar toggles the
 field in the note. A focused project's sidebar card and the strip's label show
 a star marker; the marker changes neither the folder grouping nor the order of
 the sidebar. Focus is separate from `Status`, `Category`, and the folder

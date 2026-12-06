@@ -211,6 +211,8 @@ type TavernViewState = {
 class TavernView extends ItemView {
 	private dailyPane: DailyLogPane | undefined;
 	private listEl: HTMLElement | undefined;
+	/** The Focused strip, a row across the detail pane and Captain’s Log. */
+	private focusedEl: HTMLElement | undefined;
 	private detailEl: HTMLElement | undefined;
 	private detailFilterInput: HTMLInputElement | undefined;
 	private refreshRevision = 0;
@@ -584,10 +586,11 @@ class TavernView extends ItemView {
 			return;
 		}
 		this.dragCleanup?.();
-		if (!this.listEl || !this.detailEl) {
+		if (!this.listEl || !this.detailEl || !this.focusedEl) {
 			this.contentEl.empty();
 			this.listEl = this.contentEl.createDiv('tavern-panel tavern-panel-list');
 			this.createResizeHandle(this.contentEl, this.listEl, LIST_RESIZE);
+			this.focusedEl = this.contentEl.createDiv('tavern-focused-projects');
 			this.detailEl = this.contentEl.createDiv('tavern-panel tavern-panel-detail');
 		}
 		this.contentEl.addClass('tavern-container');
@@ -605,6 +608,7 @@ class TavernView extends ItemView {
 		this.renderList(listEl, () => {
 			this.renderDetail(detailEl);
 		});
+		this.renderFocusedProjects(this.focusedEl);
 		this.renderDetail(detailEl);
 		if (this.deps.dailyLogs) {
 			if (!this.dailyPane) {
@@ -731,12 +735,15 @@ class TavernView extends ItemView {
 		}
 	}
 
-	private renderFocusedProjects(containerEl: HTMLElement): void {
+	private renderFocusedProjects(strip: HTMLElement): void {
+		const focus = captureFocus(strip, this.rowFocusIdentity);
+		strip.empty();
 		const focused = this.library.projects.filter((project) => project.focused);
+		// Without focused projects the row collapses, and both pane titles still line up.
+		strip.hidden = focused.length === 0 || Boolean(this.errorMessage);
 		if (focused.length === 0) {
 			return;
 		}
-		const strip = containerEl.createDiv('tavern-focused-projects');
 		const label = strip.createSpan('tavern-focused-label');
 		setIcon(label.createSpan('tavern-focused-star'), 'star');
 		label.createSpan({ text: 'Focused' });
@@ -761,6 +768,7 @@ class TavernView extends ItemView {
 				this.renderShell(animateDetail);
 			});
 		}
+		restoreFocus(strip, focus, this.rowFocusIdentity);
 	}
 
 	private renderListItems(itemsEl: HTMLElement): void {
@@ -1585,8 +1593,6 @@ class TavernView extends ItemView {
 				containerEl.createDiv({ cls: 'tavern-detail-empty', text: this.errorMessage });
 				return;
 			}
-
-			this.renderFocusedProjects(containerEl);
 
 			if (this.boardPage === 'global') {
 				this.renderGlobalWorkQueue(containerEl);

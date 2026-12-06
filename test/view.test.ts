@@ -2405,6 +2405,42 @@ tavern: project
 		expect(textValues(overlay)).not.toContain('Empty Project');
 	});
 
+	it('puts the Focused strip in its own row beside the panes and hides it without focused projects', async () => {
+		const files: Record<string, string> = {
+			'04_Projects/Blogging.md': OTHER_MARKDOWN,
+			'04_Projects/Pi.md': PROJECT_MARKDOWN.replace(
+				'tavern: project',
+				'tavern: project\nfocused: true',
+			),
+		};
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault(files),
+		});
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const strip = findByClass(root, 'tavern-focused-projects')!;
+		const detail = findByClass(root, 'tavern-panel-detail')!;
+		expect(strip.parent).toBe(root);
+		expect(root.children.indexOf(strip)).toBe(root.children.indexOf(detail) - 1);
+		expect((strip as unknown as { hidden: boolean }).hidden).toBe(false);
+		const chip = findByClass(strip, 'tavern-focused-chip')!;
+		expect(chip.text).toBe('Pi');
+		chip.focusVisible = true;
+		chip.focus();
+		chip.dispatch('click', { detail: 0 });
+		const selected = findByClass(root, 'tavern-focused-chip')!;
+		expect(selected.hasClass('is-selected')).toBe(true);
+		expect(fakeDocument.activeElement).toBe(selected);
+		files['04_Projects/Pi.md'] = PROJECT_MARKDOWN;
+		await view.refreshProjects();
+		expect(
+			(findByClass(root, 'tavern-focused-projects') as unknown as { hidden: boolean }).hidden,
+		).toBe(true);
+		expect(findByClass(root, 'tavern-focused-chip')).toBeUndefined();
+	});
+
 	it('says when a filter matches nothing and clears it into a focused field', async () => {
 		const files = {
 			'04_Projects/Blogging.md': OTHER_MARKDOWN,
