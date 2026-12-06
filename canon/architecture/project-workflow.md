@@ -196,7 +196,9 @@ row tall, so queueing the first task does not move the list below it.
 Rebuilding the sidebar, the detail pane, the search results or Captain's Log
 keeps keyboard focus on the control that had it, recognised by what it acts on
 (the same control of the same task, card, section or button), and moves focus
-without scrolling. When that task has left its list (completed, removed from
+without scrolling, except that in the detail pane and Captain's Log a
+keyboard-focused control that would end up under a stuck header or past the
+pane's edge is scrolled just far enough to show its row. When that task has left its list (completed, removed from
 the queue, or moved to another section), keyboard focus goes to the same
 control on the nearest following row of that list, otherwise the nearest
 preceding row, otherwise the list's header or entry field. Focus placed by a

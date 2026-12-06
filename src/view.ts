@@ -90,7 +90,7 @@ import {
 	taskBreadcrumb,
 } from './task-nesting';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
-import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
+import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus, revealFocus } from './focus-retention';
 import { type LabelPart, RowLabels } from './row-labels';
 import { type CardCount, inboxCardCount, queueCardCounts } from './sidebar-counts';
 import { rowShortcut, type RowShortcut } from './row-shortcuts';
@@ -1795,8 +1795,10 @@ class TavernView extends ItemView {
 				Option.fromNullable(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-title')[0]),
 				(title) => this.labels.label(containerEl, [title]),
 			);
-			// Keyboard focus survives the rebuild, falling back to a neighbouring row.
+			// Keyboard focus survives the rebuild, falling back to a neighbouring row, which is
+			// scrolled out from under a stuck header if it landed there.
 			restoreFocus(containerEl, focus, this.rowFocusIdentity);
+			Option.map(detailScroller(containerEl), (scroller) => revealFocus(containerEl, scroller));
 			// An open task menu keeps its row marked through the rebuild.
 			this.contextTarget.reapply();
 			for (const [key, capture] of this.projectCaptures) {

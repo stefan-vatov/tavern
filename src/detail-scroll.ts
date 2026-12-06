@@ -29,4 +29,22 @@ const NO_SLACK = 0;
 const scrollSlack = (scrollTop: number, scrollHeight: number, clientHeight: number): number =>
 	Math.max(NO_SLACK, scrollTop - Math.max(NO_SLACK, scrollHeight - clientHeight));
 
-export { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack };
+/** A vertical span on screen. */
+type Span = { bottom: number; top: number };
+
+/**
+ * How far to scroll so a row shows inside the view, the part of a scroller not covered by stuck
+ * headers or bars: nothing when it already shows, otherwise just enough to bring it in, keeping its
+ * top in view when it is taller than the view.
+ */
+const revealDelta = (row: Span, view: Span): number => {
+	if (row.top < view.top) {
+		return row.top - view.top;
+	}
+	if (row.bottom > view.bottom) {
+		return Math.min(row.bottom - view.bottom, row.top - view.top);
+	}
+	return NO_SLACK;
+};
+
+export { anchoredScrollTop, detailPageKey, restoredScrollTop, revealDelta, scrollSlack };

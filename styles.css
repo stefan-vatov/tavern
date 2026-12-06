@@ -632,8 +632,9 @@
 	min-height: 0;
 	overflow-y: auto;
 	padding: 16px var(--tavern-detail-gutter-end) 48px var(--tavern-detail-gutter);
-	/* Keyboard focus scrolls rows clear of a stuck section header. */
-	scroll-padding-top: 40px;
+	/* Keyboard focus scrolls rows clear of a stuck section header: the top padding, the header's
+	   29px and its hairline. */
+	scroll-padding-top: 46px;
 	scrollbar-width: thin;
 	user-select: text;
 }
@@ -1645,6 +1646,8 @@
 	margin-left: -18px;
 	padding: 8px var(--tavern-log-gutter) 48px 18px;
 	overflow-y: auto;
+	/* Keyboard focus scrolls rows clear of a stuck Plan heading. */
+	scroll-padding-top: 40px;
 	scrollbar-width: thin;
 	scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-bg);
 	/* Rows soften as they scroll under the filter instead of being cut off. */

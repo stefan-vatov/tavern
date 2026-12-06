@@ -12,7 +12,7 @@ import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { headingCountLabels, headingTaskCounts } from './daily-heading-counts';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
-import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
+import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus, revealFocus } from './focus-retention';
 import {
 	clearTaskDropLine,
 	endRowDrag,
@@ -333,6 +333,7 @@ class DailyLogPane extends Component {
 		const focus = captureFocus(this.content, this.rowFocusIdentity);
 		this.renderContentItems(items);
 		restoreFocus(this.content, focus, this.rowFocusIdentity);
+		revealFocus(this.content, this.content);
 		// An open task menu keeps its row marked through the rebuild.
 		this.contextTarget.reapply();
 	}

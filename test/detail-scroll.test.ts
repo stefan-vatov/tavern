@@ -4,6 +4,7 @@ import {
 	anchoredScrollTop,
 	detailPageKey,
 	restoredScrollTop,
+	revealDelta,
 	scrollSlack,
 } from '../src/detail-scroll';
 
@@ -40,5 +41,13 @@ describe('detail scroll', () => {
 		expect(scrollSlack(148, 600, 452)).toBe(0);
 		expect(scrollSlack(148, 543, 452)).toBe(57);
 		expect(scrollSlack(0, 300, 452)).toBe(0);
+	});
+	it('scrolls a row out from under a stuck header or past the bottom, only as far as needed', () => {
+		const view = { bottom: 800, top: 140 };
+		expect(revealDelta({ bottom: 400, top: 360 }, view)).toBe(0);
+		expect(revealDelta({ bottom: 160, top: 120 }, view)).toBe(-20);
+		expect(revealDelta({ bottom: 830, top: 790 }, view)).toBe(30);
+		// A row taller than the view keeps its top in view.
+		expect(revealDelta({ bottom: 1000, top: 300 }, view)).toBe(160);
 	});
 });

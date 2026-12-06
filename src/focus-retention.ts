@@ -1,4 +1,5 @@
 import { Option } from 'effect';
+import { revealDelta } from './detail-scroll';
 import { focusCandidates, focusKey, numberRepeats, type FocusSnapshot } from './focus-order';
 
 /** Names what a focusable control does, such as `check` on a task row or `card:global`. */
@@ -103,4 +104,31 @@ const restoreFocus = (
 	});
 };
 
-export { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus };
+const NO_PADDING = 0;
+/** A scroll padding in pixels; `auto` and other keywords count as none. */
+const paddingOf = (value: string): number => Number.parseFloat(value) || NO_PADDING;
+
+/**
+ * Restoring focus never scrolls, so a keyboard-focused control can end up under a stuck header or
+ * outside the scroller. This scrolls `scroller` just far enough to show its row again, honouring
+ * the scroller's scroll padding, the room stuck headers take.
+ */
+const revealFocus = (root: HTMLElement, scroller: HTMLElement): void => {
+	const active = Option.fromNullable(root.ownerDocument.activeElement as HTMLElement | null).pipe(
+		Option.filter((element) => root.contains(element) && element.matches(':focus-visible')),
+	);
+	Option.map(
+		Option.all([active, Option.fromNullable(root.ownerDocument.defaultView)]),
+		([element, view]) => {
+			const style = view.getComputedStyle(scroller);
+			const box = scroller.getBoundingClientRect();
+			const target = Option.getOrElse(rowOf(element), () => element).getBoundingClientRect();
+			scroller.scrollTop += revealDelta(target, {
+				bottom: box.bottom - paddingOf(style.scrollPaddingBottom),
+				top: box.top + paddingOf(style.scrollPaddingTop),
+			});
+		},
+	);
+};
+
+export { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus, revealFocus };
