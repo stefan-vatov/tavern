@@ -10,6 +10,7 @@ validation:
   - test/project-focus.test.ts
   - test/project-move.test.ts
   - test/detail-scroll.test.ts
+  - test/task-nesting.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
@@ -89,6 +90,13 @@ Selecting a parent includes its nested task tree. The queue persists selected
 task references and restores their nesting on reopen; reordering a selected
 parent carries its tree as a block. References that no longer resolve are
 ignored. Persistence limitations belong to the persistence page.
+
+Indentation in the focus queue and in search results describes only structure
+that is visible in that list. A queued task is indented beneath a queued source
+ancestor shown directly above it; otherwise it sits at the top level and its
+subtitle names its source parent. Search results are always listed flat, with
+the source parent named in the subtitle. Project boards and Available tasks keep
+source indentation.
 
 Global task search follows the [task-search contract](task-search.md) and returns task rows across projects, with controls for opening
 the source project, completing tasks, and changing queue selection. A project

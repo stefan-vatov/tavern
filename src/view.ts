@@ -59,6 +59,7 @@ import {
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
+import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
@@ -198,6 +199,9 @@ class TavernView extends ItemView {
 	private dailyDragSource: { key: string; task: ProjectBoardTask } | undefined;
 	private unsubscribeTaskReferences: (() => void) | undefined;
 	private renderedDetailKey = '';
+	private ancestryCache:
+		| { ancestors: Map<string, ProjectBoardTask[]>; library: ProjectLibrary }
+		| undefined;
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -1167,7 +1171,8 @@ class TavernView extends ItemView {
 	private renderTaskSearchResult(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-search-task');
 		row.setAttribute('data-tavern-row', taskRowId('search', task));
-		this.applyTaskNesting(row, task);
+		// Results are ranked, not a tree: every row sits flat and names its parent instead.
+		this.applyTaskNesting(row, 0);
 		this.renderTaskDragHandle(row, task.text, (event) => {
 			event.dataTransfer?.setData(TASK_ID_MIME, task.id);
 			event.dataTransfer?.setData(TASK_QUEUE_KEY_MIME, taskSelectionKey(task));
@@ -1198,10 +1203,10 @@ class TavernView extends ItemView {
 		});
 
 		const content = row.createSpan('tavern-global-task-content');
-		this.renderEditableTaskText(content, task.text, { task });
+		this.renderEditableTaskText(content, task.text, { task, depth: 0 });
 		content.createSpan({
 			cls: 'tavern-global-task-project',
-			text: `${task.projectTitle} / ${task.sectionName}`,
+			text: taskBreadcrumb(`${task.projectTitle} / ${task.sectionName}`, this.parentText(task)),
 		});
 
 		this.renderTaskPin(row, task);
@@ -1749,7 +1754,7 @@ class TavernView extends ItemView {
 		const taskEl = containerEl.createDiv('tavern-project-task');
 		const boardTask = this.findBoardTask(project.path, task.id);
 		taskEl.setAttribute('data-tavern-row', taskRowId('project', boardTask));
-		this.applyTaskNesting(taskEl, task);
+		this.applyTaskNesting(taskEl, taskNestingDepth(task.indent));
 		if (this.isTaskSelected(boardTask)) {
 			taskEl.addClass('is-in-global-queue');
 		}
@@ -1815,7 +1820,7 @@ class TavernView extends ItemView {
 	private renderGlobalTask(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-global-task');
 		row.setAttribute('data-tavern-row', taskRowId('available', task));
-		this.applyTaskNesting(row, task);
+		this.applyTaskNesting(row, taskNestingDepth(task.indent));
 		if (this.isTaskSelected(task)) {
 			row.addClass('is-in-global-queue');
 		}
@@ -1847,12 +1852,30 @@ class TavernView extends ItemView {
 		this.renderTaskPin(row, task);
 	}
 
-	private applyTaskNesting(containerEl: HTMLElement, task: ProjectTask): void {
-		const depth = taskNestingDepth(task.indent);
+	private applyTaskNesting(containerEl: HTMLElement, depth: number): void {
 		containerEl.style.setProperty('--tavern-task-depth', `${depth}`);
 		if (depth > 0) {
 			containerEl.addClass('is-nested');
 		}
+	}
+
+	/** Source ancestry for every task, computed once per loaded library. */
+	private taskAncestry(): Map<string, ProjectBoardTask[]> {
+		if (this.ancestryCache?.library !== this.library) {
+			this.ancestryCache = {
+				ancestors: taskAncestors(projectTasks(this.library)),
+				library: this.library,
+			};
+		}
+		return this.ancestryCache.ancestors;
+	}
+
+	/** The plain text of a task's source parent, if it has one. */
+	private parentText(task: ProjectBoardTask): Option.Option<string> {
+		return Option.map(
+			Option.fromNullable(this.taskAncestry().get(taskSelectionKey(task))?.at(-1)),
+			(parent) => plainTaskText(parent.text),
+		);
 	}
 
 	private renderTaskDragHandle(
@@ -2635,13 +2658,22 @@ class TavernView extends ItemView {
 			return;
 		}
 
-		for (const task of selectedTasks) {
+		const ancestors = this.taskAncestry();
+		const depths = relativeTaskDepths(
+			selectedTasks.map((task) => ({
+				ancestorKeys: new Set((ancestors.get(taskSelectionKey(task)) ?? []).map(taskSelectionKey)),
+				key: taskSelectionKey(task),
+			})),
+		);
+		for (const [index, task] of selectedTasks.entries()) {
+			// A row nests only under a queued ancestor shown above it; otherwise it names its parent.
+			const depth = depths[index] ?? 0;
 			const row = body.createDiv('tavern-focus-task');
 			row.setAttribute('data-tavern-row', taskRowId('focus', task));
 			this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
 				void this.showTaskContextMenu(event, task, 'focus');
 			});
-			this.applyTaskNesting(row, task);
+			this.applyTaskNesting(row, depth);
 			/* c8 ignore next -- focus queue done de-emphasize (similar covered in project sections test; branch listed) */
 			if (task.checked) {
 				row.addClass('is-done');
@@ -2673,8 +2705,14 @@ class TavernView extends ItemView {
 				}
 			});
 			const content = row.createSpan('tavern-focus-task-content');
-			this.renderEditableTaskText(content, task.text, { task });
-			content.createSpan({ cls: 'tavern-focus-task-project', text: task.projectTitle });
+			this.renderEditableTaskText(content, task.text, { task, depth });
+			content.createSpan({
+				cls: 'tavern-focus-task-project',
+				text: taskBreadcrumb(
+					task.projectTitle,
+					this.parentText(task).pipe(Option.filter(() => depth === 0)),
+				),
+			});
 			const removeButton = row.createEl('button', {
 				cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
 				attr: { 'aria-label': 'Remove from focus queue' },
@@ -2920,6 +2958,17 @@ const INLINE_MARKDOWN_ESCAPE_PATTERN = /\\([\\`*_[\]{}()#+\-.!|>])/g;
 
 const unescapeInlineMarkdownText = (text: string): string =>
 	text.replace(INLINE_MARKDOWN_ESCAPE_PATTERN, '$1');
+
+/** Task text as it reads on screen, without link markup, for plain-text labels. */
+const plainTaskText = (text: string): string =>
+	inlineMarkdownLinkSegments(text)
+		.map((segment) => {
+			if (segment.type === 'internal') {
+				return segment.text;
+			}
+			return unescapeInlineMarkdownText(segment.text);
+		})
+		.join('') || text;
 
 const inlineMarkdownLinkSegments = (text: string): InlineMarkdownSegment[] => {
 	const segments: InlineMarkdownSegment[] = [];
