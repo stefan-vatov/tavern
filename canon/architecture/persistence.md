@@ -18,7 +18,7 @@ related:
 
 ## Data ownership and writes
 
-Project and daily-note Markdown in the Obsidian vault holds task text,
+Project, inbox, and daily-note Markdown in the Obsidian vault holds task text,
 completion state, sections, and nesting. The board and focus queue present
 project tasks; queue selection and relationships between linked task copies
 are saved in plugin settings. Settings storage and defaults follow the

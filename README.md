@@ -51,6 +51,31 @@ visible but inactive until the latest result arrives. Escape clears the session.
 A search failure offers **Retry search**. Matching and the fifty-row result limit
 remain unchanged.
 
+## Inbox
+
+The inbox is a dumping ground for tasks before they are sorted into projects.
+Tavern keeps it in `Inbox.md` at the root of the first configured project folder
+and creates that note when nothing exists at that path:
+
+```markdown
+---
+tavern: inbox
+---
+
+# Inbox
+
+## Tasks
+```
+
+Open it from **Inbox** below the global queue in the sidebar. It shows beside
+Captain's Log like a project, with the same task editing, completion, and
+deletion. Inbox tasks are not part of the global queue or the focus queue.
+
+To sort a task, right-click it and choose **Move to project…**, then pick the
+project, or drag it by its handle onto a project in the sidebar. Either way its
+whole task tree moves into that project's `Backlog`, which is created when
+missing. Links to Captain's Log copies follow the task.
+
 ## Fast task editing
 
 Click a task's text to edit it. The same shortcuts work in projects, queues,

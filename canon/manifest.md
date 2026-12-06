@@ -8,6 +8,8 @@ status: reference
 - [Releases](architecture/releases.md) — read when changing release generation, validation, version metadata, or published assets.
 - [Project workflow](architecture/project-workflow.md) — read when changing project sections, task completion, nested tasks, search, or the focus queue.
 - [Focused projects decision](decisions/2026-12-01-focused-projects.md) — read for the human choices of the `focused` field name, migration default and scope, and Templater-based New Project.
+- [Inbox](architecture/inbox.md) — read when changing the inbox note, its creation, its sidebar entry and page, or moving inbox tasks into projects.
+- [Inbox decision](decisions/2026-12-06-inbox.md) — read for the human choices of a GTD inbox below the global queue, creation in the projects folder, exclusion from the global queue, and dispatch by menu or sidebar drop into Backlog.
 - [Task search](architecture/task-search.md) — read for global search matching, prepared source revisions, worker transport/lifetime, pending results, and performance validation.
 - [Task editing](architecture/task-editing.md) — read when changing task text editors, keyboard capture, context-menu deletion, empty-row cleanup, or draft continuity.
 - [Task keyboard editing decision](decisions/2026-10-24-task-keyboard-editing.md) — read for the historical human choices of task creation shortcuts and promoting children when an empty parent is removed.
