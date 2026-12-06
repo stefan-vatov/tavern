@@ -135,7 +135,8 @@ matches.
 ## Task row interactions
 
 Project, available-task, focus-queue, and search-result rows use a dedicated
-drag handle as their drag source. The handle appears on row hover or keyboard
+drag handle as their drag source; a nested focus-queue row has none, since it
+moves only with its top-level row. The handle appears on row hover or keyboard
 focus and stays visible on touch-only displays. Dragging elsewhere on a row does
 not move it. Clicking editable task text, or pressing Enter or Space while it has
 keyboard focus, opens the inline editor; keyboard creation,

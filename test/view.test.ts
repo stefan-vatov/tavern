@@ -5406,7 +5406,19 @@ tavern: project
 				if (sourceKind === 'focus') {
 					queueClass = 'tavern-focus-task';
 				}
-				for (const label of ['Parent task', 'Child task']) {
+				// A nested focus-queue row moves only with its parent, so it has no drag handle.
+				const draggable = ['Parent task', 'Child task'].filter((label) => {
+					const row = findAllByAriaLabel(root, `Complete ${label}`).find((element) =>
+						element.parent?.classes.has(queueClass),
+					)!.parent!;
+					return row.children.some((element) => element.classes.has('tavern-task-drag-handle'));
+				});
+				expect(draggable).toEqual(
+					['Parent task', 'Child task'].filter(
+						(label) => sourceKind === 'global' || label === 'Parent task',
+					),
+				);
+				for (const label of draggable) {
 					const source = findAllByAriaLabel(root, `Complete ${label}`).find((element) =>
 						element.parent?.classes.has(queueClass),
 					)!.parent!;

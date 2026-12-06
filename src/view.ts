@@ -3393,14 +3393,21 @@ class TavernView extends ItemView {
 			if (task.checked) {
 				row.addClass('is-done');
 			}
-			const handle = this.renderTaskDragHandle(row, (event) => {
-				event.dataTransfer?.setData(QUEUE_KEY_MIME, taskSelectionKey(task));
-				this.queueDragIndex = Option.some(index);
-				this.setDailySource(event, task);
-			});
-			this.renderEvents.registerDomEvent(handle, 'dragend', () => {
-				this.queueDragIndex = Option.none();
-			});
+			// Only top-level rows move, carrying their tree; a nested row has no handle to pull it out.
+			const handle = Option.liftPredicate(depth, (level) => level === 0).pipe(
+				Option.map(() =>
+					this.renderTaskDragHandle(row, (event) => {
+						event.dataTransfer?.setData(QUEUE_KEY_MIME, taskSelectionKey(task));
+						this.queueDragIndex = Option.some(index);
+						this.setDailySource(event, task);
+					}),
+				),
+			);
+			Option.map(handle, (grip) =>
+				this.renderEvents.registerDomEvent(grip, 'dragend', () => {
+					this.queueDragIndex = Option.none();
+				}),
+			);
 			// The cue shows where the tree will land: before or after the top-level block under the pointer.
 			const dropTarget = (event: DragEvent): Option.Option<QueueDrop> => {
 				const rect = row.getBoundingClientRect();
@@ -3442,7 +3449,7 @@ class TavernView extends ItemView {
 			const content = row.createSpan('tavern-focus-task-content');
 			const text = this.renderEditableTaskText(content, task.text, { task, depth });
 			this.labels.label(checkbox, ['Complete', text]);
-			this.labels.label(handle, ['Drag', text]);
+			Option.map(handle, (grip) => this.labels.label(grip, ['Drag', text]));
 			content.createSpan({
 				cls: 'tavern-focus-task-project',
 				text: taskBreadcrumb(
