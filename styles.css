@@ -126,6 +126,7 @@
 .tavern-container button:focus-visible,
 .tavern-container input[type='checkbox']:focus-visible,
 .tavern-container [role='button']:focus-visible,
+.tavern-container a:focus-visible,
 .tavern-editable-task-text:focus-visible {
 	outline: 2px solid var(--tavern-focus-ring);
 	outline-offset: 2px;
@@ -138,6 +139,11 @@
 }
 .tavern-container .tavern-editable-task-text:focus-visible {
 	outline-offset: 3px;
+}
+/* Links sit inside clipped task text, so their ring hugs the words. */
+.tavern-container a:focus-visible {
+	outline-offset: 1px;
+	border-radius: 2px;
 }
 .tavern-container svg {
 	display: block;
@@ -661,7 +667,9 @@
 .tavern-focus-task-text {
 	display: block;
 	min-width: 0;
-	overflow: hidden;
+	/* Clip, with room for a focused link's ring around the words. */
+	overflow: clip;
+	overflow-clip-margin: 4px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--tavern-text);
