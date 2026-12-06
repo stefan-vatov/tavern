@@ -64,7 +64,7 @@ import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } 
 import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
-import { RowLabels } from './row-labels';
+import { type LabelPart, RowLabels } from './row-labels';
 import { rowShortcut, type RowShortcut } from './row-shortcuts';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
@@ -701,7 +701,9 @@ class TavernView extends ItemView {
 			return;
 		}
 		const strip = containerEl.createDiv('tavern-focused-projects');
-		strip.createSpan({ cls: 'tavern-focused-label', text: 'Focused' });
+		const label = strip.createSpan('tavern-focused-label');
+		setIcon(label.createSpan('tavern-focused-star'), 'star');
+		label.createSpan({ text: 'Focused' });
 		for (const project of focused) {
 			const chip = focusable(
 				strip.createEl('button', { cls: 'tavern-focused-chip', text: project.title }),
@@ -1449,13 +1451,18 @@ class TavernView extends ItemView {
 
 		const header = card.createDiv('tavern-skill-header');
 		const name = header.createSpan({ cls: 'tavern-skill-name', text: project.title });
+		const labelParts: LabelPart[] = [name];
+		if (project.focused) {
+			setIcon(header.createSpan('tavern-focused-star'), 'star');
+			labelParts.push('focused');
+		}
 		const openTaskCount = noteOpenTaskCount(project);
 		// The count column shows the bare number; the card's name keeps its meaning.
 		const count = card.createSpan({ cls: 'tavern-project-count', text: String(openTaskCount) });
 		if (openTaskCount === 0) {
 			count.addClass('is-zero');
 		}
-		this.labels.label(card, [name, countLabel(openTaskCount, 'open task')]);
+		this.labels.label(card, [...labelParts, countLabel(openTaskCount, 'open task')]);
 		this.makeProjectCardDraggable(card, project);
 		this.registerInboxTaskDropTarget(card, project);
 

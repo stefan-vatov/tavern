@@ -1542,6 +1542,9 @@
 	background: var(--tavern-bg);
 }
 .tavern-focused-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	color: var(--tavern-text-subtle);
 	font-size: var(--tavern-text-xs);
 	font-weight: 600;
@@ -1563,8 +1566,19 @@
 	color: var(--tavern-text);
 }
 .tavern-container .tavern-focused-chip.is-selected {
+	border-color: var(--tavern-accent);
 	background: var(--tavern-bg-selected);
 	color: var(--tavern-text);
+}
+/* Focused projects carry the toolbar's star in the sidebar and on the strip label. */
+.tavern-focused-star {
+	flex-shrink: 0;
+	color: var(--tavern-star);
+}
+.tavern-focused-star svg {
+	width: 10px;
+	height: 10px;
+	fill: currentColor;
 }
 .tavern-container .tavern-focus-btn.is-focused {
 	color: var(--tavern-star);
