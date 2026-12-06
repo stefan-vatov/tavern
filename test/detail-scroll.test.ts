@@ -1,6 +1,6 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Option } from 'effect';
-import { detailPageKey, restoredScrollTop } from '../src/detail-scroll';
+import { anchoredScrollTop, detailPageKey, restoredScrollTop } from '../src/detail-scroll';
 
 describe('detail scroll', () => {
 	it('keys a page by its board page and note path', () => {
@@ -23,5 +23,11 @@ describe('detail scroll', () => {
 		const saved = Option.some({ key: detailPageKey('global', undefined), top: 420 });
 		expect(restoredScrollTop(saved, detailPageKey('project', 'Projects/Pi.md'))).toBe(0);
 		expect(restoredScrollTop(Option.none(), detailPageKey('global', undefined))).toBe(0);
+	});
+
+	it('scrolls by however far a rebuild moved the anchored row', () => {
+		expect(anchoredScrollTop(600, 400, 457)).toBe(657);
+		expect(anchoredScrollTop(600, 400, 361)).toBe(561);
+		expect(anchoredScrollTop(0, 300, 300)).toBe(0);
 	});
 });

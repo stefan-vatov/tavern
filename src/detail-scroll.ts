@@ -16,4 +16,8 @@ const restoredScrollTop = (saved: Option.Option<DetailScroll>, key: string): num
 		Option.match({ onNone: () => PAGE_TOP, onSome: (scroll) => scroll.top }),
 	);
 
-export { detailPageKey, restoredScrollTop };
+/** Scroll that brings a row back to the viewport position it had before a rebuild moved it. */
+const anchoredScrollTop = (scrollTop: number, anchorTop: number, rowTop: number): number =>
+	scrollTop + rowTop - anchorTop;
+
+export { anchoredScrollTop, detailPageKey, restoredScrollTop };

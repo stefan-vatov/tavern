@@ -14,7 +14,7 @@ import { addTaskToFocusQueue, createProjectBoardModel } from './project-board-mo
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
-import { detailPageKey, restoredScrollTop } from './detail-scroll';
+import { anchoredScrollTop, detailPageKey, restoredScrollTop } from './detail-scroll';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -95,6 +95,33 @@ const renderedIndent = (row: HTMLElement): TaskIndent => ({
 	maxDepth: rowStyleNumber(row, '--tavern-indent-levels', PROJECT_INDENT.maxDepth),
 	step: rowStyleNumber(row, '--tavern-indent', PROJECT_INDENT.step),
 });
+const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
+	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-project-task')),
+	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
+];
+/** The buttons of the task row with this id. */
+const rowButtons = (containerEl: HTMLElement, rowId: string): HTMLElement[] =>
+	taskRowsIn(containerEl)
+		.filter((row) => row.getAttribute('data-tavern-row') === rowId)
+		.flatMap((row) => Array.from(row.querySelectorAll<HTMLElement>('button')));
+/** The focused button of a task row inside the container, by row id and accessible name. */
+const rowControlFocus = (
+	containerEl: HTMLElement,
+): Option.Option<{ label: string; rowId: string }> =>
+	Option.fromNullable(containerEl.ownerDocument.activeElement as HTMLElement | null).pipe(
+		Option.filter((element) => element.tagName === 'BUTTON' && containerEl.contains(element)),
+		Option.flatMap((button) =>
+			Option.all({
+				label: Option.fromNullable(button.getAttribute('aria-label')),
+				rowId: Option.fromNullable(
+					(
+						button.closest<HTMLElement>('.tavern-project-task') ??
+						button.closest<HTMLElement>('.tavern-focus-task')
+					)?.getAttribute('data-tavern-row'),
+				),
+			}),
+		),
+	);
 const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.fromNullable(
 		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
@@ -212,6 +239,8 @@ class TavernView extends ItemView {
 	private dailyDragSource: { key: string; task: ProjectBoardTask } | undefined;
 	private unsubscribeTaskReferences: (() => void) | undefined;
 	private renderedDetailKey = '';
+	private rowAnchor: Option.Option<{ list: TaskRowList; task: ProjectBoardTask; top: number }> =
+		Option.none();
 	private ancestryCache:
 		| { ancestors: Map<string, ProjectBoardTask[]>; library: ProjectLibrary }
 		| undefined;
@@ -1222,7 +1251,7 @@ class TavernView extends ItemView {
 			text: taskBreadcrumb(`${task.projectTitle} / ${task.sectionName}`, this.parentText(task)),
 		});
 
-		this.renderTaskPin(row, task);
+		this.renderTaskPin(row, task, 'search');
 	}
 
 	private openTaskProject(task: ProjectBoardTask): void {
@@ -1340,6 +1369,7 @@ class TavernView extends ItemView {
 			top: body.scrollTop,
 		}));
 		const pageKey = detailPageKey(this.boardPage, project?.path);
+		const focusedRowControl = rowControlFocus(containerEl);
 		try {
 			containerEl.empty();
 			containerEl.addClass('tavern-detail');
@@ -1374,6 +1404,22 @@ class TavernView extends ItemView {
 			this.renderedDetailKey = pageKey;
 			Option.map(detailBody(containerEl), (body) => {
 				body.scrollTop = restoredScrollTop(savedScroll, pageKey);
+				// A focused row control keeps focus through background rebuilds of the same row.
+				Option.map(focusedRowControl, ({ label, rowId }) =>
+					rowButtons(containerEl, rowId)
+						.find((button) => button.getAttribute('aria-label') === label)
+						?.focus({ preventScroll: true }),
+				);
+				// A row whose own control triggered this rebuild returns to where the pointer left it.
+				Option.map(this.rowAnchor, (anchor) =>
+					Option.map(Option.fromNullable(this.taskRow(anchor.list, anchor.task)), (row) => {
+						body.scrollTop = anchoredScrollTop(
+							body.scrollTop,
+							anchor.top,
+							row.getBoundingClientRect().top,
+						);
+					}),
+				);
 			});
 			for (const [key, capture] of this.projectCaptures) {
 				if (!containerEl.contains(capture.form)) {
@@ -1827,7 +1873,7 @@ class TavernView extends ItemView {
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
 		if (!isInboxNote(project.note)) {
-			this.renderTaskPin(taskEl, boardTask);
+			this.renderTaskPin(taskEl, boardTask, 'project');
 		}
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
 		this.renderReorderButton(reorder, boardTask, 'up');
@@ -1866,7 +1912,7 @@ class TavernView extends ItemView {
 		this.renderEditableTaskText(content, task.text, { task });
 		content.createSpan({ cls: 'tavern-global-task-project', text: task.projectTitle });
 
-		this.renderTaskPin(row, task);
+		this.renderTaskPin(row, task, 'available');
 	}
 
 	private applyTaskNesting(containerEl: HTMLElement, depth: number): void {
@@ -1933,7 +1979,11 @@ class TavernView extends ItemView {
 		event.dataTransfer?.setData(DAILY_SOURCE_MIME, key);
 	}
 
-	private renderTaskPin(containerEl: HTMLElement, task: ProjectBoardTask | undefined): void {
+	private renderTaskPin(
+		containerEl: HTMLElement,
+		task: ProjectBoardTask | undefined,
+		list: TaskRowList,
+	): void {
 		const selected = this.isTaskSelected(task);
 		let label = 'Queue';
 		if (selected) {
@@ -1950,7 +2000,9 @@ class TavernView extends ItemView {
 		toggleButton.createSpan({ cls: 'tavern-queue-toggle-label', text: label });
 		this.renderEvents.registerDomEvent(toggleButton, 'click', (event) => {
 			event.stopPropagation();
-			void this.toggleTaskSelection(task);
+			void this.keepRowInPlace({ list, row: containerEl, task }, () =>
+				this.toggleTaskSelection(task),
+			);
 		});
 	}
 
@@ -2272,10 +2324,7 @@ class TavernView extends ItemView {
 	private taskRow(list: TaskRowList, task: ProjectBoardTask): HTMLElement | null {
 		const id = taskRowId(list, task);
 		return (
-			[
-				...Array.from(this.contentEl.querySelectorAll<HTMLElement>('.tavern-project-task')),
-				...Array.from(this.contentEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
-			].find((row) => row.getAttribute('data-tavern-row') === id) ?? null
+			taskRowsIn(this.contentEl).find((row) => row.getAttribute('data-tavern-row') === id) ?? null
 		);
 	}
 
@@ -2340,8 +2389,52 @@ class TavernView extends ItemView {
 		setIcon(button, this.reorderIcon(direction));
 		this.renderEvents.registerDomEvent(button, 'click', (event) => {
 			event.stopPropagation();
-			void this.reorderTask(task, direction);
+			void this.keepRowInPlace(
+				{ list: 'project', row: containerEl.parentElement!, task },
+				async () => {
+					await this.reorderTask(task, direction);
+					// The rebuild dropped focus; return it to the same control on the moved row.
+					this.focusReorderButton(task, direction);
+				},
+			);
 		});
+	}
+
+	/**
+	 * Runs an action from a row's own control and keeps that row under the pointer through the
+	 * rebuilds it causes, so a quick second click lands on the same task.
+	 */
+	private async keepRowInPlace(
+		{
+			list,
+			row,
+			task,
+		}: { list: TaskRowList; row: HTMLElement; task: ProjectBoardTask | undefined },
+		action: () => Promise<void>,
+	): Promise<void> {
+		const anchor = Option.map(Option.fromNullable(task), (anchored) => ({
+			list,
+			task: anchored,
+			top: row.getBoundingClientRect().top,
+		}));
+		this.rowAnchor = anchor;
+		await action();
+		if (this.rowAnchor === anchor) {
+			this.rowAnchor = Option.none();
+		}
+	}
+
+	private focusReorderButton(task: ProjectBoardTask | undefined, direction: 'down' | 'up'): void {
+		const label = `Move task ${direction}`;
+		Option.map(Option.fromNullable(task), (moved) =>
+			Array.from(
+				this.taskRow('project', moved)?.querySelectorAll<HTMLElement>(
+					'.tavern-project-task-reorder-btn',
+				) ?? [],
+			)
+				.find((button) => button.getAttribute('aria-label') === label)
+				?.focus({ preventScroll: true }),
+		);
 	}
 
 	private reorderIcon(direction: 'down' | 'up'): string {

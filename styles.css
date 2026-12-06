@@ -1311,7 +1311,8 @@
 	margin: 0 12px 12px;
 }
 .tavern-has-daily-log .tavern-focus-empty {
-	min-height: 76px;
+	/* One row tall, so queueing the first task does not push the list below. */
+	min-height: 57px;
 	padding: 6px;
 	border: 0;
 	background: transparent;

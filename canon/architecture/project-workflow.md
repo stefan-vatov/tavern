@@ -123,7 +123,11 @@ the original Markdown unchanged unless the user edits it.
 
 Rebuilding the detail pane after an action or a background refresh keeps its
 scroll position while the same page stays open. Opening a different page (the
-global queue, the inbox, or another project) starts at the top.
+global queue, the inbox, or another project) starts at the top. When a row's own
+queue toggle or reorder control causes the rebuild, the pane scrolls so that
+row stays where it was, as far as the scroll range allows, and a reorder
+control keeps keyboard focus on the moved row. The empty focus queue is one
+row tall, so queueing the first task does not move the list below it.
 
 ## Motion feedback
 
