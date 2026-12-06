@@ -1670,6 +1670,10 @@
 .tavern-daily-heading:first-child {
 	margin-top: 0;
 }
+/* A Plan-level heading after another section's rows gets the same room as a top-level one. */
+:not(.tavern-daily-heading) + .tavern-daily-heading.is-level-3 {
+	margin-top: 20px;
+}
 /* Plan-level headings stay pinned while their tasks scroll, with a done/total count. */
 .tavern-daily-heading.is-level-3 {
 	position: sticky;
