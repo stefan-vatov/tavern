@@ -357,8 +357,6 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 	};
 
 	if (!options.inputEl) {
-		options.containerEl.setAttribute('aria-label', `Edit ${options.text || 'Untitled task'}`);
-		options.containerEl.setAttribute('title', 'Click to edit task');
 		options.containerEl.setAttribute('tabindex', '0');
 		options.containerEl.addClass('tavern-editable-task-text');
 		renderLabel();

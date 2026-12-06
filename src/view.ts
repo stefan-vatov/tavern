@@ -8,6 +8,7 @@ import {
 	Notice,
 	Scope,
 	setIcon,
+	setTooltip,
 	type WorkspaceLeaf,
 } from 'obsidian';
 import { addTaskToFocusQueue, createProjectBoardModel } from './project-board-model';
@@ -63,6 +64,7 @@ import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } 
 import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
+import { RowLabels } from './row-labels';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
 import ProjectSuggestModal from './project-suggest-modal';
@@ -101,6 +103,10 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
 ];
 const NO_CLICKS = 0;
+const CLIPPED_TOOLTIP_DELAY = 600;
+/** Whether an element's content overflows its box, so part of it is hidden. */
+const isClipped = (element: HTMLElement): boolean =>
+	element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
 /** Clicks synthesised from Enter or Space report no click count; keyboard navigation is instant. */
 const fromPointer = (event: MouseEvent): boolean => event.detail > NO_CLICKS;
 /** Tags a control with what it does, so keyboard focus can find it again after a rebuild. */
@@ -199,6 +205,7 @@ class TavernView extends ItemView {
 	private searchPresentationKey = '';
 	private searchResult: SearchResult | undefined;
 	private readonly libraryBuilder = createProjectLibraryBuilder();
+	private readonly labels = new RowLabels(this.contentEl);
 	private boardCache:
 		| {
 				library: ProjectLibrary;
@@ -559,9 +566,9 @@ class TavernView extends ItemView {
 					await this.finishTaskEditing();
 					await this.taskMutationQueue;
 				},
-				renderTaskText: (container, text, options) => {
-					this.renderEditableTaskText(container, text, options);
-				},
+				renderTaskText: (container, text, options) =>
+					this.renderEditableTaskText(container, text, options),
+				labelControl: (element, parts) => this.labels.label(element, parts),
 				renderText: (container, text, path) => this.renderInlineTaskMarkdown(container, text, path),
 				refreshLinks: (container, path) => {
 					container.querySelectorAll<HTMLElement>('.tavern-internal-link').forEach((link) => {
@@ -1256,7 +1263,7 @@ class TavernView extends ItemView {
 		this.rowTasks.set(row, { list: 'search', task });
 		// Results are ranked, not a tree: every row sits flat and names its parent instead.
 		this.applyTaskNesting(row, 0);
-		this.renderTaskDragHandle(row, task.text, (event) => {
+		const handle = this.renderTaskDragHandle(row, (event) => {
 			event.dataTransfer?.setData(TASK_ID_MIME, task.id);
 			event.dataTransfer?.setData(TASK_QUEUE_KEY_MIME, taskSelectionKey(task));
 			this.setDailySource(event, task);
@@ -1271,13 +1278,7 @@ class TavernView extends ItemView {
 			void this.showTaskContextMenu(event, task, 'search');
 		});
 
-		const checkbox = focusable(
-			row.createEl('input', {
-				attr: { 'aria-label': `Complete ${task.text}` },
-				type: 'checkbox',
-			}),
-			'check',
-		);
+		const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 		checkbox.checked = task.checked;
 		this.renderEvents.registerDomEvent(checkbox, 'click', (event) => {
 			event.stopPropagation();
@@ -1289,7 +1290,9 @@ class TavernView extends ItemView {
 		});
 
 		const content = row.createSpan('tavern-global-task-content');
-		this.renderEditableTaskText(content, task.text, { task, depth: 0 });
+		const text = this.renderEditableTaskText(content, task.text, { task, depth: 0 });
+		this.labels.label(checkbox, ['Complete', text]);
+		this.labels.label(handle, ['Drag', text]);
 		content.createSpan({
 			cls: 'tavern-global-task-project',
 			text: taskBreadcrumb(`${task.projectTitle} / ${task.sectionName}`, this.parentText(task)),
@@ -1907,7 +1910,7 @@ class TavernView extends ItemView {
 		if (task.checked) {
 			taskEl.addClass('is-done');
 		}
-		this.renderTaskDragHandle(taskEl, task.text, (event) => {
+		const handle = this.renderTaskDragHandle(taskEl, (event) => {
 			event.dataTransfer?.setData(TASK_ID_MIME, task.id);
 			event.dataTransfer?.setData(taskDragKeyMime(project.note), taskSelectionKey(boardTask));
 			if (boardTask) {
@@ -1938,17 +1941,11 @@ class TavernView extends ItemView {
 		});
 
 		const canReopen = boardTask && this.deps.dailyLogs?.setProjectTaskChecked;
-		let checkboxLabel = `Complete ${task.text}`;
+		let checkboxVerb = 'Complete';
 		if (canReopen && task.checked) {
-			checkboxLabel = `Reopen ${task.text}`;
+			checkboxVerb = 'Reopen';
 		}
-		const checkbox = focusable(
-			taskEl.createEl('input', {
-				attr: { 'aria-label': checkboxLabel },
-				type: 'checkbox',
-			}),
-			'check',
-		);
+		const checkbox = focusable(taskEl.createEl('input', { type: 'checkbox' }), 'check');
 		checkbox.checked = task.checked;
 		checkbox.disabled = task.checked && task.sectionName === DONE_SECTION_NAME && !canReopen;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
@@ -1959,7 +1956,9 @@ class TavernView extends ItemView {
 			}
 		});
 
-		this.renderEditableTaskText(taskEl, task.text, { task: boardTask });
+		const text = this.renderEditableTaskText(taskEl, task.text, { task: boardTask });
+		this.labels.label(checkbox, [checkboxVerb, text]);
+		this.labels.label(handle, ['Drag', text]);
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
 		if (!isInboxNote(project.note)) {
@@ -1982,20 +1981,14 @@ class TavernView extends ItemView {
 		if (task.checked) {
 			row.addClass('is-done');
 		}
-		this.renderTaskDragHandle(row, task.text, (event) => {
+		const handle = this.renderTaskDragHandle(row, (event) => {
 			event.dataTransfer?.setData(TASK_QUEUE_KEY_MIME, taskSelectionKey(task));
 			this.setDailySource(event, task);
 		});
 		this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
 			void this.showTaskContextMenu(event, task, 'available');
 		});
-		const checkbox = focusable(
-			row.createEl('input', {
-				attr: { 'aria-label': `Complete ${task.text}` },
-				type: 'checkbox',
-			}),
-			'check',
-		);
+		const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 		checkbox.checked = task.checked;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 			if (checkbox.checked) {
@@ -2004,7 +1997,9 @@ class TavernView extends ItemView {
 		});
 
 		const content = row.createSpan('tavern-global-task-content');
-		this.renderEditableTaskText(content, task.text, { task });
+		const text = this.renderEditableTaskText(content, task.text, { task });
+		this.labels.label(checkbox, ['Complete', text]);
+		this.labels.label(handle, ['Drag', text]);
 		content.createSpan({ cls: 'tavern-global-task-project', text: task.projectTitle });
 
 		this.renderTaskPin(row, task, 'available');
@@ -2036,18 +2031,12 @@ class TavernView extends ItemView {
 		);
 	}
 
+	/** The row's drag handle; the caller names it after the row's text. */
 	private renderTaskDragHandle(
 		row: HTMLElement,
-		taskText: string,
 		onDragStart: (event: DragEvent) => void,
-	): void {
-		const handle = focusable(
-			row.createEl('button', {
-				attr: { 'aria-label': `Drag ${taskText}`, title: 'Drag to move' },
-				cls: 'tavern-task-drag-handle',
-			}),
-			'drag',
-		);
+	): HTMLElement {
+		const handle = focusable(row.createEl('button', { cls: 'tavern-task-drag-handle' }), 'drag');
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.renderEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
@@ -2061,6 +2050,7 @@ class TavernView extends ItemView {
 		this.renderEvents.registerDomEvent(handle, 'dragend', () => {
 			row.removeClass('is-dragging-task');
 		});
+		return handle;
 	}
 
 	private setDailySource(event: DragEvent, task: ProjectBoardTask): void {
@@ -2107,15 +2097,25 @@ class TavernView extends ItemView {
 		});
 	}
 
+	/** Renders a task's editable text and returns it, so row controls can be named after it. */
 	private renderEditableTaskText(
 		containerEl: HTMLElement,
 		text: string,
 		options: TaskTextEditorOptions,
-	): void {
+	): HTMLElement {
 		const label = focusable(
 			containerEl.createSpan('tavern-project-task-text tavern-editable-task-text'),
 			'text',
 		);
+		this.labels.label(label, ['Edit', label]);
+		// The visible text is the name; a tooltip only appears when the text is cut off.
+		this.renderEvents.registerDomEvent(label, 'pointerover', () => {
+			if (!label.hasClass('is-editing') && isClipped(label)) {
+				setTooltip(label, plainTaskText(text), { delay: CLIPPED_TOOLTIP_DELAY });
+			} else {
+				label.removeAttribute('aria-label');
+			}
+		});
 		// Focus-queue rows are task rows too; without them the editor has no row to edit in.
 		const row = (containerEl.closest<HTMLElement>('.tavern-project-task') ??
 			containerEl.closest<HTMLElement>('.tavern-focus-task'))!;
@@ -2158,6 +2158,7 @@ class TavernView extends ItemView {
 			this.renderEvents.register(() => this.searchEditors.delete(editor));
 		}
 		this.renderEvents.register(() => editor.dispose());
+		return label;
 	}
 
 	private taskSubtreeEnd(row: HTMLElement, depth: number): HTMLElement {
@@ -2900,7 +2901,7 @@ class TavernView extends ItemView {
 			if (task.checked) {
 				row.addClass('is-done');
 			}
-			this.renderTaskDragHandle(row, task.text, (event) => {
+			const handle = this.renderTaskDragHandle(row, (event) => {
 				event.dataTransfer?.setData(QUEUE_KEY_MIME, taskSelectionKey(task));
 				this.setDailySource(event, task);
 			});
@@ -2916,13 +2917,7 @@ class TavernView extends ItemView {
 				const sourceKey = event.dataTransfer?.getData(QUEUE_KEY_MIME) ?? '';
 				void this.reorderTaskSelection(sourceKey, taskSelectionKey(task));
 			});
-			const checkbox = focusable(
-				row.createEl('input', {
-					attr: { 'aria-label': `Complete ${task.text}` },
-					type: 'checkbox',
-				}),
-				'check',
-			);
+			const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 			checkbox.checked = task.checked;
 			this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 				if (checkbox.checked) {
@@ -2930,7 +2925,9 @@ class TavernView extends ItemView {
 				}
 			});
 			const content = row.createSpan('tavern-focus-task-content');
-			this.renderEditableTaskText(content, task.text, { task, depth });
+			const text = this.renderEditableTaskText(content, task.text, { task, depth });
+			this.labels.label(checkbox, ['Complete', text]);
+			this.labels.label(handle, ['Drag', text]);
 			content.createSpan({
 				cls: 'tavern-focus-task-project',
 				text: taskBreadcrumb(

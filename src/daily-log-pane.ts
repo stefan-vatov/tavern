@@ -12,6 +12,7 @@ import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
+import type { LabelPart } from './row-labels';
 
 interface DailyLogPaneOptions {
 	day: string;
@@ -31,7 +32,9 @@ interface DailyLogPaneOptions {
 		container: HTMLElement,
 		text: string,
 		options: { depth: number; sourcePath: string; onSave: (plan: TaskEditPlan) => Promise<void> },
-	): void;
+	): HTMLElement;
+	/** Names a row control from hidden words and the row's visible text, without a tooltip. */
+	labelControl(element: HTMLElement, parts: readonly LabelPart[]): void;
 	renderText(container: HTMLElement, text: string, path: string): void;
 	refreshLinks(container: HTMLElement, path: string): void;
 }
@@ -61,7 +64,10 @@ class DailyLogPane extends Component {
 	private readonly taskReferencesSubscribed: boolean;
 	private renderedLayout = '';
 	private errorEl: HTMLElement | undefined;
-	private readonly taskRows = new Map<string, { row: HTMLElement; checkbox: HTMLInputElement }>();
+	private readonly taskRows = new Map<
+		string,
+		{ row: HTMLElement; checkbox: HTMLInputElement; label: HTMLElement }
+	>();
 	private readonly pendingTaskReferences = new Set<DailyTaskReference>();
 	private contextMenuTask: DailyTaskReference | undefined;
 	private draggedTask: DailyTaskReference | undefined;
@@ -382,13 +388,7 @@ class DailyLogPane extends Component {
 		if (task.checked) {
 			row.addClass('is-done');
 		}
-		const handle = focusable(
-			row.createEl('button', {
-				cls: 'tavern-task-drag-handle',
-				attr: { 'aria-label': `Drag ${task.text}`, title: 'Drag to move' },
-			}),
-			'drag',
-		);
+		const handle = focusable(row.createEl('button', { cls: 'tavern-task-drag-handle' }), 'drag');
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.contentEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
@@ -405,17 +405,8 @@ class DailyLogPane extends Component {
 		this.contentEvents.registerDomEvent(handle, 'dragend', () =>
 			row.removeClass('is-dragging-task'),
 		);
-		const checkbox = focusable(
-			row.createEl('input', {
-				type: 'checkbox',
-				attr: {
-					'aria-label': `Mark ${task.text} ${task.checked ? 'incomplete' : 'complete'}`,
-				},
-			}),
-			'check',
-		);
+		const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 		checkbox.checked = task.checked;
-		this.taskRows.set(task.id, { row, checkbox });
 		this.contentEvents.registerDomEvent(checkbox, 'change', () => {
 			const { checked } = checkbox;
 			const target = { ...reference };
@@ -425,7 +416,7 @@ class DailyLogPane extends Component {
 			}, [target]);
 		});
 		const text = row.createSpan('tavern-project-task-text');
-		this.options.renderTaskText(text, task.text, {
+		const label = this.options.renderTaskText(text, task.text, {
 			depth,
 			sourcePath: this.notePath,
 			onSave: async (plan) => {
@@ -442,7 +433,14 @@ class DailyLogPane extends Component {
 				}
 			},
 		});
+		this.options.labelControl(handle, ['Drag', label]);
+		this.taskRows.set(task.id, { row, checkbox, label });
+		this.labelCheckbox(checkbox, label, task.checked);
 		this.registerDrop(row, reference);
+	}
+
+	private labelCheckbox(checkbox: HTMLElement, label: HTMLElement, checked: boolean): void {
+		this.options.labelControl(checkbox, ['Mark', label, checked ? 'incomplete' : 'complete']);
 	}
 
 	private async showTaskContextMenu(
@@ -551,10 +549,7 @@ class DailyLogPane extends Component {
 			return;
 		}
 		rendered.checkbox.checked = task.checked;
-		rendered.checkbox.setAttribute(
-			'aria-label',
-			`Mark ${task.text} ${task.checked ? 'incomplete' : 'complete'}`,
-		);
+		this.labelCheckbox(rendered.checkbox, rendered.label, task.checked);
 		if (task.checked) {
 			rendered.row.addClass('is-done');
 		} else {

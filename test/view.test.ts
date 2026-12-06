@@ -255,6 +255,10 @@ class FakeElement {
 		this.attr[name] = value;
 	}
 
+	removeAttribute(name: string): void {
+		delete this.attr[name];
+	}
+
 	setText(text: string): void {
 		this.text = text;
 	}
@@ -582,6 +586,8 @@ vi.mock('obsidian', () => ({
 		}
 	},
 	setIcon: setIconMock,
+	setTooltip: (element: FakeElement, tooltip: string) =>
+		element.setAttribute('aria-label', tooltip),
 }));
 
 const normalizeOptions = (
@@ -604,8 +610,35 @@ const textValues = (root: FakeElement): string[] =>
 		.map((element) => element.text)
 		.filter((text) => text.length > 0);
 
+const topElement = (element: FakeElement): FakeElement => {
+	if (element.parent) {
+		return topElement(element.parent);
+	}
+	return element;
+};
+
+/** An element's accessible name: its aria-labelledby texts joined by spaces, else aria-label. */
+const accessibleName = (element: FakeElement): string | undefined => {
+	const ids = element.attr['aria-labelledby'];
+	if (ids === undefined) {
+		return element.attr['aria-label'];
+	}
+	const everything = allElements(topElement(element));
+	// Like browsers, a text field inside a referenced element contributes its value.
+	const nameText = (node: FakeElement): string => {
+		if (node.tag === 'input') {
+			return node.value;
+		}
+		return node.text + node.children.map(nameText).join('');
+	};
+	return ids
+		.split(' ')
+		.map((id) => nameText(everything.find((candidate) => candidate.attr.id === id)!))
+		.join(' ');
+};
+
 const findByAriaLabel = (root: FakeElement, label: string): FakeElement | undefined =>
-	allElements(root).find((element) => element.attr['aria-label'] === label);
+	allElements(root).find((element) => accessibleName(element) === label);
 
 const waitForSearchResults = async (root: FakeElement): Promise<void> => {
 	await vi.waitFor(() =>
@@ -709,7 +742,7 @@ const findByHref = (root: FakeElement, href: string): FakeElement | undefined =>
 	allElements(root).find((element) => element.attr.href === href);
 
 const findAllByAriaLabel = (root: FakeElement, label: string): FakeElement[] =>
-	allElements(root).filter((element) => element.attr['aria-label'] === label);
+	allElements(root).filter((element) => accessibleName(element) === label);
 
 const findSectionByTitle = (root: FakeElement, title: string): FakeElement | undefined =>
 	allElements(root).find(
@@ -935,7 +968,7 @@ describe('tavern view', () => {
 		expect(
 			allElements(queue)
 				.filter((element) => element.type === 'checkbox')
-				.map((element) => element.attr['aria-label']),
+				.map((element) => accessibleName(element)),
 		).toEqual(['Complete Draft post', 'Complete Build board']);
 		expect(settings.boardTaskKeys).toEqual([
 			'04_Projects/Blogging.md::backlog-1-draft-post',
@@ -1230,6 +1263,37 @@ describe('tavern view', () => {
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(false);
 		findByText(root, 'Inbox')!.parent!.parent!.dispatch('click', { detail: 0 });
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(false);
+	});
+
+	it('should name row controls without tooltips that repeat the row text', async () => {
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault({ '04_Projects/Blogging.md': OTHER_MARKDOWN }),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const text = findByAriaLabel(root, 'Edit Draft post')!;
+		const row = text.parent!.parent!;
+		expect(text.attr['aria-label']).toBeUndefined();
+		expect(text.attr.title).toBeUndefined();
+		const checkbox = findByAriaLabel(row, 'Complete Draft post')!;
+		const handle = findByAriaLabel(row, 'Drag Draft post')!;
+		for (const control of [checkbox, handle]) {
+			expect(control.attr['aria-label']).toBeUndefined();
+			expect(control.attr['aria-labelledby']).toContain(text.attr.id);
+		}
+
+		// The full text shows as a tooltip only while it is cut off.
+		const clipped = text as FakeElement & { clientWidth: number; scrollWidth: number };
+		clipped.scrollWidth = 300;
+		clipped.clientWidth = 120;
+		text.dispatch('pointerover');
+		expect(text.attr['aria-label']).toBe('Draft post');
+		clipped.scrollWidth = 120;
+		text.dispatch('pointerover');
+		expect(text.attr['aria-label']).toBeUndefined();
 	});
 
 	it('should open sidebar cards from the keyboard and mark the current page', async () => {
@@ -3128,11 +3192,14 @@ tavern: project
 				await waitForSearchResults(root);
 			}
 			expect(row('Child task')).toBeUndefined();
+			// The checkbox is named after the row's text, which follows an open edit.
+			let parentText = 'Parent task';
 			if (surface === 'project') {
 				findByAriaLabel(root, 'Edit Parent task')!.dispatch('click');
 				findByAriaLabel(root, 'Task text for Parent task')!.value = 'Renamed parent';
+				parentText = 'Renamed parent';
 			}
-			row('Parent task')!.dispatch('contextmenu');
+			row(parentText)!.dispatch('contextmenu');
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
 				'Remove from focus queue',
@@ -5208,8 +5275,8 @@ tavern: project
 			const daily = findByClass(root, 'tavern-daily-panel')!;
 			expect(
 				allElements(daily)
-					.filter((element) => element.attr['aria-label']?.startsWith('Edit '))
-					.map((element) => element.attr['aria-label']),
+					.filter((element) => accessibleName(element)?.startsWith('Edit '))
+					.map((element) => accessibleName(element)),
 			).toEqual(['Edit Review log', 'Edit Follow up']);
 			expect(controller.moveTask).not.toHaveBeenCalled();
 			expect(controller.editTaskPlan).not.toHaveBeenCalled();

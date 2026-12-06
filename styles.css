@@ -26,6 +26,15 @@
 .tavern-hidden {
 	display: none !important;
 }
+/* Words that only name controls for assistive technology. */
+.tavern-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
 
 .workspace-leaf-content[data-type='tavern-view'] .tavern-container {
 	--tavern-list-width: 240px;
