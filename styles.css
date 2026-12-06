@@ -413,24 +413,24 @@
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
+/* Headers group quietly: a plain inline count and a chevron that firms up on hover or focus. */
 .tavern-sidebar-section-count {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	padding: 2px 6px;
-	border-radius: var(--tavern-radius-pill);
-	background: var(--tavern-bg-hover);
-	color: var(--tavern-text-muted);
+	color: var(--tavern-text-subtle);
 	font-size: var(--tavern-text-xs);
 	font-variant-numeric: tabular-nums;
 	line-height: 15px;
 }
 .tavern-sidebar-section-chevron {
 	margin-left: auto;
+	opacity: 0.55;
+	transition: opacity var(--tavern-motion-fast) ease;
+}
+.tavern-sidebar-section-header:is(:hover, :focus-visible) .tavern-sidebar-section-chevron {
+	opacity: 1;
 }
 .tavern-sidebar-section-chevron svg {
-	width: 13px;
-	height: 13px;
+	width: 12px;
+	height: 12px;
 }
 .tavern-list-empty,
 .tavern-search-empty {
