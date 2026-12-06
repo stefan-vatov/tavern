@@ -208,7 +208,7 @@ const selectedProjectTasks = (
 ): ProjectBoardTask[] => {
 	const tasks = projectTasks(library);
 	const tasksByKey = new Map(tasks.map((task) => [taskSelectionKey(task), task] as const));
-	const expandedTaskKeys = selectedTaskKeys.flatMap((key) => {
+	const trees = selectedTaskKeys.map((key) => {
 		const task = tasksByKey.get(key);
 		if (!task) {
 			return [key];
@@ -216,6 +216,9 @@ const selectedProjectTasks = (
 
 		return taskTreeKeys(tasks, task);
 	});
+	// A selected task inside another selected tree shows in that tree's block, not on its own.
+	const nested = new Set(trees.flatMap((tree) => tree.slice(1)));
+	const expandedTaskKeys = trees.filter(([key]) => !nested.has(key ?? '')).flat();
 
 	return [...new Set(expandedTaskKeys)]
 		.map((key) => tasksByKey.get(key))

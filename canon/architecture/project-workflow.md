@@ -102,7 +102,10 @@ ignored. Persistence limitations belong to the persistence page.
 
 A queue toggle follows its own task's pressed state: an unqueued task adds its
 whole tree, even when part of that tree is already queued, and a queued task
-removes its whole tree. A task shown nested beneath a queued ancestor belongs to
+removes its whole tree. A tree that joins the queue forms one block: parts of it
+that were queued before join that block, which takes the place of the earliest
+of them (or goes last when none was queued), and a selected task inside another
+selected tree is shown only in that tree's block. A task shown nested beneath a queued ancestor belongs to
 that ancestor's tree and leaves the queue only with it, removed at the
 top-level row; a nested focus-queue row therefore has no Remove button and no
 queue item in its context menu.

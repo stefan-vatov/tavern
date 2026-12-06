@@ -11,11 +11,7 @@ import {
 	setTooltip,
 	type WorkspaceLeaf,
 } from 'obsidian';
-import {
-	addTaskToFocusQueue,
-	createProjectBoardModel,
-	toggleTaskTree,
-} from './project-board-model';
+import { createProjectBoardModel, queueTaskTree, toggleTaskTree } from './project-board-model';
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
@@ -3466,16 +3462,14 @@ class TavernView extends ItemView {
 	}
 
 	private async addTaskSelection(task: ProjectBoardTask | undefined): Promise<void> {
-		const keys = this.taskTreeSelectionKeys(task);
-		const nextKeys = keys.filter((key) => !this.deps.settings.boardTaskKeys.includes(key));
-		if (nextKeys.length === 0) {
+		const current = this.deps.settings.boardTaskKeys;
+		// The tree joins as one block, taking in any part of it that was queued before.
+		const next = queueTaskTree(current, this.taskTreeSelectionKeys(task));
+		if (next.length === current.length && next.every((key, index) => key === current[index])) {
 			return;
 		}
 
-		this.deps.settings.boardTaskKeys = nextKeys.reduce(
-			(boardTaskKeys, key) => addTaskToFocusQueue(boardTaskKeys, key),
-			this.deps.settings.boardTaskKeys,
-		);
+		this.deps.settings.boardTaskKeys = next;
 		await this.deps.saveSettings();
 		this.renderShell();
 	}

@@ -498,6 +498,16 @@ tavern: project
 			expect(
 				selectedProjectTasks(library, [taskSelectionKey(parentTask)]).map((task) => task.text),
 			).toEqual(['Parent task', 'Child task', 'Grandchild task']);
+			// A descendant selected before its parent shows inside the parent's block.
+			const nextTask = projectTasks(library).find((task) => task.text === 'Next task');
+			const childTask = projectTasks(library).find((task) => task.text === 'Child task');
+			expect(
+				selectedProjectTasks(library, [
+					taskSelectionKey(childTask),
+					taskSelectionKey(nextTask),
+					taskSelectionKey(parentTask),
+				]).map((task) => task.text),
+			).toEqual(['Next task', 'Parent task', 'Child task', 'Grandchild task']);
 		});
 	});
 

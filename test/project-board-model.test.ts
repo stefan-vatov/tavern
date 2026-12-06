@@ -1,11 +1,7 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Effect } from 'effect';
 import { buildProjectLibrary, projectTasks, taskSelectionKey } from '../src/project-library';
-import {
-	addTaskToFocusQueue,
-	createProjectBoardModel,
-	toggleTaskTree,
-} from '../src/project-board-model';
+import { createProjectBoardModel, queueTaskTree, toggleTaskTree } from '../src/project-board-model';
 
 const PROJECT_MARKDOWN = `---
 Title: Pi
@@ -59,19 +55,14 @@ describe('project board model', () => {
 		expect(model.focusTasks.map((task) => task.text)).toEqual(['Draft post']);
 	});
 
-	it('should add task keys without duplicates', () => {
-		expect(addTaskToFocusQueue(['a'], 'a')).toEqual(['a']);
-		expect(addTaskToFocusQueue(['a'], 'b')).toEqual(['a', 'b']);
-		expect(addTaskToFocusQueue(['a'], '')).toEqual(['a']);
-	});
-
 	describe('toggling a task tree', () => {
 		it('queues the whole tree when the task itself is not queued', () => {
 			expect(toggleTaskTree(['x'], 'p', ['p', 'c'])).toEqual(['x', 'p', 'c']);
 		});
 
-		it('queues a parent whose child is already queued instead of unqueuing the child', () => {
-			expect(toggleTaskTree(['c', 'x'], 'p', ['p', 'c'])).toEqual(['c', 'x', 'p']);
+		it('queues a parent whose child is already queued as one block where the child was', () => {
+			expect(toggleTaskTree(['c', 'x'], 'p', ['p', 'c'])).toEqual(['p', 'c', 'x']);
+			expect(toggleTaskTree(['x', 'c', 'y'], 'p', ['p', 'c'])).toEqual(['x', 'p', 'c', 'y']);
 		});
 
 		it('takes the whole tree out when the task itself is queued', () => {
@@ -80,6 +71,28 @@ describe('project board model', () => {
 
 		it('takes only the task tree out, leaving a queued parent alone', () => {
 			expect(toggleTaskTree(['p', 'c', 'g'], 'c', ['c', 'g'])).toEqual(['p']);
+		});
+	});
+
+	describe('queueing a task tree', () => {
+		it('appends the tree when none of it is queued', () => {
+			expect(queueTaskTree(['x'], ['p', 'c'])).toEqual(['x', 'p', 'c']);
+			expect(queueTaskTree([], ['p'])).toEqual(['p']);
+		});
+
+		it('gathers queued descendants into the block at the earliest one', () => {
+			expect(queueTaskTree(['x', 'g', 'y', 'c'], ['p', 'c', 'g'])).toEqual([
+				'x',
+				'p',
+				'c',
+				'g',
+				'y',
+			]);
+		});
+
+		it('leaves a fully queued tree unchanged and ignores empty or repeated keys', () => {
+			expect(queueTaskTree(['p', 'c', 'x'], ['p', 'c'])).toEqual(['p', 'c', 'x']);
+			expect(queueTaskTree(['x'], ['p', '', 'p'])).toEqual(['x', 'p']);
 		});
 	});
 

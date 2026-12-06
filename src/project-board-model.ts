@@ -39,14 +39,6 @@ const createProjectBoardModel = (input: ProjectBoardModelInput): ProjectBoardMod
 	};
 };
 
-const addTaskToFocusQueue = (boardTaskKeys: string[], key: string): string[] => {
-	if (key.length === EMPTY_LENGTH || boardTaskKeys.includes(key)) {
-		return boardTaskKeys;
-	}
-
-	return [...boardTaskKeys, key];
-};
-
 const selectedProject = (
 	library: ProjectLibrary,
 	selectedPath: string,
@@ -55,8 +47,24 @@ const selectedProject = (
 	library.projects[FIRST_PROJECT_INDEX];
 
 /**
+ * Queues a task's whole tree as one block. Members of the tree that are already queued join the
+ * block, which takes the place of the earliest of them, or goes last when none is queued yet.
+ */
+const queueTaskTree = (boardTaskKeys: string[], treeKeys: readonly string[]): string[] => {
+	const tree = [...new Set(treeKeys)].filter((key) => key.length > EMPTY_LENGTH);
+	const inTree = (key: string): boolean => tree.includes(key);
+	const firstQueued = boardTaskKeys.findIndex(inTree);
+	const rest = boardTaskKeys.filter((key) => !inTree(key));
+	if (firstQueued < EMPTY_LENGTH) {
+		return [...rest, ...tree];
+	}
+	// Every key before the earliest tree member stays, so the block starts where that member was.
+	return [...rest.slice(EMPTY_LENGTH, firstQueued), ...tree, ...rest.slice(firstQueued)];
+};
+
+/**
  * Toggles a task's tree in the focus queue by the task's own state: a queued task takes its whole
- * tree out; otherwise the whole tree goes in, even when some of it is already queued.
+ * tree out; otherwise the whole tree goes in as one block, absorbing any part already queued.
  */
 const toggleTaskTree = (
 	boardTaskKeys: string[],
@@ -67,7 +75,7 @@ const toggleTaskTree = (
 		return boardTaskKeys.filter((boardKey) => !treeKeys.includes(boardKey));
 	}
 
-	return treeKeys.reduce(addTaskToFocusQueue, boardTaskKeys);
+	return queueTaskTree(boardTaskKeys, treeKeys);
 };
 
-export { addTaskToFocusQueue, createProjectBoardModel, toggleTaskTree };
+export { createProjectBoardModel, queueTaskTree, toggleTaskTree };
