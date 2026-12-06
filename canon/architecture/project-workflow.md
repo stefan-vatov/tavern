@@ -149,7 +149,8 @@ was opened from.
 
 ## Motion feedback
 
-Switching between the global queue and a project uses a brief detail-panel
-transition. Cards, controls, task rows, and drop targets use short state
+Switching between the global queue, the inbox and a project with a pointer
+uses a brief detail-panel transition; switching from the keyboard (Enter or
+Space on a card, chip or button) shows the new page at once. Cards, controls, task rows, and drop targets use short state
 transitions. Search and text filtering update immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.

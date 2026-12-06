@@ -100,6 +100,9 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-project-task')),
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
 ];
+const NO_CLICKS = 0;
+/** Clicks synthesised from Enter or Space report no click count; keyboard navigation is instant. */
+const fromPointer = (event: MouseEvent): boolean => event.detail > NO_CLICKS;
 /** Tags a control with what it does, so keyboard focus can find it again after a rebuild. */
 const focusable = <Element extends HTMLElement>(element: Element, key: string): Element => {
 	element.setAttribute(FOCUS_KEY, key);
@@ -600,12 +603,12 @@ class TavernView extends ItemView {
 		);
 		setIcon(button.createSpan('tavern-new-project-icon'), 'plus');
 		button.createSpan({ text: 'New Project' });
-		this.renderEvents.registerDomEvent(button, 'click', () => {
-			void this.createProject();
+		this.renderEvents.registerDomEvent(button, 'click', (event) => {
+			void this.createProject(fromPointer(event));
 		});
 	}
 
-	private async createProject(): Promise<void> {
+	private async createProject(animateDetail: boolean): Promise<void> {
 		const create = this.deps.createProject;
 		if (!create) {
 			return;
@@ -630,7 +633,7 @@ class TavernView extends ItemView {
 			this.boardPage = 'project';
 			this.selectedPath = exit.value;
 			this.projectQuery = '';
-			this.renderShell(true);
+			this.renderShell(animateDetail);
 		}
 	}
 
@@ -649,8 +652,10 @@ class TavernView extends ItemView {
 			if (this.boardPage === 'project' && project.path === this.selectedPath) {
 				chip.addClass('is-selected');
 			}
-			this.renderEvents.registerDomEvent(chip, 'click', () => {
-				const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
+			this.renderEvents.registerDomEvent(chip, 'click', (event) => {
+				const animateDetail =
+					fromPointer(event) &&
+					(this.boardPage !== 'project' || this.selectedPath !== project.path);
 				if (this.selectedPath !== project.path || this.boardPage === 'inbox') {
 					this.projectQuery = '';
 				}
@@ -1259,8 +1264,8 @@ class TavernView extends ItemView {
 		if (this.isTaskSelected(task)) {
 			row.addClass('is-in-global-queue');
 		}
-		this.renderEvents.registerDomEvent(row, 'click', () => {
-			this.openTaskProject(task);
+		this.renderEvents.registerDomEvent(row, 'click', (event) => {
+			this.openTaskProject(task, fromPointer(event));
 		});
 		this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
 			void this.showTaskContextMenu(event, task, 'search');
@@ -1293,8 +1298,9 @@ class TavernView extends ItemView {
 		this.renderTaskPin(row, task, 'search');
 	}
 
-	private openTaskProject(task: ProjectBoardTask): void {
-		const animateDetail = this.boardPage !== 'project' || this.selectedPath !== task.projectPath;
+	private openTaskProject(task: ProjectBoardTask, pointer: boolean): void {
+		const animateDetail =
+			pointer && (this.boardPage !== 'project' || this.selectedPath !== task.projectPath);
 		this.boardPage = 'project';
 		this.selectedPath = task.projectPath;
 		this.sidebarOpen = false;
@@ -1304,12 +1310,12 @@ class TavernView extends ItemView {
 
 	/**
 	 * Makes a sidebar card a keyboard-reachable button that marks the current page and opens on
-	 * click, Enter or Space.
+	 * click, Enter or Space. `open` learns whether a pointer opened it.
 	 */
 	private activateCard(
 		card: HTMLElement,
 		{ key, selected }: { key: string; selected: boolean },
-		open: () => void,
+		open: (pointer: boolean) => void,
 	): void {
 		focusable(card, key);
 		card.setAttribute('role', 'button');
@@ -1318,11 +1324,11 @@ class TavernView extends ItemView {
 			card.addClass('is-selected');
 			card.setAttribute('aria-current', 'page');
 		}
-		this.renderEvents.registerDomEvent(card, 'click', open);
+		this.renderEvents.registerDomEvent(card, 'click', (event) => open(fromPointer(event)));
 		this.renderEvents.registerDomEvent(card, 'keydown', (event) => {
 			if (event.key === 'Enter' || event.key === ' ') {
 				event.preventDefault();
-				open();
+				open(false);
 			}
 		});
 	}
@@ -1343,12 +1349,16 @@ class TavernView extends ItemView {
 		});
 		meta.createSpan({ cls: 'tavern-meta-item', text: `${openTaskCount} open` });
 
-		this.activateCard(card, { key: 'card:global', selected: this.boardPage === 'global' }, () => {
-			const animateDetail = this.boardPage !== 'global';
-			this.boardPage = 'global';
-			this.sidebarOpen = false;
-			this.renderShell(animateDetail);
-		});
+		this.activateCard(
+			card,
+			{ key: 'card:global', selected: this.boardPage === 'global' },
+			(pointer) => {
+				const animateDetail = pointer && this.boardPage !== 'global';
+				this.boardPage = 'global';
+				this.sidebarOpen = false;
+				this.renderShell(animateDetail);
+			},
+		);
 	}
 
 	private renderInboxCard(containerEl: HTMLElement): void {
@@ -1357,15 +1367,20 @@ class TavernView extends ItemView {
 		setIcon(header.createSpan('tavern-global-icon'), 'inbox');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Inbox' });
 		this.renderProjectMeta(card, noteOpenTaskCount(this.library.inbox));
-		this.activateCard(card, { key: 'card:inbox', selected: this.boardPage === 'inbox' }, () => {
-			const animateDetail = this.boardPage !== 'inbox';
-			if (animateDetail) {
-				this.projectQuery = '';
-			}
-			this.boardPage = 'inbox';
-			this.sidebarOpen = false;
-			this.renderShell(animateDetail);
-		});
+		this.activateCard(
+			card,
+			{ key: 'card:inbox', selected: this.boardPage === 'inbox' },
+			(pointer) => {
+				const opening = this.boardPage !== 'inbox';
+				if (opening) {
+					this.projectQuery = '';
+				}
+				const animateDetail = pointer && opening;
+				this.boardPage = 'inbox';
+				this.sidebarOpen = false;
+				this.renderShell(animateDetail);
+			},
+		);
 	}
 
 	private renderProjectCard(containerEl: HTMLElement, project: ProjectSummary): void {
@@ -1378,8 +1393,9 @@ class TavernView extends ItemView {
 		this.registerInboxTaskDropTarget(card, project);
 
 		const selected = this.boardPage === 'project' && project.path === this.selectedPath;
-		this.activateCard(card, { key: `card:${project.path}`, selected }, () => {
-			const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
+		this.activateCard(card, { key: `card:${project.path}`, selected }, (pointer) => {
+			const animateDetail =
+				pointer && (this.boardPage !== 'project' || this.selectedPath !== project.path);
 			if (this.selectedPath !== project.path || this.boardPage === 'inbox') {
 				this.projectQuery = '';
 			}

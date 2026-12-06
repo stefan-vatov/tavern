@@ -1198,7 +1198,7 @@ describe('tavern view', () => {
 			throw new Error('project card was not rendered');
 		}
 
-		projectTitle.parent.parent.dispatch('click');
+		projectTitle.parent.parent.dispatch('click', { detail: 1 });
 
 		expect(textValues(root)).toContain('Build board');
 		expect(textValues(root)).not.toContain('Global work queue');
@@ -1208,7 +1208,7 @@ describe('tavern view', () => {
 		if (!selectedProjectTitle?.parent?.parent) {
 			throw new Error('selected project card was not rendered');
 		}
-		selectedProjectTitle.parent.parent.dispatch('click');
+		selectedProjectTitle.parent.parent.dispatch('click', { detail: 1 });
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(false);
 
 		const globalTitle = findByText(root, 'Global queue');
@@ -1216,10 +1216,20 @@ describe('tavern view', () => {
 			throw new Error('global queue card was not rendered');
 		}
 
-		globalTitle.parent.parent.dispatch('click');
+		globalTitle.parent.parent.dispatch('click', { detail: 1 });
 
 		expect(textValues(root)).toContain('Global work queue');
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(true);
+
+		// Keyboard navigation (Enter on a card, or a button click with no click count) is instant.
+		findByText(root, 'Pi')!.parent!.parent!.dispatch('keydown', {
+			key: 'Enter',
+			preventDefault: vi.fn(),
+		});
+		expect(textValues(root)).toContain('Build board');
+		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(false);
+		findByText(root, 'Inbox')!.parent!.parent!.dispatch('click', { detail: 0 });
+		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(false);
 	});
 
 	it('should open sidebar cards from the keyboard and mark the current page', async () => {
