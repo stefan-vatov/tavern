@@ -7,7 +7,7 @@ import type {
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
 import { filterTasks, type ProjectBoardTask } from './project-library';
-import addTaskDeleteItems from './task-context-menu';
+import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
 
@@ -397,6 +397,7 @@ class DailyLogPane extends Component {
 	): Promise<void> {
 		event.preventDefault();
 		event.stopPropagation();
+		const row = event.currentTarget as HTMLElement | null;
 		const target = { ...reference };
 		this.contextMenuTask = target;
 		let snapshot: DailyLogSnapshot | undefined = undefined;
@@ -455,6 +456,7 @@ class DailyLogPane extends Component {
 				}
 			}, [target]),
 		);
+		markContextTarget(menu, row);
 		menu.showAtMouseEvent(event);
 	}
 

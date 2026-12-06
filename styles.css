@@ -989,6 +989,13 @@
 	opacity: 0;
 	pointer-events: none;
 }
+/* The row a context menu acts on stays marked while the menu is open. */
+.tavern-project-task.is-context-target::after,
+.tavern-focus-task.is-context-target::after {
+	opacity: 1;
+	box-shadow: inset 2px 0 var(--interactive-accent);
+	transition: none;
+}
 .tavern-skill-card::after {
 	background: #26292b;
 }

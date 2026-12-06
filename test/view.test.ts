@@ -332,34 +332,44 @@ const fakeDocument = new FakeDocument();
 
 type FakeMenuItem = {
 	disabled: boolean;
+	warning: boolean;
 	callback: (() => void) | undefined;
 	icon: string;
 	title: string;
 };
 
-const { keymapMock, menuItems, modalRoots, pushedScopes, rootElements, setIconMock, showMenuMock } =
-	vi.hoisted(() => {
-		const scopes: unknown[] = [];
-		return {
-			keymapMock: {
-				popScope: vi.fn((scope: unknown) => {
-					const index = scopes.indexOf(scope);
-					if (index >= 0) {
-						scopes.splice(index, 1);
-					}
-				}),
-				pushScope: vi.fn((scope: unknown) => {
-					scopes.push(scope);
-				}),
-			},
-			menuItems: [] as FakeMenuItem[],
-			modalRoots: [] as FakeElement[],
-			pushedScopes: scopes,
-			rootElements: [] as FakeElement[],
-			setIconMock: vi.fn(),
-			showMenuMock: vi.fn(),
-		};
-	});
+const {
+	keymapMock,
+	menuHideCallbacks,
+	menuItems,
+	modalRoots,
+	pushedScopes,
+	rootElements,
+	setIconMock,
+	showMenuMock,
+} = vi.hoisted(() => {
+	const scopes: unknown[] = [];
+	return {
+		keymapMock: {
+			popScope: vi.fn((scope: unknown) => {
+				const index = scopes.indexOf(scope);
+				if (index >= 0) {
+					scopes.splice(index, 1);
+				}
+			}),
+			pushScope: vi.fn((scope: unknown) => {
+				scopes.push(scope);
+			}),
+		},
+		menuHideCallbacks: [] as (() => void)[],
+		menuItems: [] as FakeMenuItem[],
+		modalRoots: [] as FakeElement[],
+		pushedScopes: scopes,
+		rootElements: [] as FakeElement[],
+		setIconMock: vi.fn(),
+		showMenuMock: vi.fn(),
+	};
+});
 
 type FakeScopeHandler = {
 	func: (event: KeyboardEvent) => false | unknown;
@@ -385,6 +395,12 @@ const triggerScopeKey = (scope: unknown, key: string, event: Partial<KeyboardEve
 
 class FakeMenuItemApi implements FakeMenuItem {
 	disabled = false;
+	warning = false;
+
+	setWarning(warning: boolean): this {
+		this.warning = warning;
+		return this;
+	}
 
 	setDisabled(disabled: boolean): this {
 		this.disabled = disabled;
@@ -513,6 +529,17 @@ vi.mock('obsidian', () => ({
 			menuItems.push(item);
 			callback(item);
 			return this;
+		}
+
+		addSeparator(): this {
+			const separator = new FakeMenuItemApi();
+			separator.title = '---';
+			menuItems.push(separator);
+			return this;
+		}
+
+		onHide(callback: () => void): void {
+			menuHideCallbacks.push(callback);
 		}
 
 		showAtMouseEvent(event: MouseEvent): void {
@@ -783,6 +810,7 @@ describe('tavern view', () => {
 		keymapMock.popScope.mockClear();
 		keymapMock.pushScope.mockClear();
 		menuItems.length = 0;
+		menuHideCallbacks.length = 0;
 		modalRoots.length = 0;
 		pushedScopes.length = 0;
 		fakeDocument.reset();
@@ -1914,10 +1942,17 @@ tavern: project
 
 		expect(showMenuMock).toHaveBeenCalledTimes(1);
 		expect(menuItems.map((item) => item.title)).toEqual([
+			'Add to focus queue',
 			"To Captain's Log",
+			'---',
 			'Delete item',
-			'Add to global queue',
 		]);
+		expect(menuItems.find((item) => item.title === 'Delete item')?.warning).toBe(true);
+		expect(taskEl.hasClass('is-context-target')).toBe(true);
+		for (const hide of menuHideCallbacks.splice(0)) {
+			hide();
+		}
+		expect(taskEl.hasClass('is-context-target')).toBe(false);
 	});
 
 	it('should show queued state in the global search overlay', async () => {
@@ -2834,9 +2869,9 @@ tavern: project
 		taskEl.dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 		expect(showMenuMock).toHaveBeenCalledTimes(1);
-		expect(menuItems.at(-1)?.title).toBe('Add to global queue');
+		expect(menuItems[0]?.title).toBe('Add to focus queue');
 
-		menuItems.at(-1)?.callback?.();
+		menuItems[0]?.callback?.();
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Pi.md::backlog-1-build-board']);
@@ -2867,9 +2902,9 @@ tavern: project
 		taskEl.dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 		expect(showMenuMock).toHaveBeenCalledTimes(1);
-		expect(menuItems.at(-1)?.title).toBe('Remove from global queue');
+		expect(menuItems[0]?.title).toBe('Remove from focus queue');
 
-		menuItems.at(-1)?.callback?.();
+		menuItems[0]?.callback?.();
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 
 		expect(settings.boardTaskKeys).toEqual([]);
@@ -2899,9 +2934,9 @@ tavern: project
 
 		taskEl.dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
-		expect(menuItems.at(-1)?.title).toBe('Add to global queue');
+		expect(menuItems[0]?.title).toBe('Add to focus queue');
 
-		menuItems.at(-1)?.callback?.();
+		menuItems[0]?.callback?.();
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Pi.md::backlog-1-build-board']);
@@ -2998,9 +3033,10 @@ tavern: project
 			row('Next task')!.dispatch('contextmenu');
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
+				'Remove from focus queue',
 				"To Captain's Log",
+				'---',
 				'Delete item',
-				'Remove from global queue',
 			]);
 			menuItems.length = 0;
 			filter().value = 'Parent';
@@ -3016,10 +3052,15 @@ tavern: project
 			row('Parent task')!.dispatch('contextmenu');
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
+				'Remove from focus queue',
 				"To Captain's Log",
+				'---',
 				'Delete item',
 				'Delete tree',
-				'Remove from global queue',
+			]);
+			expect(menuItems.filter((item) => item.warning).map((item) => item.title)).toEqual([
+				'Delete item',
+				'Delete tree',
 			]);
 			menuItems.find((item) => item.title === action)!.callback!();
 			await vi.waitFor(() => {
@@ -4452,7 +4493,7 @@ tavern: project
 				);
 				findByAriaLabel(root, 'Mark Next task complete')!.parent!.dispatch('contextmenu');
 				await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
-				expect(menuItems.map((item) => item.title)).toEqual(['To Backlog', 'Delete item']);
+				expect(menuItems.map((item) => item.title)).toEqual(['To Backlog', '---', 'Delete item']);
 				menuItems.length = 0;
 				const filter = findByAriaLabel(root, 'Search log')!;
 				filter.value = 'Parent';
@@ -4469,6 +4510,7 @@ tavern: project
 				await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 				expect(menuItems.map((item) => item.title)).toEqual([
 					'To Backlog',
+					'---',
 					'Delete item',
 					'Delete tree',
 				]);

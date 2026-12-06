@@ -73,6 +73,9 @@ content. Descendants are determined from the underlying note, even when a
 filter or queue selection hides them. Neither action removes adjacent siblings,
 headings, or unrelated note content.
 
+The deletion actions come last in the menu, after a separator, and use the
+warning style. The row a task menu acts on stays marked while the menu is open.
+
 Deleting a queued item changes its source project note. The separate action to
 remove an item from the focus queue continues to change queue selection only.
 For linked tasks, deletion reaches the source and every copy under the

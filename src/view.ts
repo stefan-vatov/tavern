@@ -59,7 +59,7 @@ import {
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
-import addTaskDeleteItems from './task-context-menu';
+import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
 import ProjectSuggestModal from './project-suggest-modal';
@@ -77,6 +77,10 @@ const LIST_RESIZE = {
 	min: 200,
 };
 const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
+/** The lists a task row can appear in; one task can show in several at once. */
+type TaskRowList = 'available' | 'focus' | 'project' | 'search';
+const taskRowId = (list: TaskRowList, task: ProjectBoardTask | undefined): string =>
+	JSON.stringify([list, taskSelectionKey(task)]);
 const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.fromNullable(
 		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
@@ -1162,6 +1166,7 @@ class TavernView extends ItemView {
 
 	private renderTaskSearchResult(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-search-task');
+		row.setAttribute('data-tavern-row', taskRowId('search', task));
 		this.applyTaskNesting(row, task);
 		this.renderTaskDragHandle(row, task.text, (event) => {
 			event.dataTransfer?.setData(TASK_ID_MIME, task.id);
@@ -1175,7 +1180,7 @@ class TavernView extends ItemView {
 			this.openTaskProject(task);
 		});
 		this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
-			void this.showTaskContextMenu(event, task);
+			void this.showTaskContextMenu(event, task, 'search');
 		});
 
 		const checkbox = row.createEl('input', {
@@ -1743,6 +1748,7 @@ class TavernView extends ItemView {
 	private renderTask(containerEl: HTMLElement, project: ProjectSummary, task: ProjectTask): void {
 		const taskEl = containerEl.createDiv('tavern-project-task');
 		const boardTask = this.findBoardTask(project.path, task.id);
+		taskEl.setAttribute('data-tavern-row', taskRowId('project', boardTask));
 		this.applyTaskNesting(taskEl, task);
 		if (this.isTaskSelected(boardTask)) {
 			taskEl.addClass('is-in-global-queue');
@@ -1773,7 +1779,7 @@ class TavernView extends ItemView {
 			}
 		});
 		this.renderEvents.registerDomEvent(taskEl, 'contextmenu', (event) => {
-			void this.showTaskContextMenu(event, boardTask);
+			void this.showTaskContextMenu(event, boardTask, 'project');
 		});
 
 		const canReopen = boardTask && this.deps.dailyLogs?.setProjectTaskChecked;
@@ -1808,6 +1814,7 @@ class TavernView extends ItemView {
 
 	private renderGlobalTask(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-global-task');
+		row.setAttribute('data-tavern-row', taskRowId('available', task));
 		this.applyTaskNesting(row, task);
 		if (this.isTaskSelected(task)) {
 			row.addClass('is-in-global-queue');
@@ -1820,7 +1827,7 @@ class TavernView extends ItemView {
 			this.setDailySource(event, task);
 		});
 		this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
-			void this.showTaskContextMenu(event, task);
+			void this.showTaskContextMenu(event, task, 'available');
 		});
 		const checkbox = row.createEl('input', {
 			attr: { 'aria-label': `Complete ${task.text}` },
@@ -2124,6 +2131,7 @@ class TavernView extends ItemView {
 	private async showTaskContextMenu(
 		event: MouseEvent,
 		task: ProjectBoardTask | undefined,
+		list: TaskRowList,
 	): Promise<void> {
 		event.preventDefault();
 		event.stopPropagation();
@@ -2162,6 +2170,11 @@ class TavernView extends ItemView {
 			return;
 		}
 		const menu = new Menu();
+		const inInbox = isInboxPath(this.library, target.projectPath);
+		// Inbox tasks are dispatched to projects; they never join the focus queue.
+		if (!inInbox) {
+			this.addQueueMenuItem(menu, current);
+		}
 		menu.addItem((item) => {
 			item
 				.setTitle("To Captain's Log")
@@ -2169,12 +2182,7 @@ class TavernView extends ItemView {
 				.setDisabled(!logExists)
 				.onClick(() => void this.sendTaskToLog(target, day));
 		});
-		const project = taskNotes(this.library).find(
-			(candidate) => candidate.path === target.projectPath,
-		);
-		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
-		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
-		if (isInboxPath(this.library, target.projectPath)) {
+		if (inInbox) {
 			menu.addItem((item) => {
 				item
 					.setTitle('Move to project…')
@@ -2188,29 +2196,47 @@ class TavernView extends ItemView {
 						}).open();
 					});
 			});
-			menu.showAtMouseEvent(event);
-			return;
 		}
-		if (this.isTaskSelected(current)) {
+		const project = taskNotes(this.library).find(
+			(candidate) => candidate.path === target.projectPath,
+		);
+		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
+		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
+		// The refresh above rebuilt the rows, so find the target's row again before marking it.
+		markContextTarget(menu, this.taskRow(list, current));
+		menu.showAtMouseEvent(event);
+	}
+
+	private addQueueMenuItem(menu: Menu, task: ProjectBoardTask): void {
+		if (this.isTaskSelected(task)) {
 			menu.addItem((item) => {
 				item
-					.setTitle('Remove from global queue')
+					.setTitle('Remove from focus queue')
 					.setIcon('pin-off')
 					.onClick(() => {
-						void this.removeTaskSelection(current);
+						void this.removeTaskSelection(task);
 					});
 			});
-		} else {
-			menu.addItem((item) => {
-				item
-					.setTitle('Add to global queue')
-					.setIcon('pin')
-					.onClick(() => {
-						void this.addTaskSelection(current);
-					});
-			});
+			return;
 		}
-		menu.showAtMouseEvent(event);
+		menu.addItem((item) => {
+			item
+				.setTitle('Add to focus queue')
+				.setIcon('pin')
+				.onClick(() => {
+					void this.addTaskSelection(task);
+				});
+		});
+	}
+
+	private taskRow(list: TaskRowList, task: ProjectBoardTask): HTMLElement | null {
+		const id = taskRowId(list, task);
+		return (
+			[
+				...Array.from(this.contentEl.querySelectorAll<HTMLElement>('.tavern-project-task')),
+				...Array.from(this.contentEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
+			].find((row) => row.getAttribute('data-tavern-row') === id) ?? null
+		);
 	}
 
 	private sendTaskToLog(target: { projectPath: string; id: string }, day: string): Promise<void> {
@@ -2611,8 +2637,9 @@ class TavernView extends ItemView {
 
 		for (const task of selectedTasks) {
 			const row = body.createDiv('tavern-focus-task');
+			row.setAttribute('data-tavern-row', taskRowId('focus', task));
 			this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
-				void this.showTaskContextMenu(event, task);
+				void this.showTaskContextMenu(event, task, 'focus');
 			});
 			this.applyTaskNesting(row, task);
 			/* c8 ignore next -- focus queue done de-emphasize (similar covered in project sections test; branch listed) */
