@@ -239,7 +239,8 @@
 	min-width: 0;
 	height: 34px;
 	margin: 0;
-	padding: 8px;
+	/* 7px plus the 1px border puts the text on the rail's 20px text edge. */
+	padding: 8px 7px;
 	border: 1px solid var(--tavern-border);
 	border-radius: var(--tavern-radius-input);
 	outline: none;
@@ -342,7 +343,8 @@
 .tavern-global-card {
 	display: block;
 	margin-bottom: 16px;
-	padding: 8px;
+	/* 7px plus the 1px border lines the text up with the project names. */
+	padding: 8px 7px;
 	border: 1px solid var(--tavern-border);
 	border-radius: var(--tavern-radius-m);
 	background: var(--tavern-card);
