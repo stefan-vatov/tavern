@@ -11,6 +11,7 @@ validation:
   - test/project-move.test.ts
   - test/detail-scroll.test.ts
   - test/task-nesting.test.ts
+  - test/focus-order.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
@@ -128,6 +129,19 @@ queue toggle or reorder control causes the rebuild, the pane scrolls so that
 row stays where it was, as far as the scroll range allows, and a reorder
 control keeps keyboard focus on the moved row. The empty focus queue is one
 row tall, so queueing the first task does not move the list below it.
+
+## Keyboard focus
+
+Rebuilding the sidebar, the detail pane, the search results or Captain's Log
+keeps keyboard focus on the control that had it, recognised by what it acts on
+(the same control of the same task, card, section or button), and moves focus
+without scrolling. When that task has left its list (completed, removed from
+the queue, or moved to another section), keyboard focus goes to the same
+control on the nearest following row of that list, otherwise the nearest
+preceding row, otherwise the list's header or entry field. Focus placed by a
+pointer returns only to the exact control and never falls back. Focus outside
+the rebuilt pane is never moved. Closing a task menu leaves focus on the row it
+was opened from.
 
 ## Motion feedback
 

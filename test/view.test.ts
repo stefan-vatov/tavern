@@ -91,6 +91,7 @@ class FakeElement {
 	readOnly = false;
 	draggable = false;
 	focused = false;
+	focusVisible = false;
 	listeners = new Map<string, Listener[]>();
 	offsetWidth = 240;
 	parent: FakeElement | undefined;
@@ -171,7 +172,16 @@ class FakeElement {
 	}
 
 	querySelectorAll(selector: string): FakeElement[] {
+		if (selector.startsWith('[')) {
+			const name = selector.slice(1, -1);
+			return allElements(this).filter((element) => name in element.attr);
+		}
 		return allElements(this).filter((element) => element.classes.has(selector.slice(1)));
+	}
+
+	/** Only `:focus-visible` is modelled: tests mark keyboard focus with `focusVisible`. */
+	matches(selector: string): boolean {
+		return selector === ':focus-visible' && this.focusVisible;
 	}
 
 	dispatch(type: string, event: Record<string, unknown> = {}): void {
@@ -4252,6 +4262,67 @@ tavern: project
 
 		removeButton.dispatch('click');
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
+		expect(settings.boardTaskKeys).toEqual([]);
+	});
+
+	it('should keep keyboard focus on a neighbouring row as focus-queue rows leave', async () => {
+		const saveSettings = vi.fn();
+		const settings = {
+			boardTaskKeys: [] as string[],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const view = new TavernView({} as never, {
+			saveSettings,
+			settings,
+			vault: createVault({
+				'04_Projects/Pi.md': `---
+Title: Pi
+tavern: project
+---
+# Pi
+
+## Backlog
+
+- [ ] First task
+- [ ] Second task
+`,
+			}),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const control = (list: string, label: string, text: string): FakeElement | undefined =>
+			findAllByAriaLabel(root, label).find(
+				(element) =>
+					element.parent?.classes.has(list) &&
+					textValues(element.parent).some((value) => value === text),
+			);
+		// Pointer focus returns to the same control on the same row.
+		const firstQueue = control('tavern-global-task', 'Queue task', 'First task')!;
+		firstQueue.focus();
+		firstQueue.dispatch('click', { stopPropagation: vi.fn() });
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
+		expect(fakeDocument.activeElement).toBe(
+			control('tavern-global-task', 'Queued task', 'First task'),
+		);
+		control('tavern-global-task', 'Queue task', 'Second task')!.dispatch('click', {
+			stopPropagation: vi.fn(),
+		});
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
+
+		// Keyboard focus on a row that leaves moves to the next row, then to the queue header.
+		const firstRemove = control('tavern-focus-task', 'Remove from focus queue', 'First task')!;
+		firstRemove.focus();
+		firstRemove.focusVisible = true;
+		firstRemove.dispatch('click');
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(3));
+		const secondRemove = control('tavern-focus-task', 'Remove from focus queue', 'Second task');
+		expect(fakeDocument.activeElement).toBe(secondRemove);
+		secondRemove!.focusVisible = true;
+		secondRemove!.dispatch('click');
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(4));
+		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Toggle focus queue'));
 		expect(settings.boardTaskKeys).toEqual([]);
 	});
 

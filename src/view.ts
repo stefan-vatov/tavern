@@ -62,6 +62,7 @@ import type { TavernSettings } from './settings-defaults';
 import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
 import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
+import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
 import ProjectSuggestModal from './project-suggest-modal';
@@ -99,29 +100,11 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-project-task')),
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
 ];
-/** The buttons of the task row with this id. */
-const rowButtons = (containerEl: HTMLElement, rowId: string): HTMLElement[] =>
-	taskRowsIn(containerEl)
-		.filter((row) => row.getAttribute('data-tavern-row') === rowId)
-		.flatMap((row) => Array.from(row.querySelectorAll<HTMLElement>('button')));
-/** The focused button of a task row inside the container, by row id and accessible name. */
-const rowControlFocus = (
-	containerEl: HTMLElement,
-): Option.Option<{ label: string; rowId: string }> =>
-	Option.fromNullable(containerEl.ownerDocument.activeElement as HTMLElement | null).pipe(
-		Option.filter((element) => element.tagName === 'BUTTON' && containerEl.contains(element)),
-		Option.flatMap((button) =>
-			Option.all({
-				label: Option.fromNullable(button.getAttribute('aria-label')),
-				rowId: Option.fromNullable(
-					(
-						button.closest<HTMLElement>('.tavern-project-task') ??
-						button.closest<HTMLElement>('.tavern-focus-task')
-					)?.getAttribute('data-tavern-row'),
-				),
-			}),
-		),
-	);
+/** Tags a control with what it does, so keyboard focus can find it again after a rebuild. */
+const focusable = <Element extends HTMLElement>(element: Element, key: string): Element => {
+	element.setAttribute(FOCUS_KEY, key);
+	return element;
+};
 const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.fromNullable(
 		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
@@ -241,6 +224,13 @@ class TavernView extends ItemView {
 	private renderedDetailKey = '';
 	private rowAnchor: Option.Option<{ list: TaskRowList; task: ProjectBoardTask; top: number }> =
 		Option.none();
+	/** The task each rendered row shows. */
+	private rowTasks = new WeakMap<HTMLElement, { list: TaskRowList; task: ProjectBoardTask }>();
+	/** A row as keyboard focus recognises it: its list, note, section and task text. */
+	private readonly rowFocusIdentity = (row: HTMLElement): Option.Option<string> =>
+		Option.map(Option.fromNullable(this.rowTasks.get(row)), ({ list, task }) =>
+			JSON.stringify([list, task.projectPath, task.sectionName, task.text]),
+		);
 	private ancestryCache:
 		| { ancestors: Map<string, ProjectBoardTask[]>; library: ProjectLibrary }
 		| undefined;
@@ -582,6 +572,7 @@ class TavernView extends ItemView {
 	}
 
 	private renderList(containerEl: HTMLElement, onQueryChange: () => void): void {
+		const focus = captureFocus(containerEl, this.rowFocusIdentity);
 		containerEl.empty();
 		containerEl.addClass('tavern-list');
 
@@ -592,6 +583,7 @@ class TavernView extends ItemView {
 		const itemsEl = containerEl.createDiv('tavern-list-items');
 		this.renderListItems(itemsEl);
 		this.renderNewProjectButton(containerEl);
+		restoreFocus(containerEl, focus, this.rowFocusIdentity);
 		onQueryChange();
 	}
 
@@ -599,10 +591,13 @@ class TavernView extends ItemView {
 		if (!this.deps.createProject) {
 			return;
 		}
-		const button = containerEl.createEl('button', {
-			cls: 'tavern-new-project',
-			attr: { 'aria-label': 'New project' },
-		});
+		const button = focusable(
+			containerEl.createEl('button', {
+				cls: 'tavern-new-project',
+				attr: { 'aria-label': 'New project' },
+			}),
+			'new-project',
+		);
 		setIcon(button.createSpan('tavern-new-project-icon'), 'plus');
 		button.createSpan({ text: 'New Project' });
 		this.renderEvents.registerDomEvent(button, 'click', () => {
@@ -647,7 +642,10 @@ class TavernView extends ItemView {
 		const strip = containerEl.createDiv('tavern-focused-projects');
 		strip.createSpan({ cls: 'tavern-focused-label', text: 'Focused' });
 		for (const project of focused) {
-			const chip = strip.createEl('button', { cls: 'tavern-focused-chip', text: project.title });
+			const chip = focusable(
+				strip.createEl('button', { cls: 'tavern-focused-chip', text: project.title }),
+				`chip:${project.path}`,
+			);
 			if (this.boardPage === 'project' && project.path === this.selectedPath) {
 				chip.addClass('is-selected');
 			}
@@ -690,13 +688,16 @@ class TavernView extends ItemView {
 			if (collapsed) {
 				sectionEl.addClass('is-collapsed');
 			}
-			const header = sectionEl.createEl('button', {
-				cls: 'tavern-sidebar-section-header',
-				attr: {
-					'aria-expanded': String(!collapsed),
-					'aria-label': `Toggle ${section.title} projects`,
-				},
-			});
+			const header = focusable(
+				sectionEl.createEl('button', {
+					cls: 'tavern-sidebar-section-header',
+					attr: {
+						'aria-expanded': String(!collapsed),
+						'aria-label': `Toggle ${section.title} projects`,
+					},
+				}),
+				`section:${section.title}`,
+			);
 			this.renderEvents.registerDomEvent(header, 'click', () => {
 				this.toggleSidebarSection(section.title);
 			});
@@ -858,13 +859,16 @@ class TavernView extends ItemView {
 	private renderSearch(containerEl: HTMLElement): void {
 		const searchContainer = containerEl.createDiv('tavern-search');
 		setIcon(searchContainer.createSpan('tavern-search-icon'), 'search');
-		const input = searchContainer.createEl('input', {
-			attr: { 'aria-label': 'Search tasks' },
-			cls: 'tavern-search-input',
-			placeholder: 'Search tasks...',
-			type: 'text',
-			value: this.query,
-		});
+		const input = focusable(
+			searchContainer.createEl('input', {
+				attr: { 'aria-label': 'Search tasks' },
+				cls: 'tavern-search-input',
+				placeholder: 'Search tasks...',
+				type: 'text',
+				value: this.query,
+			}),
+			'sidebar-search',
+		);
 		// Focus alone never opens search, so Tab can pass through the sidebar.
 		this.renderEvents.registerDomEvent(input, 'click', () => {
 			this.openSearchOverlay();
@@ -1051,13 +1055,16 @@ class TavernView extends ItemView {
 			cls: 'tavern-search-overlay-panel',
 		});
 		events.registerDomEvent(panel, 'click', (event) => event.stopPropagation());
-		const input = panel.createEl('input', {
-			attr: { 'aria-label': 'Search Tavern tasks' },
-			cls: 'tavern-search-input tavern-search-overlay-input',
-			placeholder: 'Search tasks...',
-			type: 'text',
-			value: this.query,
-		});
+		const input = focusable(
+			panel.createEl('input', {
+				attr: { 'aria-label': 'Search Tavern tasks' },
+				cls: 'tavern-search-input tavern-search-overlay-input',
+				placeholder: 'Search tasks...',
+				type: 'text',
+				value: this.query,
+			}),
+			'search-input',
+		);
 		this.searchInput = input;
 		events.registerDomEvent(input, 'keydown', closeOnEscape);
 		events.registerDomEvent(input, 'input', () => {
@@ -1210,6 +1217,8 @@ class TavernView extends ItemView {
 		if (key === this.searchPresentationKey) {
 			return;
 		}
+		const results = this.searchResults;
+		const focus = captureFocus(results, this.rowFocusIdentity);
 		this.clearSearchRows();
 		this.searchResults.setAttribute(
 			'aria-label',
@@ -1226,17 +1235,20 @@ class TavernView extends ItemView {
 				});
 			}
 			for (const task of tasks) {
-				this.renderTaskSearchResult(this.searchResults, task);
+				this.renderTaskSearchResult(results, task);
 			}
 		} finally {
 			this.renderEvents = previous;
 		}
+		restoreFocus(results, focus, this.rowFocusIdentity);
 	}
 
 	private renderTaskSearchResult(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-search-task');
 		row.setAttribute('role', 'listitem');
 		row.setAttribute('data-tavern-row', taskRowId('search', task));
+		row.setAttribute(FOCUS_HOME, 'search-input');
+		this.rowTasks.set(row, { list: 'search', task });
 		// Results are ranked, not a tree: every row sits flat and names its parent instead.
 		this.applyTaskNesting(row, 0);
 		this.renderTaskDragHandle(row, task.text, (event) => {
@@ -1254,10 +1266,13 @@ class TavernView extends ItemView {
 			void this.showTaskContextMenu(event, task, 'search');
 		});
 
-		const checkbox = row.createEl('input', {
-			attr: { 'aria-label': `Complete ${task.text}` },
-			type: 'checkbox',
-		});
+		const checkbox = focusable(
+			row.createEl('input', {
+				attr: { 'aria-label': `Complete ${task.text}` },
+				type: 'checkbox',
+			}),
+			'check',
+		);
 		checkbox.checked = task.checked;
 		this.renderEvents.registerDomEvent(checkbox, 'click', (event) => {
 			event.stopPropagation();
@@ -1393,7 +1408,7 @@ class TavernView extends ItemView {
 			top: body.scrollTop,
 		}));
 		const pageKey = detailPageKey(this.boardPage, project?.path);
-		const focusedRowControl = rowControlFocus(containerEl);
+		const focus = captureFocus(containerEl, this.rowFocusIdentity);
 		try {
 			containerEl.empty();
 			containerEl.addClass('tavern-detail');
@@ -1428,12 +1443,6 @@ class TavernView extends ItemView {
 			this.renderedDetailKey = pageKey;
 			Option.map(detailBody(containerEl), (body) => {
 				body.scrollTop = restoredScrollTop(savedScroll, pageKey);
-				// A focused row control keeps focus through background rebuilds of the same row.
-				Option.map(focusedRowControl, ({ label, rowId }) =>
-					rowButtons(containerEl, rowId)
-						.find((button) => button.getAttribute('aria-label') === label)
-						?.focus({ preventScroll: true }),
-				);
 				// A row whose own control triggered this rebuild returns to where the pointer left it.
 				Option.map(this.rowAnchor, (anchor) =>
 					Option.map(Option.fromNullable(this.taskRow(anchor.list, anchor.task)), (row) => {
@@ -1445,6 +1454,8 @@ class TavernView extends ItemView {
 					}),
 				);
 			});
+			// Keyboard focus survives the rebuild, falling back to a neighbouring row.
+			restoreFocus(containerEl, focus, this.rowFocusIdentity);
 			for (const [key, capture] of this.projectCaptures) {
 				if (!containerEl.contains(capture.form)) {
 					this.projectCaptures.delete(key);
@@ -1493,10 +1504,13 @@ class TavernView extends ItemView {
 	}
 
 	private renderRefreshButton(containerEl: HTMLElement): void {
-		const refreshButton = containerEl.createEl('button', {
-			cls: 'tavern-toolbar-btn',
-			attr: { 'aria-label': 'Refresh projects' },
-		});
+		const refreshButton = focusable(
+			containerEl.createEl('button', {
+				cls: 'tavern-toolbar-btn',
+				attr: { 'aria-label': 'Refresh projects' },
+			}),
+			'refresh',
+		);
 		setIcon(refreshButton, 'refresh-cw');
 		this.renderEvents.registerDomEvent(refreshButton, 'click', () => {
 			void this.refreshProjects();
@@ -1560,10 +1574,13 @@ class TavernView extends ItemView {
 		}
 		const header = section.createDiv('tavern-project-section-header');
 		const titleWrap = header.createDiv('tavern-project-section-heading');
-		const collapseButton = titleWrap.createEl('button', {
-			cls: 'tavern-project-section-toggle',
-			attr: { 'aria-label': 'Toggle available tasks' },
-		});
+		const collapseButton = focusable(
+			titleWrap.createEl('button', {
+				cls: 'tavern-project-section-toggle',
+				attr: { 'aria-label': 'Toggle available tasks' },
+			}),
+			'available-toggle',
+		);
 		let collapseIcon = 'chevron-down';
 		if (this.availableTasksCollapsed) {
 			collapseIcon = 'chevron-right';
@@ -1625,13 +1642,16 @@ class TavernView extends ItemView {
 		if (project.focused) {
 			focusLabel = 'Remove from focused projects';
 		}
-		const focusButton = right.createEl('button', {
-			cls: 'tavern-toolbar-btn tavern-focus-btn',
-			attr: {
-				'aria-label': focusLabel,
-				'aria-pressed': String(project.focused),
-			},
-		});
+		const focusButton = focusable(
+			right.createEl('button', {
+				cls: 'tavern-toolbar-btn tavern-focus-btn',
+				attr: {
+					'aria-label': focusLabel,
+					'aria-pressed': String(project.focused),
+				},
+			}),
+			'star',
+		);
 		if (project.focused) {
 			focusButton.addClass('is-focused');
 		}
@@ -1646,13 +1666,16 @@ class TavernView extends ItemView {
 	}
 
 	private renderSidebarToggle(containerEl: HTMLElement): void {
-		const toggle = containerEl.createEl('button', {
-			cls: 'tavern-sidebar-toggle',
-			attr: {
-				'aria-label': 'Toggle project navigation',
-				'aria-expanded': String(this.sidebarOpen),
-			},
-		});
+		const toggle = focusable(
+			containerEl.createEl('button', {
+				cls: 'tavern-sidebar-toggle',
+				attr: {
+					'aria-label': 'Toggle project navigation',
+					'aria-expanded': String(this.sidebarOpen),
+				},
+			}),
+			'sidebar-toggle',
+		);
 		setIcon(toggle, 'panel-left');
 		this.renderEvents.registerDomEvent(toggle, 'click', () => {
 			this.sidebarOpen = !this.sidebarOpen;
@@ -1737,12 +1760,15 @@ class TavernView extends ItemView {
 			return;
 		}
 		const form = containerEl.createDiv('tavern-add-task');
-		const input = form.createEl('input', {
-			attr: { 'aria-label': `Add task to ${sectionName}` },
-			cls: 'tavern-add-task-input',
-			placeholder: `Add task to ${sectionName}...`,
-			type: 'text',
-		});
+		const input = focusable(
+			form.createEl('input', {
+				attr: { 'aria-label': `Add task to ${sectionName}` },
+				cls: 'tavern-add-task-input',
+				placeholder: `Add task to ${sectionName}...`,
+				type: 'text',
+			}),
+			`add:${sectionName}`,
+		);
 		const button = form.createEl('button', {
 			attr: { 'aria-label': `Create task in ${sectionName}` },
 			cls: 'tavern-add-task-button',
@@ -1837,6 +1863,10 @@ class TavernView extends ItemView {
 		const taskEl = containerEl.createDiv('tavern-project-task');
 		const boardTask = this.findBoardTask(project.path, task.id);
 		taskEl.setAttribute('data-tavern-row', taskRowId('project', boardTask));
+		taskEl.setAttribute(FOCUS_HOME, `add:${task.sectionName}`);
+		if (boardTask) {
+			this.rowTasks.set(taskEl, { list: 'project', task: boardTask });
+		}
 		this.applyTaskNesting(taskEl, taskNestingDepth(task.indent));
 		if (this.isTaskSelected(boardTask)) {
 			taskEl.addClass('is-in-global-queue');
@@ -1879,10 +1909,13 @@ class TavernView extends ItemView {
 		if (canReopen && task.checked) {
 			checkboxLabel = `Reopen ${task.text}`;
 		}
-		const checkbox = taskEl.createEl('input', {
-			attr: { 'aria-label': checkboxLabel },
-			type: 'checkbox',
-		});
+		const checkbox = focusable(
+			taskEl.createEl('input', {
+				attr: { 'aria-label': checkboxLabel },
+				type: 'checkbox',
+			}),
+			'check',
+		);
 		checkbox.checked = task.checked;
 		checkbox.disabled = task.checked && task.sectionName === DONE_SECTION_NAME && !canReopen;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
@@ -1907,6 +1940,8 @@ class TavernView extends ItemView {
 	private renderGlobalTask(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-global-task');
 		row.setAttribute('data-tavern-row', taskRowId('available', task));
+		row.setAttribute(FOCUS_HOME, 'available-toggle');
+		this.rowTasks.set(row, { list: 'available', task });
 		this.applyTaskNesting(row, taskNestingDepth(task.indent));
 		if (this.isTaskSelected(task)) {
 			row.addClass('is-in-global-queue');
@@ -1921,10 +1956,13 @@ class TavernView extends ItemView {
 		this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
 			void this.showTaskContextMenu(event, task, 'available');
 		});
-		const checkbox = row.createEl('input', {
-			attr: { 'aria-label': `Complete ${task.text}` },
-			type: 'checkbox',
-		});
+		const checkbox = focusable(
+			row.createEl('input', {
+				attr: { 'aria-label': `Complete ${task.text}` },
+				type: 'checkbox',
+			}),
+			'check',
+		);
 		checkbox.checked = task.checked;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 			if (checkbox.checked) {
@@ -1970,10 +2008,13 @@ class TavernView extends ItemView {
 		taskText: string,
 		onDragStart: (event: DragEvent) => void,
 	): void {
-		const handle = row.createEl('button', {
-			attr: { 'aria-label': `Drag ${taskText}`, title: 'Drag to move' },
-			cls: 'tavern-task-drag-handle',
-		});
+		const handle = focusable(
+			row.createEl('button', {
+				attr: { 'aria-label': `Drag ${taskText}`, title: 'Drag to move' },
+				cls: 'tavern-task-drag-handle',
+			}),
+			'drag',
+		);
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.renderEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
@@ -2013,10 +2054,13 @@ class TavernView extends ItemView {
 		if (selected) {
 			label = 'Queued';
 		}
-		const toggleButton = containerEl.createEl('button', {
-			cls: 'tavern-project-task-pin tavern-queue-toggle',
-			attr: { 'aria-label': `${label} task` },
-		});
+		const toggleButton = focusable(
+			containerEl.createEl('button', {
+				cls: 'tavern-project-task-pin tavern-queue-toggle',
+				attr: { 'aria-label': `${label} task` },
+			}),
+			'queue',
+		);
 		if (selected) {
 			toggleButton.addClass('is-selected');
 		}
@@ -2035,7 +2079,10 @@ class TavernView extends ItemView {
 		text: string,
 		options: TaskTextEditorOptions,
 	): void {
-		const label = containerEl.createSpan('tavern-project-task-text tavern-editable-task-text');
+		const label = focusable(
+			containerEl.createSpan('tavern-project-task-text tavern-editable-task-text'),
+			'text',
+		);
 		// Focus-queue rows are task rows too; without them the editor has no row to edit in.
 		const row = (containerEl.closest<HTMLElement>('.tavern-project-task') ??
 			containerEl.closest<HTMLElement>('.tavern-focus-task'))!;
@@ -2406,10 +2453,13 @@ class TavernView extends ItemView {
 		task: ProjectBoardTask | undefined,
 		direction: 'down' | 'up',
 	): void {
-		const button = containerEl.createEl('button', {
-			cls: 'tavern-project-task-reorder-btn',
-			attr: { 'aria-label': `Move task ${direction}` },
-		});
+		const button = focusable(
+			containerEl.createEl('button', {
+				cls: 'tavern-project-task-reorder-btn',
+				attr: { 'aria-label': `Move task ${direction}` },
+			}),
+			direction,
+		);
 		setIcon(button, this.reorderIcon(direction));
 		this.renderEvents.registerDomEvent(button, 'click', (event) => {
 			event.stopPropagation();
@@ -2761,13 +2811,16 @@ class TavernView extends ItemView {
 				void this.addTaskSelection(this.taskFromDrop(event));
 			}
 		});
-		const header = queue.createEl('button', {
-			cls: 'tavern-focus-queue-header',
-			attr: {
-				'aria-label': 'Toggle focus queue',
-				'aria-expanded': String(!this.focusQueueCollapsed),
-			},
-		});
+		const header = focusable(
+			queue.createEl('button', {
+				cls: 'tavern-focus-queue-header',
+				attr: {
+					'aria-label': 'Toggle focus queue',
+					'aria-expanded': String(!this.focusQueueCollapsed),
+				},
+			}),
+			'fq-header',
+		);
 		const heading = header.createSpan('tavern-focus-queue-heading');
 		let focusIcon = 'chevron-down';
 		if (this.focusQueueCollapsed) {
@@ -2804,6 +2857,8 @@ class TavernView extends ItemView {
 			const depth = depths[index] ?? 0;
 			const row = body.createDiv('tavern-focus-task');
 			row.setAttribute('data-tavern-row', taskRowId('focus', task));
+			row.setAttribute(FOCUS_HOME, 'fq-header');
+			this.rowTasks.set(row, { list: 'focus', task });
 			this.renderEvents.registerDomEvent(row, 'contextmenu', (event) => {
 				void this.showTaskContextMenu(event, task, 'focus');
 			});
@@ -2828,10 +2883,13 @@ class TavernView extends ItemView {
 				const sourceKey = event.dataTransfer?.getData(QUEUE_KEY_MIME) ?? '';
 				void this.reorderTaskSelection(sourceKey, taskSelectionKey(task));
 			});
-			const checkbox = row.createEl('input', {
-				attr: { 'aria-label': `Complete ${task.text}` },
-				type: 'checkbox',
-			});
+			const checkbox = focusable(
+				row.createEl('input', {
+					attr: { 'aria-label': `Complete ${task.text}` },
+					type: 'checkbox',
+				}),
+				'check',
+			);
 			checkbox.checked = task.checked;
 			this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 				if (checkbox.checked) {
@@ -2847,10 +2905,13 @@ class TavernView extends ItemView {
 					this.parentText(task).pipe(Option.filter(() => depth === 0)),
 				),
 			});
-			const removeButton = row.createEl('button', {
-				cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
-				attr: { 'aria-label': 'Remove from focus queue' },
-			});
+			const removeButton = focusable(
+				row.createEl('button', {
+					cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
+					attr: { 'aria-label': 'Remove from focus queue' },
+				}),
+				'queue',
+			);
 			setIcon(removeButton, 'x');
 			removeButton.createSpan({ cls: 'tavern-queue-toggle-label', text: 'Remove' });
 			this.renderEvents.registerDomEvent(removeButton, 'click', () => {

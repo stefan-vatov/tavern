@@ -25,7 +25,7 @@ subitem beneath the current task and focuses its text. Plain Enter, with no
 modifier, accepts the editing session: it saves like leaving the session and
 releases keyboard focus from the editor. Alt+Enter and Meta+Enter change nothing.
 Composition input must not accidentally create or accept tasks. Escape cancels
-the editing session.
+the editing session and returns keyboard focus to the task text it edited.
 
 Leaving an editing session saves its nonempty text and new task tree. Moving
 focus between its rows keeps the session open. New blank drafts remain UI state;

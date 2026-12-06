@@ -1,4 +1,5 @@
 /* eslint-disable eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
+import { Option } from 'effect';
 import { Component, Menu, Notice, setIcon } from 'obsidian';
 import type {
 	DailyLogController,
@@ -8,6 +9,7 @@ import type {
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
+import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
 
@@ -41,6 +43,12 @@ const DAILY_TASK_MIME = 'application/x-tavern-daily-task';
 const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
 const DAILY_INDENT = { maxDepth: 8, step: 17 };
 
+/** Tags a control with what it does, so keyboard focus can find it again after a rebuild. */
+const focusable = <Element extends HTMLElement>(element: Element, key: string): Element => {
+	element.setAttribute(FOCUS_KEY, key);
+	return element;
+};
+
 class DailyLogPane extends Component {
 	private day: string;
 	private query: string;
@@ -48,6 +56,7 @@ class DailyLogPane extends Component {
 	private revision = 0;
 	private note: DailyNote | null = null;
 	private moveButton: HTMLButtonElement | undefined = undefined;
+	private todayButton: HTMLButtonElement | undefined = undefined;
 	private notePath = '';
 	private readonly taskReferencesSubscribed: boolean;
 	private renderedLayout = '';
@@ -64,6 +73,10 @@ class DailyLogPane extends Component {
 	private readonly content: HTMLElement;
 	private readonly itemsEl: HTMLElement;
 	private captureRow: HTMLElement | undefined;
+	/** The day and text each rendered task row shows, as keyboard focus recognises it. */
+	private rowTexts = new WeakMap<HTMLElement, string>();
+	private readonly rowFocusIdentity = (row: HTMLElement): Option.Option<string> =>
+		Option.fromNullable(this.rowTexts.get(row));
 
 	constructor(
 		container: HTMLElement,
@@ -132,11 +145,17 @@ class DailyLogPane extends Component {
 
 	private updateMoveButton(): void {
 		if (this.moveButton) {
-			this.moveButton.hidden = !this.note?.tasks.some((task) => !task.checked);
+			const hidden = !this.note?.tasks.some((task) => !task.checked);
+			// A focused bulk move that has nothing left to move hands focus to Today.
+			if (hidden && this.moveButton.ownerDocument.activeElement === this.moveButton) {
+				this.todayButton?.focus({ preventScroll: true });
+			}
+			this.moveButton.hidden = hidden;
 		}
 	}
 
 	private renderHeader(): void {
+		const focus = captureFocus(this.header, this.rowFocusIdentity);
 		this.header.empty();
 		this.moveButton = undefined;
 		this.header.createEl('h2', { cls: 'tavern-detail-title', text: "Captain's Log" });
@@ -145,11 +164,14 @@ class DailyLogPane extends Component {
 			cls: 'tavern-daily-date-nav',
 			attr: { 'aria-label': 'Daily note navigation' },
 		});
-		const previous = nav.createEl('button', {
-			cls: 'tavern-daily-date-step',
-			text: '←',
-			attr: { 'aria-label': 'Previous day' },
-		});
+		const previous = focusable(
+			nav.createEl('button', {
+				cls: 'tavern-daily-date-step',
+				text: '←',
+				attr: { 'aria-label': 'Previous day' },
+			}),
+			'daily:previous',
+		);
 		nav.createSpan({
 			cls: 'tavern-daily-date-label',
 			text: new Intl.DateTimeFormat(undefined, {
@@ -158,18 +180,24 @@ class DailyLogPane extends Component {
 				year: 'numeric',
 			}).format(new Date(`${this.day}T12:00:00`)),
 		});
-		const next = nav.createEl('button', {
-			cls: 'tavern-daily-date-step',
-			text: '→',
-			attr: { 'aria-label': 'Next day' },
-		});
+		const next = focusable(
+			nav.createEl('button', {
+				cls: 'tavern-daily-date-step',
+				text: '→',
+				attr: { 'aria-label': 'Next day' },
+			}),
+			'daily:next',
+		);
 		// The bulk move sits before Today so Today keeps the same slot on every day.
 		if (this.day !== this.controller.today()) {
-			this.moveButton = nav.createEl('button', {
-				cls: 'tavern-daily-move-unresolved',
-				text: 'Move unresolved to today',
-				attr: { 'aria-label': 'Move unresolved tasks to today' },
-			});
+			this.moveButton = focusable(
+				nav.createEl('button', {
+					cls: 'tavern-daily-move-unresolved',
+					text: 'Move unresolved to today',
+					attr: { 'aria-label': 'Move unresolved tasks to today', [FOCUS_HOME]: 'daily:today' },
+				}),
+				'daily:move',
+			);
 			this.registerDomEvent(
 				this.moveButton,
 				'click',
@@ -177,8 +205,13 @@ class DailyLogPane extends Component {
 					void this.mutate(() => this.controller.moveUnresolvedToToday(this.day), [], this.header),
 			);
 		}
-		const today = nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' });
+		const today = focusable(
+			nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' }),
+			'daily:today',
+		);
+		this.todayButton = today;
 		this.updateMoveButton();
+		restoreFocus(this.header, focus, this.rowFocusIdentity);
 		this.registerDomEvent(previous, 'click', () => void this.selectDay(shiftDay(this.day, -1)));
 		this.registerDomEvent(next, 'click', () => void this.selectDay(shiftDay(this.day, 1)));
 		this.registerDomEvent(today, 'click', () => void this.selectDay(this.controller.today()));
@@ -244,6 +277,12 @@ class DailyLogPane extends Component {
 			return;
 		}
 		this.renderedLayout = layout;
+		const focus = captureFocus(this.content, this.rowFocusIdentity);
+		this.renderContentItems(items);
+		restoreFocus(this.content, focus, this.rowFocusIdentity);
+	}
+
+	private renderContentItems(items: DailyNote['items'] | undefined): void {
 		this.taskRows.clear();
 		this.renderedTaskReferences.clear();
 		this.removeChild(this.contentEvents);
@@ -252,10 +291,14 @@ class DailyLogPane extends Component {
 		if (!this.note) {
 			this.captureRow?.style.setProperty('display', 'none');
 			this.itemsEl.createEl('p', { cls: 'tavern-daily-empty', text: 'No note' });
-			const create = this.itemsEl.createEl('button', {
-				cls: 'tavern-daily-create',
-				text: 'Create daily log',
-			});
+			const create = focusable(
+				this.itemsEl.createEl('button', {
+					cls: 'tavern-daily-create',
+					text: 'Create daily log',
+					attr: { [FOCUS_HOME]: 'daily:add' },
+				}),
+				'daily:create',
+			);
 			this.contentEvents.registerDomEvent(
 				create,
 				'click',
@@ -300,10 +343,13 @@ class DailyLogPane extends Component {
 		}
 		const row = this.content.createDiv('tavern-daily-add-task');
 		this.captureRow = row;
-		const input = row.createEl('input', {
-			cls: 'tavern-add-task-input',
-			attr: { placeholder: 'Add a todo...', 'aria-label': 'Add todo' },
-		});
+		const input = focusable(
+			row.createEl('input', {
+				cls: 'tavern-add-task-input',
+				attr: { placeholder: 'Add a todo...', 'aria-label': 'Add todo' },
+			}),
+			'daily:add',
+		);
 		this.options.bindCapture(row, input, async (plan) => {
 			try {
 				const { day } = this;
@@ -323,6 +369,8 @@ class DailyLogPane extends Component {
 		const row = this.itemsEl.createDiv('tavern-daily-task tavern-project-task');
 		const reference = { day: this.day, id: task.id };
 		this.renderedTaskReferences.add(reference);
+		this.rowTexts.set(row, JSON.stringify(['daily', this.day, task.text]));
+		row.setAttribute(FOCUS_HOME, 'daily:add');
 		this.contentEvents.registerDomEvent(row, 'contextmenu', (event) => {
 			void this.showTaskContextMenu(event, reference);
 		});
@@ -334,10 +382,13 @@ class DailyLogPane extends Component {
 		if (task.checked) {
 			row.addClass('is-done');
 		}
-		const handle = row.createEl('button', {
-			cls: 'tavern-task-drag-handle',
-			attr: { 'aria-label': `Drag ${task.text}`, title: 'Drag to move' },
-		});
+		const handle = focusable(
+			row.createEl('button', {
+				cls: 'tavern-task-drag-handle',
+				attr: { 'aria-label': `Drag ${task.text}`, title: 'Drag to move' },
+			}),
+			'drag',
+		);
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.contentEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
@@ -354,12 +405,15 @@ class DailyLogPane extends Component {
 		this.contentEvents.registerDomEvent(handle, 'dragend', () =>
 			row.removeClass('is-dragging-task'),
 		);
-		const checkbox = row.createEl('input', {
-			type: 'checkbox',
-			attr: {
-				'aria-label': `Mark ${task.text} ${task.checked ? 'incomplete' : 'complete'}`,
-			},
-		});
+		const checkbox = focusable(
+			row.createEl('input', {
+				type: 'checkbox',
+				attr: {
+					'aria-label': `Mark ${task.text} ${task.checked ? 'incomplete' : 'complete'}`,
+				},
+			}),
+			'check',
+		);
 		checkbox.checked = task.checked;
 		this.taskRows.set(task.id, { row, checkbox });
 		this.contentEvents.registerDomEvent(checkbox, 'change', () => {
