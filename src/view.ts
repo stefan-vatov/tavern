@@ -65,6 +65,7 @@ import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from './
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { type LabelPart, RowLabels } from './row-labels';
+import { type CardCount, inboxCardCount, queueCardCounts } from './sidebar-counts';
 import { rowShortcut, type RowShortcut } from './row-shortcuts';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
@@ -1403,11 +1404,16 @@ class TavernView extends ItemView {
 		setIcon(header.createSpan('tavern-global-icon'), 'list-tree');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Global queue' });
 		const meta = card.createDiv('tavern-skill-meta');
-		meta.createSpan({
-			cls: 'tavern-meta-item',
-			text: `${this.boardModel().focusTasks.length} queued`,
+		queueCardCounts(this.boardModel().focusTasks.length, openTaskCount).forEach((count, index) => {
+			if (index > 0) {
+				meta.createSpan({
+					cls: 'tavern-meta-separator',
+					text: '·',
+					attr: { 'aria-hidden': 'true' },
+				});
+			}
+			this.renderCardCount(meta, count);
 		});
-		meta.createSpan({ cls: 'tavern-meta-item', text: `${openTaskCount} open` });
 
 		this.activateCard(
 			card,
@@ -1426,10 +1432,13 @@ class TavernView extends ItemView {
 		const header = card.createDiv('tavern-skill-header');
 		setIcon(header.createSpan('tavern-global-icon'), 'inbox');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Inbox' });
-		card.createDiv('tavern-skill-meta').createSpan({
-			cls: 'tavern-meta-item',
-			text: `${noteOpenTaskCount(this.library.inbox)} open`,
-		});
+		const count = this.renderCardCount(
+			card.createDiv('tavern-skill-meta'),
+			inboxCardCount(noteOpenTaskCount(this.library.inbox)),
+		);
+		if (!count.hasClass('is-zero')) {
+			count.addClass('has-work');
+		}
 		this.activateCard(
 			card,
 			{ key: 'card:inbox', selected: this.boardPage === 'inbox' },
@@ -1444,6 +1453,14 @@ class TavernView extends ItemView {
 				this.renderShell(animateDetail);
 			},
 		);
+	}
+
+	private renderCardCount(meta: HTMLElement, { text, zero }: CardCount): HTMLElement {
+		const count = meta.createSpan({ cls: 'tavern-meta-item', text });
+		if (zero) {
+			count.addClass('is-zero');
+		}
+		return count;
 	}
 
 	private renderProjectCard(containerEl: HTMLElement, project: ProjectSummary): void {
