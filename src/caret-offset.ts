@@ -29,4 +29,4 @@ const caretOffsetInText = (
 	);
 };
 
-export { caretOffsetInText, type RenderedCaret };
+export default caretOffsetInText;

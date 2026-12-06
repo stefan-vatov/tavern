@@ -1,6 +1,6 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Option } from 'effect';
-import { caretOffsetInText } from '../src/caret-offset';
+import caretOffsetInText from '../src/caret-offset';
 
 describe('caretOffsetInText', () => {
 	it('should map a caret in plain text to the same offset in the source', () => {

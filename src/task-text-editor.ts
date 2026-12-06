@@ -1,6 +1,6 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
-import { caretOffsetInText } from './caret-offset';
+import caretOffsetInText from './caret-offset';
 import type { TaskEditPlan, TaskEditTree } from './task-edit';
 
 const TEXT_NODE = 3;
