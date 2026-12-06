@@ -1703,17 +1703,26 @@
 	line-height: 1;
 }
 /* Like the board's section headers, the cover swallows clicks and drops over hidden rows. */
-.tavern-daily-heading.is-level-3::before {
+.tavern-daily-heading.is-level-3::before,
+.tavern-daily-heading.is-level-3::after {
 	content: '';
 	position: absolute;
 	z-index: -1;
 }
-/* Once stuck, the heading covers the list's top padding and the drag-handle gutter beside it. */
+.tavern-daily-heading.is-level-3::after {
+	pointer-events: none;
+}
+/* Once stuck, the heading covers the list's top padding and the drag-handle gutter beside it; its
+   hairline spans the row column only, like the board's. */
 @container scroll-state(stuck: top) {
 	.tavern-daily-heading.is-level-3::before {
 		inset: -8px calc(-1 * var(--tavern-log-gutter, 28px)) -4px -18px;
 		background: var(--tavern-bg);
-		box-shadow: 0 1px 0 var(--tavern-divider);
+	}
+	.tavern-daily-heading.is-level-3::after {
+		inset: auto 0 -5px;
+		height: 1px;
+		background: var(--tavern-divider);
 	}
 }
 /* Without scroll-state queries the cover stays on, over the heading row and its gutters only, so
