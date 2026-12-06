@@ -1,12 +1,9 @@
 .workspace-leaf-content[data-type='tavern-view'] {
-	--tavern-bg: #1d1f20;
-	--tavern-bg-soft: #202427;
-	--tavern-bg-hover: #25292c;
-	--tavern-border: #303337;
-	--tavern-text: #dfe2e5;
-	--tavern-text-muted: #89919a;
-	--tavern-text-faint: #7e8790;
-	--tavern-accent: #607eaa;
+	--tavern-bg: #1e1e1e;
+	--tavern-bg-hover: #242526;
+	--tavern-border: #2a2a2a;
+	--tavern-text: #e0e0e0;
+	--tavern-accent: #4d92e9;
 	/* One keyboard focus ring for every control; ≈7.4:1 on the board background. */
 	--tavern-focus-ring: #8fb0de;
 	--tavern-indent: 20px;
@@ -44,11 +41,16 @@
 	overflow: hidden;
 	position: relative;
 	background: var(--tavern-bg);
-	color: #d9dce0;
-	font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-	font-size: 12px;
+	color: var(--tavern-text);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+	font-size: 13px;
+	letter-spacing: -0.01em;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
+}
+/* The split layout: Captain's Log is a fourth column. */
+.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
+	grid-template-columns: var(--tavern-list-width) 0 minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .tavern-container *,
@@ -100,8 +102,9 @@
 	--tavern-rail-bg: #191b1c;
 	display: flex;
 	flex-direction: column;
-	padding: 12px 8px;
-	border-right: 1px solid #303337;
+	padding: 19px 10px 12px;
+	border-right: 1px solid;
+	border-color: #2a2a2a;
 	background: var(--tavern-rail-bg);
 	/* Reserve the gutter so collapsing a section never reflows the rail; show the bar on demand. */
 	scrollbar-gutter: stable;
@@ -148,56 +151,40 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 0 8px 12px;
+	margin: 0 10px 27px;
+	padding: 0;
 }
-.tavern-app-icon {
-	display: grid;
-	width: 20px;
-	height: 20px;
-	place-items: center;
-	border: 1px solid #747b84;
-	border-radius: 5px;
-	color: #bfc5cd;
-}
-.tavern-app-icon svg {
-	width: 11px;
-	height: 11px;
+.tavern-app-icon,
+.tavern-search-icon,
+.tavern-global-icon,
+.tavern-focus-empty-icon {
+	display: none;
 }
 .tavern-app-title {
 	margin: 0;
 	line-height: inherit;
-	color: #eef0f2;
-	font-size: 15px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
+	color: #e6e6e6;
+	font-family: ui-sans-serif, system-ui, sans-serif;
+	font-size: 19px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
 }
 .tavern-search {
 	position: relative;
-	padding: 0 2px;
-}
-.tavern-search-icon {
-	position: absolute;
-	left: 12px;
-	top: 11px;
-	color: #68717c;
-	pointer-events: none;
-}
-.tavern-search-icon svg {
-	width: 14px;
-	height: 14px;
+	padding: 0 4px;
 }
 .tavern-container .tavern-search-input {
 	display: block;
 	width: 100%;
 	min-width: 0;
-	height: 36px;
+	height: 34px;
 	margin: 0;
-	padding: 0 12px 0 36px;
-	border: 1px solid #303744;
-	border-radius: 7px;
+	padding: 9px 10px;
+	border: 1px solid #2d333b;
+	border-radius: 5px;
 	outline: none;
-	background: #272c37;
-	color: #e3e6eb;
+	background: #292e39;
+	color: #d7dbe1;
 	font-size: 12px;
 	box-shadow: none;
 	transition:
@@ -205,24 +192,22 @@
 		box-shadow 120ms ease;
 }
 .tavern-container .tavern-search-input::placeholder {
-	color: #707a88;
+	color: #6b7280;
 }
 .tavern-container .tavern-search-input:focus {
-	border-color: #506789;
-	box-shadow: 0 0 0 1px #334a6d;
+	border-color: #496b9d;
+	box-shadow: 0 0 0 1px #496b9d;
 }
 .tavern-list-items {
-	padding: 12px 0 0;
+	padding: 22px 0 0;
 }
 .tavern-skill-card {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+	display: block;
 	min-height: 28px;
-	margin: 0 0 2px;
-	padding: 4px 6px;
+	margin: 0;
+	padding: 7px 9px 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 4px;
 	cursor: pointer;
 	position: relative;
 	isolation: isolate;
@@ -238,9 +223,10 @@
 	flex: 1;
 }
 .tavern-skill-name {
-	color: #d3d6da;
-	font-size: 12px;
-	font-weight: 500;
+	color: #d7d7d7;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.25;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -250,63 +236,63 @@
 	align-items: center;
 	gap: 6px;
 	flex-shrink: 0;
+	margin-top: 4px;
 }
-.tavern-meta-item {
+.tavern-meta-item,
+.tavern-daily-date-chip {
 	display: inline-flex;
 	align-items: center;
-	border: 1px solid #34373b;
-	border-radius: 999px;
-	padding: 4px 10px;
-	background: #242628;
-	color: #9ca2aa;
+	padding: 4px 9px;
+	border: 1px solid #2f3235;
+	border-radius: 12px;
+	background: transparent;
+	color: #8c9198;
 	font-size: 11px;
-	line-height: 16px;
+	line-height: 1;
+}
+.tavern-meta-item {
 	white-space: nowrap;
 }
 .tavern-skill-meta .tavern-meta-item {
-	border: 0;
-	padding: 2px 8px;
-	background: #292c2e;
-	color: #8e959d;
-	font-size: 10px;
-	line-height: 16px;
-}
-.tavern-skill-card:hover .tavern-meta-item {
-	color: #b7bdc4;
+	padding: 3px 8px;
+	border: 1px solid #303337;
+	border-radius: 10px;
+	background: transparent;
+	color: #8b9097;
+	font-size: 11px;
+	line-height: 1;
 }
 .tavern-global-card {
 	display: block;
+	margin-bottom: 18px;
+	padding: 10px 10px 9px;
+	border: 1px solid #3b4149;
+	border-radius: 6px;
+	background: #262626;
+}
+.tavern-global-card:has(+ .tavern-inbox-card) {
 	margin-bottom: 8px;
-	padding: 8px 10px;
-	border: 1px solid #3b3e43;
-	border-radius: 7px;
-	background: #242627;
 }
 .tavern-global-card.is-selected {
-	background: #242627;
+	border-left: 2px solid #4d92e9;
+	background: #262626;
 }
 .tavern-global-card .tavern-skill-name {
-	color: #eceef1;
-	font-weight: 600;
-}
-.tavern-global-icon {
-	color: #9ba4af;
-}
-.tavern-global-icon svg {
-	width: 14px;
-	height: 14px;
+	color: #e8e8e8;
+	font-weight: 700;
 }
 .tavern-global-card .tavern-skill-meta {
-	margin-top: 8px;
-	padding-left: 20px;
+	margin-top: 7px;
+	padding-left: 0;
 }
 .tavern-global-card .tavern-meta-item {
-	background: #303235;
-	color: #9299a1;
-	font-size: 11px;
+	padding: 0;
+	border: 0;
+	color: #8d939c;
 }
 .tavern-sidebar-section {
-	margin-bottom: 8px;
+	margin-top: 17px;
+	margin-bottom: 0;
 	border-radius: 6px;
 	transition: background-color 120ms ease-out;
 }
@@ -331,12 +317,12 @@
 	height: auto;
 	min-height: 22px;
 	margin: 0;
-	padding: 0 6px 6px;
+	padding: 0 6px 8px;
 	border: 0;
 	border-radius: 0;
 	background: transparent;
 	text-align: left;
-	color: #737b84;
+	color: #70757d;
 	cursor: pointer;
 }
 .tavern-container .tavern-sidebar-section-header:hover {
@@ -345,7 +331,7 @@
 .tavern-sidebar-section-title {
 	font-size: 10px;
 	font-weight: 600;
-	letter-spacing: 0.08em;
+	letter-spacing: 0.04em;
 	text-transform: uppercase;
 }
 .tavern-sidebar-section-count {
@@ -376,9 +362,9 @@
 
 .tavern-detail-toolbar {
 	flex-shrink: 0;
-	padding: 16px 24px 12px;
-	border-bottom: 1px solid #303337;
-	background: #1d1f20;
+	padding: 21px 29px 0;
+	border: 0;
+	background: #1e1e1e;
 	user-select: text;
 }
 .tavern-toolbar-top,
@@ -400,11 +386,12 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: #f0f1f2;
+	color: #e8e8e8;
+	font-family: ui-sans-serif, system-ui, sans-serif;
 	font-size: 20px;
-	font-weight: 600;
+	font-weight: 700;
 	letter-spacing: -0.02em;
-	line-height: 30px;
+	line-height: 1.5;
 }
 .tavern-toolbar-right {
 	flex-shrink: 0;
@@ -436,37 +423,26 @@
 .tavern-detail-meta-bar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	margin-top: 8px;
+	gap: 7px;
+	margin-top: 12px;
+	margin-bottom: 16px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid #2a2a2a;
 }
 .tavern-project-filter {
 	position: relative;
 	margin: 0 0 12px;
 }
 .tavern-global-task-filter {
-	margin: 12px 0 0;
-}
-.tavern-project-filter .tavern-search-icon {
-	color: #707985;
-}
-.tavern-container .tavern-project-filter-input {
-	border-color: #343941;
-	background: #282d38;
-	color: #e1e4e8;
-}
-.tavern-container .tavern-project-filter-input::placeholder {
-	color: #737d8d;
-}
-.tavern-container .tavern-project-filter-input:focus {
-	border-color: #536d95;
+	margin: 0;
 }
 .tavern-detail-body {
 	container-type: inline-size;
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	padding: 12px 24px 24px;
-	scrollbar-color: #3a3e43 #1d1f20;
+	padding: 15px 29px 50px;
+	scrollbar-color: #3a3e43 #1e1e1e;
 	scrollbar-width: thin;
 	user-select: text;
 }
@@ -498,12 +474,15 @@
 .tavern-project-section {
 	margin-top: 12px;
 }
+.tavern-global-task-section {
+	margin-top: 34px;
+}
 .tavern-project-section-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 0 4px 8px;
+	padding: 0 0 7px;
 }
 .tavern-project-section-heading {
 	position: relative;
@@ -512,10 +491,10 @@
 	min-width: 0;
 }
 .tavern-project-section-title {
-	color: #89919a;
+	color: #858a91;
 	font-size: 11px;
 	font-weight: 600;
-	letter-spacing: 0.08em;
+	letter-spacing: 0.04em;
 	text-transform: uppercase;
 }
 .tavern-project-section-count {
@@ -559,11 +538,12 @@
 	display: grid;
 	/* Board rows also carry reorder controls, so their text floor is narrower. */
 	grid-template-columns: 14px minmax(4ch, 1fr) auto auto;
-	gap: 12px;
+	gap: 10px;
 	align-items: center;
 	min-height: 39px;
 	padding: 4px 8px 4px calc(8px + var(--tavern-indent-offset));
-	border-top: 1px solid #2d3135;
+	border-top: 1px solid;
+	border-color: #292b2d;
 	background: transparent;
 	cursor: default;
 	isolation: isolate;
@@ -573,8 +553,14 @@
 .tavern-focus-task {
 	grid-template-columns: 14px minmax(8ch, 1fr) auto;
 }
+.tavern-global-task,
+.tavern-focus-task {
+	grid-template-columns: 17px minmax(8ch, 1fr) auto;
+	min-height: 57px;
+	padding: 7px 10px 7px calc(10px + var(--tavern-indent-offset));
+}
 .tavern-project-task:last-child {
-	border-bottom: 1px solid #2d3135;
+	border-bottom: 1px solid #292b2d;
 }
 .tavern-project-task.is-in-global-queue {
 	background: #222a34;
@@ -596,8 +582,8 @@
 .tavern-container input[type='checkbox'] {
 	appearance: none;
 	-webkit-appearance: none;
-	width: 14px;
-	height: 14px;
+	width: 17px;
+	height: 17px;
 	margin: 0;
 	border: 1px solid #d5d9de;
 	border-radius: 2px;
@@ -606,15 +592,18 @@
 	cursor: pointer;
 }
 .tavern-container input[type='checkbox']:checked {
-	background: #607eaa;
-	border-color: #607eaa;
+	background: #4c91e9;
+	border-color: #4c91e9;
 }
 .tavern-container input[type='checkbox']:checked::after {
 	content: '';
+	position: static;
 	display: block;
-	width: 4px;
-	height: 7px;
-	margin: 1px 0 0 4px;
+	width: 5px;
+	height: 8px;
+	margin: 2px 0 0 5px;
+	background: transparent;
+	mask: none;
 	border: solid #fff;
 	border-width: 0 1.5px 1.5px 0;
 	transform: rotate(45deg);
@@ -633,18 +622,19 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: #dfe2e5;
+	color: #e1e1e1;
 	font-size: 13px;
-	font-weight: 500;
-	line-height: 16px;
+	font-weight: 600;
+	line-height: 1.3;
 }
 .tavern-global-task-project,
 .tavern-focus-task-project {
 	display: block;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	margin-top: 1px;
 	white-space: nowrap;
-	color: #7e8790;
+	color: #686d74;
 	font-size: 11px;
 	line-height: 12px;
 }
@@ -722,24 +712,21 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	height: 28px;
-	padding: 0 10px;
-	border: 1px solid #444b53;
-	border-radius: 6px;
-	background: #2b2f35;
-	color: #d7dbe0;
+	height: auto;
+	padding: 5px 9px;
+	border: 1px solid #3d4147;
+	border-radius: 5px;
+	background: transparent;
+	color: #b4b8be;
 	font-size: 11px;
-	font-weight: 600;
+	font-weight: 400;
 	line-height: 1;
 }
-.tavern-container .tavern-project-task-pin:hover {
-	border-color: #59616b;
-	background: #343941;
-	color: #fff;
-}
+.tavern-container .tavern-project-task-pin:hover,
 .tavern-container .tavern-project-task-pin.is-selected {
-	border-color: #607eaa;
-	background: #30415b;
+	border-color: #55749f;
+	background: #30343a;
+	color: #d6e2f4;
 }
 .tavern-container .tavern-project-task-pin svg {
 	width: 12px;
@@ -786,7 +773,6 @@
 }
 .tavern-project-task.is-drop-before,
 .tavern-focus-task.is-drop-before {
-	border-top-color: #7698c9;
 	box-shadow: inset 0 2px #7698c9;
 	background: #263143;
 }
@@ -850,9 +836,9 @@
 }
 
 .tavern-focus-queue {
-	border: 1px solid #33383d;
-	border-radius: 8px;
-	background: #202427;
+	border: 1px solid #303338;
+	border-radius: 5px;
+	background: transparent;
 }
 .tavern-container .tavern-focus-queue-header {
 	display: flex;
@@ -862,11 +848,14 @@
 	width: 100%;
 	height: auto;
 	margin: 0;
-	padding: 12px 16px;
+	padding: 14px 12px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 5px;
 	background: transparent;
 	text-align: left;
+}
+.tavern-container .tavern-focus-queue-header:hover {
+	background: #222426;
 }
 .tavern-focus-queue-heading {
 	display: flex;
@@ -881,18 +870,10 @@
 	height: 15px;
 }
 .tavern-focus-queue-title {
-	color: #dfe2e5;
-	font-size: 14px;
-	font-weight: 600;
+	color: #dadada;
+	font-size: 13px;
+	font-weight: 700;
 	line-height: 20px;
-}
-.tavern-focus-queue-header .tavern-meta-item {
-	padding: 4px 10px;
-	border-color: #383d42;
-	background: #24282b;
-	color: #8d9698;
-	font-size: 10px;
-	line-height: 15px;
 }
 .tavern-focus-queue-body {
 	margin: 0 12px 12px;
@@ -902,32 +883,17 @@
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	min-height: 44px;
+	/* One row tall, so queueing the first task does not push the list below. */
+	min-height: 57px;
 	padding: 6px;
-	border: 1px dashed #3a4045;
+	border: 0;
 	border-radius: 6px;
-	background: #1d2022;
-	color: #7f8992;
+	background: transparent;
+	color: #6b7078;
 	font-size: 12px;
 	text-align: center;
 }
-.tavern-focus-empty-icon {
-	display: grid;
-	place-items: center;
-	width: 28px;
-	height: 28px;
-	flex-shrink: 0;
-	border: 1px solid #41474d;
-	border-radius: 50%;
-	background: #292e32;
-	color: #87919b;
-}
-.tavern-focus-empty-icon svg {
-	width: 13px;
-	height: 13px;
-}
 .tavern-focus-queue.is-drop-target {
-	border-color: #7698c9;
 	background: #263143;
 }
 
@@ -957,7 +923,6 @@
 }
 .tavern-container .tavern-search-overlay-input {
 	flex: 0 0 auto;
-	padding-left: 12px;
 }
 .tavern-search-results {
 	flex: 1;
@@ -1004,42 +969,10 @@
 	.workspace-leaf-content[data-type='tavern-view'] .tavern-container {
 		--tavern-list-width: 200px;
 	}
-	.tavern-detail-toolbar {
-		padding-left: 20px;
-		padding-right: 20px;
-	}
-	.tavern-detail-body {
-		padding-left: 20px;
-		padding-right: 20px;
-	}
 }
 @media (max-width: 640px) {
-	.workspace-leaf-content[data-type='tavern-view'] .tavern-container {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.tavern-panel-list,
-	.tavern-resize-handle {
-		display: none;
-	}
-	.tavern-container.is-sidebar-open .tavern-panel-list {
-		display: block;
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: 200px;
-		z-index: 9;
-	}
-	.tavern-container .tavern-sidebar-toggle {
-		display: grid;
-		position: relative;
-		z-index: 10;
-	}
 	.tavern-container .tavern-toolbar-btn {
 		display: none;
-	}
-	.tavern-detail-toolbar,
-	.tavern-detail-body {
-		padding-left: 16px;
-		padding-right: 16px;
 	}
 	.tavern-search-overlay {
 		padding: 16px;
@@ -1066,12 +999,6 @@
 	transition: none;
 }
 .tavern-skill-card::after {
-	background: #26292b;
-}
-.tavern-global-card::after {
-	background: #2a2c2e;
-}
-.tavern-has-daily-log .tavern-skill-card::after {
 	background: #222527;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1133,7 +1060,7 @@
 	}
 }
 @media (hover: none), (pointer: coarse) {
-	.tavern-task-drag-handle {
+	.tavern-container .tavern-task-drag-handle {
 		opacity: 0.72;
 	}
 	.tavern-project-task-reorder,
@@ -1157,258 +1084,6 @@
 	}
 }
 
-.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
-	--tavern-bg: #1e1e1e;
-	--tavern-bg-soft: #222426;
-	--tavern-bg-hover: #242526;
-	--tavern-border: #2a2a2a;
-	--tavern-text: #e0e0e0;
-	--tavern-text-muted: #8c9198;
-	--tavern-text-faint: #686d74;
-	--tavern-accent: #4d92e9;
-	grid-template-columns: var(--tavern-list-width) 0 minmax(0, 1fr) minmax(0, 1fr);
-	color: var(--tavern-text);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-	font-size: 13px;
-	letter-spacing: -0.01em;
-}
-.tavern-has-daily-log .tavern-panel-list {
-	padding: 19px 10px 12px;
-	border-color: #2a2a2a;
-}
-.tavern-has-daily-log .tavern-app-name {
-	margin: 0 10px 27px;
-	padding: 0;
-}
-.tavern-has-daily-log .tavern-app-icon,
-.tavern-has-daily-log .tavern-search-icon,
-.tavern-has-daily-log .tavern-global-icon,
-.tavern-has-daily-log .tavern-focus-empty-icon {
-	display: none;
-}
-.tavern-has-daily-log .tavern-app-title {
-	color: #e6e6e6;
-	font-family: ui-sans-serif, system-ui, sans-serif;
-	font-size: 19px;
-	font-weight: 700;
-	letter-spacing: -0.03em;
-}
-.tavern-has-daily-log .tavern-search {
-	padding: 0 4px;
-}
-.tavern-has-daily-log .tavern-search-input {
-	height: 34px;
-	padding: 9px 10px;
-	border-color: #2d333b;
-	border-radius: 5px;
-	background: #292e39;
-	color: #d7dbe1;
-}
-.tavern-has-daily-log .tavern-search-input::placeholder {
-	color: #6b7280;
-}
-.tavern-has-daily-log .tavern-search-input:focus {
-	border-color: #496b9d;
-	box-shadow: 0 0 0 1px #496b9d;
-}
-.tavern-has-daily-log .tavern-list-items {
-	padding-top: 22px;
-}
-.tavern-has-daily-log .tavern-skill-card {
-	display: block;
-	margin: 0;
-	padding: 7px 9px 6px;
-	border-radius: 4px;
-}
-.tavern-has-daily-log .tavern-skill-name {
-	color: #d7d7d7;
-	font-size: 13px;
-	font-weight: 600;
-	line-height: 1.25;
-}
-.tavern-has-daily-log .tavern-skill-meta {
-	margin-top: 4px;
-}
-.tavern-has-daily-log .tavern-skill-meta .tavern-meta-item {
-	padding: 3px 8px;
-	border: 1px solid #303337;
-	border-radius: 10px;
-	background: transparent;
-	color: #8b9097;
-	font-size: 11px;
-	line-height: 1;
-}
-.tavern-has-daily-log .tavern-global-card {
-	margin-bottom: 18px;
-	padding: 10px 10px 9px;
-	border: 1px solid #3b4149;
-	border-radius: 6px;
-	background: #262626;
-}
-.tavern-has-daily-log .tavern-global-card:has(+ .tavern-inbox-card) {
-	margin-bottom: 8px;
-}
-.tavern-has-daily-log .tavern-global-card.is-selected {
-	border-left: 2px solid #4d92e9;
-	background: #262626;
-}
-.tavern-has-daily-log .tavern-global-card .tavern-skill-name {
-	color: #e8e8e8;
-	font-weight: 700;
-}
-.tavern-has-daily-log .tavern-global-card .tavern-skill-meta {
-	margin-top: 7px;
-	padding-left: 0;
-}
-.tavern-has-daily-log .tavern-global-card .tavern-meta-item {
-	padding: 0;
-	border: 0;
-	color: #8d939c;
-}
-.tavern-has-daily-log .tavern-sidebar-section {
-	margin-top: 17px;
-	margin-bottom: 0;
-}
-.tavern-has-daily-log .tavern-sidebar-section-header {
-	padding: 0 6px 8px;
-	color: #70757d;
-}
-.tavern-has-daily-log .tavern-sidebar-section-title {
-	letter-spacing: 0.04em;
-}
-.tavern-has-daily-log .tavern-detail-toolbar {
-	padding: 21px 29px 0;
-	border: 0;
-	background: #1e1e1e;
-}
-.tavern-has-daily-log .tavern-detail-title {
-	color: #e8e8e8;
-	font-family: ui-sans-serif, system-ui, sans-serif;
-	font-size: 20px;
-	font-weight: 700;
-	line-height: 1.5;
-}
-.tavern-has-daily-log .tavern-detail-meta-bar {
-	gap: 7px;
-	margin-top: 12px;
-	margin-bottom: 16px;
-	padding-bottom: 12px;
-	border-bottom: 1px solid #2a2a2a;
-}
-.tavern-has-daily-log .tavern-meta-item,
-.tavern-has-daily-log .tavern-daily-date-chip {
-	display: inline-flex;
-	align-items: center;
-	padding: 4px 9px;
-	border: 1px solid #2f3235;
-	border-radius: 12px;
-	background: transparent;
-	color: #8c9198;
-	font-size: 11px;
-	line-height: 1;
-}
-.tavern-has-daily-log .tavern-global-task-filter {
-	margin: 0;
-}
-.tavern-has-daily-log .tavern-detail-body {
-	padding: 15px 29px 50px;
-	scrollbar-color: #3a3e43 #1e1e1e;
-}
-.tavern-has-daily-log .tavern-focus-queue {
-	border-color: #303338;
-	border-radius: 5px;
-	background: transparent;
-}
-.tavern-has-daily-log .tavern-focus-queue-header {
-	padding: 14px 12px;
-	border-radius: 5px;
-}
-.tavern-has-daily-log .tavern-focus-queue-header:hover {
-	background: #222426;
-}
-.tavern-has-daily-log .tavern-focus-queue-title {
-	color: #dadada;
-	font-size: 13px;
-	font-weight: 700;
-}
-.tavern-has-daily-log .tavern-focus-queue-body {
-	margin: 0 12px 12px;
-}
-.tavern-has-daily-log .tavern-focus-empty {
-	/* One row tall, so queueing the first task does not push the list below. */
-	min-height: 57px;
-	padding: 6px;
-	border: 0;
-	background: transparent;
-	color: #6b7078;
-}
-.tavern-has-daily-log .tavern-global-task-section {
-	margin-top: 34px;
-}
-.tavern-has-daily-log .tavern-project-section-header {
-	padding: 0 0 7px;
-}
-.tavern-has-daily-log .tavern-project-section-title {
-	color: #858a91;
-	letter-spacing: 0.04em;
-}
-.tavern-has-daily-log .tavern-project-task,
-.tavern-has-daily-log .tavern-focus-task {
-	gap: 10px;
-	border-color: #292b2d;
-	background: transparent;
-}
-.tavern-has-daily-log .tavern-global-task,
-.tavern-has-daily-log .tavern-focus-task {
-	grid-template-columns: 17px minmax(8ch, 1fr) auto;
-	min-height: 57px;
-	padding: 7px 10px 7px calc(10px + var(--tavern-indent-offset));
-}
-.tavern-has-daily-log .tavern-project-task.is-in-global-queue {
-	background: #222a34;
-}
-.tavern-has-daily-log input[type='checkbox'] {
-	width: 17px;
-	height: 17px;
-}
-.tavern-has-daily-log input[type='checkbox']:checked {
-	border-color: #4c91e9;
-	background: #4c91e9;
-}
-.tavern-has-daily-log input[type='checkbox']:checked::after {
-	position: static;
-	background: transparent;
-	mask: none;
-	margin: 2px 0 0 5px;
-	width: 5px;
-	height: 8px;
-}
-.tavern-has-daily-log .tavern-project-task-text,
-.tavern-has-daily-log .tavern-focus-task-text {
-	color: #e1e1e1;
-	font-weight: 600;
-	line-height: 1.3;
-}
-.tavern-has-daily-log .tavern-global-task-project,
-.tavern-has-daily-log .tavern-focus-task-project {
-	margin-top: 1px;
-	color: #686d74;
-}
-.tavern-has-daily-log .tavern-project-task-pin {
-	height: auto;
-	padding: 5px 9px;
-	border-color: #3d4147;
-	border-radius: 5px;
-	background: transparent;
-	color: #b4b8be;
-	font-weight: 400;
-}
-.tavern-has-daily-log .tavern-project-task-pin:hover,
-.tavern-has-daily-log .tavern-project-task-pin.is-selected {
-	border-color: #55749f;
-	background: #30343a;
-	color: #d6e2f4;
-}
 .tavern-daily-panel {
 	display: flex;
 	flex-direction: column;
@@ -1557,35 +1232,35 @@
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
-.tavern-has-daily-log .tavern-daily-task {
+.tavern-daily-task {
 	grid-template-columns: 17px minmax(0, 1fr);
 	min-height: 36px;
 	padding: 5px 7px 5px calc(7px + min(var(--tavern-task-depth) * 17px, 136px));
 }
-.tavern-has-daily-log .tavern-daily-task.is-nested::before {
+.tavern-daily-task.is-nested::before {
 	top: 0;
 	bottom: 0;
 	left: calc(min(var(--tavern-task-depth) * 17px, 136px) - 1px);
 	background: #353a3f;
 }
-.tavern-has-daily-log .tavern-daily-task .tavern-task-drag-handle {
+.tavern-daily-task .tavern-task-drag-handle {
 	left: calc(-18px + min(var(--tavern-task-depth) * 17px, 136px));
 }
-.tavern-has-daily-log .tavern-daily-task .tavern-project-task-text {
+.tavern-daily-task .tavern-project-task-text {
 	color: #d8d8d8;
 	font-weight: 400;
 	line-height: 1.35;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
-.tavern-has-daily-log .tavern-daily-task.is-done {
+.tavern-daily-task.is-done {
 	opacity: 1;
 }
-.tavern-has-daily-log .tavern-daily-task.is-done .tavern-project-task-text {
+.tavern-daily-task.is-done .tavern-project-task-text {
 	color: #68707a;
 	text-decoration: line-through;
 }
-.tavern-has-daily-log .tavern-daily-task .tavern-task-link {
+.tavern-daily-task .tavern-task-link {
 	color: #6d9fd5;
 	border-bottom: 1px solid #385678;
 }
@@ -1649,16 +1324,9 @@
 	outline-offset: -1px;
 	background: #222a34;
 }
-.tavern-has-daily-log .tavern-project-task.is-drop-before,
-.tavern-has-daily-log .tavern-focus-task.is-drop-before,
-.tavern-has-daily-log .tavern-project-task.is-drop-after,
-.tavern-has-daily-log .tavern-project-task.is-drop-child,
-.tavern-has-daily-log .tavern-focus-queue.is-drop-target {
-	background: #263143;
-}
 @media (max-width: 900px) {
-	.tavern-has-daily-log .tavern-detail-toolbar,
-	.tavern-has-daily-log .tavern-detail-body,
+	.tavern-detail-toolbar,
+	.tavern-detail-body,
 	.tavern-daily-panel {
 		padding-left: 18px;
 		padding-right: 18px;
@@ -1712,11 +1380,6 @@
 	}
 	.tavern-has-daily-log .tavern-global-task-section {
 		margin-top: 25px;
-	}
-}
-@media (hover: none), (pointer: coarse) {
-	.tavern-has-daily-log .tavern-task-drag-handle {
-		opacity: 0.72;
 	}
 }
 
