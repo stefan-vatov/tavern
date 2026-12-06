@@ -1,3 +1,28 @@
+# [1.19.0](https://github.com/stefan-vatov/tavern/compare/1.18.0...1.19.0) (2026-12-06)
+
+### Bug Fixes
+
+- **a11y:** name filter and capture fields without echo tooltips ([e9e66c2](https://github.com/stefan-vatov/tavern/commit/e9e66c261b859eebf7db3973a4f41c161f949947))
+- **board:** let stuck header covers take the clicks they paint over ([ecb5538](https://github.com/stefan-vatov/tavern/commit/ecb55382bffd5533ca7cfdcd4ffa541d2b7e2b8e))
+- **board:** show the keyboard reorder arrows without moving the queue control ([428ad09](https://github.com/stefan-vatov/tavern/commit/428ad09a052231ebe0fc084fd6f41da3ae637190))
+- **editor:** open a long task scrolled to the caret that was clicked ([15ebe86](https://github.com/stefan-vatov/tavern/commit/15ebe8682f25e6c85645f4735f466a1cba8ace8f))
+- **log:** letter the Create log button at 4.5:1 for any accent ([246e9e8](https://github.com/stefan-vatov/tavern/commit/246e9e8a4c67e2366dc096c8b405d897a22408f5))
+- **sidebar:** draw selected marks with the contrast-safe accent (F4) ([9813dd2](https://github.com/stefan-vatov/tavern/commit/9813dd29196fb999124b2f1c4083f704c009c3a9))
+- **sidebar:** keep the rail's scroll and the clicked card through a rebuild (F1) ([1af0785](https://github.com/stefan-vatov/tavern/commit/1af078511be6491e8ab96817f17eb022de7c9a0a))
+- **sidebar:** name section headers and New Project by their visible text (F2) ([a3ebdea](https://github.com/stefan-vatov/tavern/commit/a3ebdeab208900e8de87633c0b1fab2b0784fd13))
+
+### Features
+
+- **layout:** give every detail page the log's header shape ([081b4e6](https://github.com/stefan-vatov/tavern/commit/081b4e61f0ee70b51160dd99c56332d6be1c5322))
+- **layout:** give the detail pane the larger share and a draggable log divider ([7b104f8](https://github.com/stefan-vatov/tavern/commit/7b104f8af8adc09c80d1416b1c4c19fca94ee438))
+- **layout:** run the focused strip across both panes so their titles line up ([648b993](https://github.com/stefan-vatov/tavern/commit/648b993fcec22642cd7d9f805d208d9ab5dc23a0))
+- **layout:** size row parts to their pane's own width (L9) ([0690021](https://github.com/stefan-vatov/tavern/commit/06900213955c9fbfcc39f9e612593792fce2f51d))
+- **layout:** turn narrow navigation into a modal drawer with a jump to the log (L8, B15) ([fc96a40](https://github.com/stefan-vatov/tavern/commit/fc96a401e6ec9221f9fd1046f12cd45fe8565cd5))
+- **log:** fold the log header into one row with grouped arrows and a today state ([ed27bc3](https://github.com/stefan-vatov/tavern/commit/ed27bc3082c411c03106a4ec16af0d3cccd57148))
+- **log:** mark linked copies with the project they are linked to ([3b4bb7a](https://github.com/stefan-vatov/tavern/commit/3b4bb7a06c72191e3ce80d07332d8a27e1c04b52))
+- **log:** scroll the log to the window edge and pin plan headings with a count ([5d1582a](https://github.com/stefan-vatov/tavern/commit/5d1582a637dea7545083528470db47f0646689f9))
+- **log:** write real empty states for a missing day and a filter with no matches ([d5b576c](https://github.com/stefan-vatov/tavern/commit/d5b576cf7bdbab42d3da60e43a6ba9d9d673086d))
+
 # [1.18.0](https://github.com/stefan-vatov/tavern/compare/1.17.0...1.18.0) (2026-12-06)
 
 ### Bug Fixes
