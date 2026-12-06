@@ -7,7 +7,8 @@ import type {
 	DailyLogSnapshot,
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
-import { dailyDateLabel } from './daily-date';
+import { dailyDateLabel, dailyEmptyLabel } from './daily-date';
+import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
@@ -91,6 +92,7 @@ class DailyLogPane extends Component {
 	private readonly panel: HTMLElement;
 	private readonly content: HTMLElement;
 	private readonly itemsEl: HTMLElement;
+	private readonly filterInput: HTMLInputElement;
 	private readonly contextTarget: ContextTarget;
 	private captureRow: HTMLElement | undefined;
 	/** The day and text each rendered task row shows, as keyboard focus recognises it. */
@@ -127,6 +129,7 @@ class DailyLogPane extends Component {
 			attr: { placeholder: 'Search log…', 'aria-label': 'Search log' },
 		});
 		input.value = this.query;
+		this.filterInput = input;
 		this.registerDomEvent(input, 'input', () => {
 			this.query = input.value;
 			this.publishState();
@@ -330,13 +333,20 @@ class DailyLogPane extends Component {
 		this.removeChild(this.contentEvents);
 		this.contentEvents = this.addChild(new Component());
 		this.itemsEl.empty();
+		// A day without a note has nothing to filter.
+		this.filterInput.disabled = !this.note;
 		if (!this.note) {
 			this.captureRow?.style.setProperty('display', 'none');
-			this.itemsEl.createEl('p', { cls: 'tavern-daily-empty', text: 'No note' });
+			const empty = this.itemsEl.createDiv('tavern-daily-empty-state');
+			empty.createEl('p', { cls: 'tavern-daily-empty', text: dailyEmptyLabel(this.day) });
+			empty.createEl('p', {
+				cls: 'tavern-daily-empty-hint',
+				text: 'Create it from your daily template.',
+			});
 			const create = focusable(
-				this.itemsEl.createEl('button', {
-					cls: 'tavern-daily-create',
-					text: 'Create daily log',
+				empty.createEl('button', {
+					cls: 'mod-cta tavern-daily-create',
+					text: 'Create log',
 					attr: { [FOCUS_HOME]: 'daily:add' },
 				}),
 				'daily:create',
@@ -344,11 +354,17 @@ class DailyLogPane extends Component {
 			this.contentEvents.registerDomEvent(
 				create,
 				'click',
-				() => void this.mutate(() => this.controller.create(this.day), [], this.header),
+				() => void this.mutate(() => this.controller.create(this.day), [], this.actions),
 			);
 			return;
 		}
 		const visible = new Set(filterTasks(this.note.tasks, this.query).map((task) => task.id));
+		// A filter that hides every task says so, instead of leaving bare headings.
+		if (visible.size === 0 && Option.isSome(activeFilter(this.query))) {
+			this.renderNoMatch();
+			this.renderAddTask();
+			return;
+		}
 		const firstSection = items!
 			.filter((item) => item.type === 'heading')
 			.find((item) => item.level === 2);
@@ -376,6 +392,22 @@ class DailyLogPane extends Component {
 			}
 		}
 		this.renderAddTask();
+	}
+
+	private renderNoMatch(): void {
+		const empty = this.itemsEl.createDiv('tavern-filter-empty');
+		empty.createEl('p', { cls: 'tavern-filter-empty-text', text: filterNoMatchLabel(this.query) });
+		const clear = focusable(
+			empty.createEl('button', { cls: 'tavern-filter-clear', text: 'Clear filter' }),
+			'daily:clear-filter',
+		);
+		this.contentEvents.registerDomEvent(clear, 'click', () => {
+			this.filterInput.value = '';
+			this.query = '';
+			this.publishState();
+			this.filterInput.focus();
+			this.renderContent();
+		});
 	}
 
 	private renderAddTask(): void {

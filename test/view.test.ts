@@ -2405,6 +2405,42 @@ tavern: project
 		expect(textValues(overlay)).not.toContain('Empty Project');
 	});
 
+	it('says when a filter matches nothing and clears it into a focused field', async () => {
+		const files = {
+			'04_Projects/Blogging.md': OTHER_MARKDOWN,
+			'04_Projects/Pi.md': PROJECT_MARKDOWN,
+		};
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault(files),
+		});
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const globalFilter = findByAriaLabel(root, 'Filter global tasks')!;
+		globalFilter.value = 'zzz';
+		globalFilter.dispatch('input');
+		expect(textValues(root)).toContain('No tasks match “zzz”.');
+		expect(textValues(root)).not.toContain('No open tasks found.');
+		findByText(root, 'Clear filter')!.dispatch('click');
+		const cleared = findByAriaLabel(root, 'Filter global tasks')!;
+		expect(cleared.value).toBe('');
+		expect(fakeDocument.activeElement).toBe(cleared);
+		expect(textValues(root)).toContain('Draft post');
+		expect(view.getState()).toEqual(expect.objectContaining({ globalTaskQuery: '' }));
+
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const projectFilter = findByAriaLabel(root, 'Filter project tasks')!;
+		projectFilter.value = 'zzz';
+		projectFilter.dispatch('input');
+		expect(textValues(root)).toContain('No tasks match “zzz”.');
+		expect(textValues(root)).not.toContain('Backlog');
+		findByText(root, 'Clear filter')!.dispatch('click');
+		expect(findByAriaLabel(root, 'Filter project tasks')!.value).toBe('');
+		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Filter project tasks'));
+		expect(textValues(root)).toContain('Build board');
+	});
+
 	it('should fuzzy filter the global task list from the global filter', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),
@@ -5281,10 +5317,14 @@ tavern: project
 			const view = dailyView(controller);
 			await view.onOpen();
 			const root = rootElements.at(-1)!;
-			await vi.waitFor(() => expect(textValues(root)).toContain('No note'));
+			await vi.waitFor(() =>
+				expect(findByClass(root, 'tavern-daily-empty')?.text).toMatch(/^No log for .*24\.$/),
+			);
+			expect(textValues(root)).toContain('Create it from your daily template.');
+			expect(findByAriaLabel(root, 'Search log')!.disabled).toBe(true);
 			expect(controller.read.mock.calls.every(([day]) => day === '2026-10-24')).toBe(true);
 			expect(controller.create).not.toHaveBeenCalled();
-			findByText(root, 'Create daily log')!.dispatch('click');
+			findByText(root, 'Create log')!.dispatch('click');
 			await vi.waitFor(() => expect(controller.create).toHaveBeenCalledWith('2026-10-24'));
 		});
 
@@ -5323,16 +5363,16 @@ tavern: project
 			const view = dailyView(controller);
 			await view.onOpen();
 			const root = rootElements.at(-1)!;
-			await vi.waitFor(() => expect(findByText(root, 'Create daily log')).toBeDefined());
-			findByText(root, 'Create daily log')!.dispatch('click');
+			await vi.waitFor(() => expect(findByText(root, 'Create log')).toBeDefined());
+			findByText(root, 'Create log')!.dispatch('click');
 			await vi.waitFor(() =>
 				expect(textValues(root)).toContain('Templater did not create the daily log'),
 			);
 			await view.refreshProjects();
 			await view.refreshProjects();
 			expect(textValues(root)).toContain('Templater did not create the daily log');
-			expect(findByText(root, 'Create daily log')).toBeDefined();
-			findByText(root, 'Create daily log')!.dispatch('click');
+			expect(findByText(root, 'Create log')).toBeDefined();
+			findByText(root, 'Create log')!.dispatch('click');
 			await vi.waitFor(() => expect(controller.create).toHaveBeenCalledTimes(2));
 			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-error')).toBeUndefined());
 		});
@@ -5568,7 +5608,7 @@ tavern: project
 			resolveEarlier({ day: '2026-10-23', path: 'earlier', note: null });
 			await Promise.resolve();
 			await Promise.resolve();
-			expect(textValues(root)).not.toContain('No note');
+			expect(findByClass(root, 'tavern-daily-empty')).toBeUndefined();
 			expect(findByAriaLabel(root, 'Edit Review log')).toBeDefined();
 		});
 
@@ -5660,6 +5700,25 @@ tavern: project
 			await view.refreshProjects();
 			expect(settings.boardTaskKeys).toEqual([]);
 			expect(findByClass(root, 'tavern-focus-task')).toBeUndefined();
+		});
+
+		it('says when the log filter matches nothing and clears it into the focused field', async () => {
+			const controller = createDailyController();
+			const view = dailyView(controller);
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			await vi.waitFor(() => expect(findByAriaLabel(root, 'Edit Review log')).toBeDefined());
+			const search = findByAriaLabel(root, 'Search log')!;
+			search.value = 'zzz';
+			search.dispatch('input');
+			const daily = findByClass(root, 'tavern-daily-panel')!;
+			expect(textValues(daily)).toContain('No tasks match “zzz”.');
+			expect(findByClass(daily, 'tavern-daily-heading')).toBeUndefined();
+			findByText(daily, 'Clear filter')!.dispatch('click');
+			expect(search.value).toBe('');
+			expect(fakeDocument.activeElement).toBe(search);
+			expect(findByAriaLabel(root, 'Edit Review log')).toBeDefined();
+			expect(textValues(daily)).not.toContain('No tasks match “zzz”.');
 		});
 
 		it('filters visible daily tasks without changing source order and retains the filter after a shell refresh', async () => {

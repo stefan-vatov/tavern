@@ -20,6 +20,7 @@ import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop } from './detail-scroll';
+import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -1775,7 +1776,13 @@ class TavernView extends ItemView {
 		}
 
 		if (openTasks.length === 0) {
-			section.createDiv({ cls: 'tavern-list-empty', text: 'No open tasks found.' });
+			Option.match(activeFilter(this.globalTaskQuery), {
+				onNone: () => section.createDiv({ cls: 'tavern-list-empty', text: 'No open tasks found.' }),
+				onSome: () =>
+					this.renderFilterNoMatch(section, this.globalTaskQuery, () => {
+						this.globalTaskQuery = '';
+					}),
+			});
 			return;
 		}
 
@@ -1876,6 +1883,17 @@ class TavernView extends ItemView {
 	}
 
 	private renderProjectSections(containerEl: HTMLElement, project: ProjectSummary): void {
+		const matches = project.note.sections.reduce(
+			(count, section) => count + filterTasks(section.tasks, this.projectQuery).length,
+			0,
+		);
+		// A filter that hides every task says so, instead of leaving empty sections.
+		if (matches === 0 && Option.isSome(activeFilter(this.projectQuery))) {
+			this.renderFilterNoMatch(containerEl, this.projectQuery, () => {
+				this.projectQuery = '';
+			});
+			return;
+		}
 		for (const section of project.note.sections) {
 			const filteredTasks = filterTasks(section.tasks, this.projectQuery);
 			const visibleTasks = new Set(filteredTasks);
@@ -1935,6 +1953,21 @@ class TavernView extends ItemView {
 				target: addTarget,
 			});
 		}
+	}
+
+	/** "No tasks match …" with a Clear filter button that empties the filter and focuses it. */
+	private renderFilterNoMatch(containerEl: HTMLElement, query: string, clear: () => void): void {
+		const empty = containerEl.createDiv('tavern-filter-empty');
+		empty.createEl('p', { cls: 'tavern-filter-empty-text', text: filterNoMatchLabel(query) });
+		const button = focusable(
+			empty.createEl('button', { cls: 'tavern-filter-clear', text: 'Clear filter' }),
+			'clear-filter',
+		);
+		this.renderEvents.registerDomEvent(button, 'click', () => {
+			clear();
+			this.renderShell();
+			this.detailFilterInput?.focus();
+		});
 	}
 
 	private renderAddTaskInput(

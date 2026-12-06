@@ -34,8 +34,9 @@ navigation selects that day's note; it does not assign dates to tasks or
 schedule work.
 
 The daily-log folder is configurable. Within it, notes use
-`YYYY/MM/YYYY-MM-DD.md`. A missing selected note produces a **No note** state
-and a **Create daily log** action. Tavern must not fall back to an older note
+`YYYY/MM/YYYY-MM-DD.md`. A missing selected note produces an empty state that
+names the selected day and offers a **Create log** action; the log filter is
+disabled while there is no note. Tavern must not fall back to an older note
 or create a note merely by reading or selecting a day. Read failures are
 errors, not evidence that a note is absent.
 
