@@ -140,7 +140,7 @@ Pressing Q (either case) while a project, available-task, focus-queue or
 search-result row, or a control inside it, has keyboard focus does exactly what
 that row's queue toggle or Remove button does: it adds the task's whole tree to
 the focus queue or removes it, and the row's queue toggle reports the result
-through its pressed state. Q does nothing when Shift, Ctrl, Alt or Meta is held,
+through its pressed state. Holding Q toggles once; its auto-repeat does nothing. Q does nothing when Shift, Ctrl, Alt or Meta is held,
 while text is being typed into any input, textarea or editable text (including
 the inline task editor), during input-method composition, or while a task
 context menu is open, and in those cases the key is passed through untouched. Inbox rows, done (checked) project rows,

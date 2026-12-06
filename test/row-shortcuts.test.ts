@@ -3,7 +3,7 @@ import { rowShortcut } from '../src/row-shortcuts';
 
 type ShortcutKey = Pick<
 	KeyboardEvent,
-	'altKey' | 'ctrlKey' | 'isComposing' | 'key' | 'keyCode' | 'metaKey' | 'shiftKey'
+	'altKey' | 'ctrlKey' | 'isComposing' | 'key' | 'keyCode' | 'metaKey' | 'repeat' | 'shiftKey'
 >;
 
 const key = (overrides: Partial<ShortcutKey> = {}): ShortcutKey => ({
@@ -13,6 +13,7 @@ const key = (overrides: Partial<ShortcutKey> = {}): ShortcutKey => ({
 	key: 'q',
 	keyCode: 81,
 	metaKey: false,
+	repeat: false,
 	shiftKey: false,
 	...overrides,
 });
@@ -26,6 +27,13 @@ describe('rowShortcut', () => {
 		);
 		expect(rowShortcut(key(), { tagName: 'INPUT', type: 'checkbox' })).toStrictEqual(
 			Option.some('toggle-queue'),
+		);
+	});
+
+	it('should ignore the auto-repeat of a held q but keep repeating moves', () => {
+		expect(rowShortcut(key({ repeat: true }), span)).toStrictEqual(Option.none());
+		expect(rowShortcut(key({ altKey: true, key: 'ArrowDown', repeat: true }), span)).toStrictEqual(
+			Option.some('move-down'),
 		);
 	});
 
