@@ -250,8 +250,12 @@
 	transition: background-color 120ms ease;
 }
 .tavern-resize-handle:hover,
-.tavern-resize-handle.is-dragging {
+.tavern-resize-handle.is-dragging,
+.tavern-resize-handle:focus-visible {
 	background: var(--tavern-accent);
+}
+.tavern-resize-handle:focus-visible {
+	outline: none;
 }
 
 .tavern-app-name {

@@ -5063,6 +5063,20 @@ tavern: project
 		fakeDocument.dispatch('mouseup');
 		expect(handle.classes.has('is-dragging')).toBe(false);
 		expect(root.style.getPropertyValue('--tavern-list-width')).toBe('');
+		expect(handle.attr.role).toBe('separator');
+		expect(handle.attr.tabindex).toBe('0');
+		expect(accessibleName(handle)).toBe('Resize Captain’s Log');
+		handle.dispatch('keydown', { key: 'ArrowLeft' });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('316px');
+		expect(handle.attr['aria-valuenow']).toBe('316');
+		handle.dispatch('keydown', { key: 'ArrowRight' });
+		handle.dispatch('keydown', { key: 'ArrowRight' });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('300px');
+		handle.dispatch('keydown', { key: 'Enter' });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('300px');
+		handle.dispatch('focus');
+		expect(handle.attr['aria-valuemin']).toBe('300');
+		expect(handle.attr['aria-valuemax']).toBe('720');
 	});
 
 	// direct exercise of private to cover the targetIndex < 0 early return in reorderTaskSelection (1466)

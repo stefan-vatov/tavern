@@ -22,7 +22,7 @@ import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
-import { resizedWidth, type ResizeDirection } from './resize-width';
+import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -108,6 +108,7 @@ import {
 const LIST_RESIZE: ResizeConfig = {
 	cssVar: '--tavern-list-width',
 	direction: 'with-pointer',
+	label: 'Resize the sidebar',
 	max: () => 520,
 	min: 200,
 };
@@ -186,6 +187,8 @@ type ResizeConfig = {
 	activeClass?: string;
 	cssVar: string;
 	direction: ResizeDirection;
+	/** Names the divider for assistive technology. */
+	label: string;
 	/** The widest the pane may be, measured when a drag starts. */
 	max: () => number;
 	min: number;
@@ -756,6 +759,7 @@ class TavernView extends ItemView {
 			activeClass: 'has-log-width',
 			cssVar: '--tavern-log-width',
 			direction: 'against-pointer',
+			label: 'Resize Captain’s Log',
 			max: () => ((this.detailEl?.offsetWidth ?? 0) + panel.offsetWidth) * LOG_MAX_SHARE,
 			min: LOG_MIN_WIDTH,
 		}).addClass('tavern-log-resize-handle');
@@ -3711,35 +3715,68 @@ class TavernView extends ItemView {
 		config: ResizeConfig,
 	): HTMLElement {
 		const handle = container.createDiv('tavern-resize-handle');
+		// A separator the keyboard can move too: Left and Right resize the pane a step at a time.
+		handle.setAttribute('role', 'separator');
+		handle.setAttribute('aria-orientation', 'vertical');
+		handle.setAttribute('tabindex', '0');
+		handle.setAttribute('aria-valuemin', String(config.min));
+		this.labels.label(handle, [config.label]);
 		let startX = 0;
 		let startWidth = 0;
 		let max = 0;
 		let isResizing = false;
+		const currentWidth = () =>
+			parseInt(container.style.getPropertyValue(config.cssVar)) || panel.offsetWidth;
+		const showValue = () => {
+			handle.setAttribute('aria-valuenow', String(Math.round(currentWidth())));
+			handle.setAttribute('aria-valuemax', String(Math.round(Math.max(config.min, config.max()))));
+		};
+		const setWidth = (width: number) => {
+			container.style.setProperty(config.cssVar, `${width}px`);
+			if (config.activeClass) {
+				container.addClass(config.activeClass);
+			}
+			showValue();
+		};
 
 		const onMouseMove = (event: MouseEvent) => {
 			/* c8 ignore next -- early return guard for inactive resize; covered by the active drag path in test */
 			if (!isResizing) {
 				return;
 			}
-			const width = resizedWidth({
-				direction: config.direction,
-				max,
-				min: config.min,
-				pointerTravel: event.clientX - startX,
-				startWidth,
-			});
-			container.style.setProperty(config.cssVar, `${width}px`);
-			if (config.activeClass) {
-				container.addClass(config.activeClass);
-			}
+			setWidth(
+				resizedWidth({
+					direction: config.direction,
+					max,
+					min: config.min,
+					pointerTravel: event.clientX - startX,
+					startWidth,
+				}),
+			);
 		};
+
+		this.renderEvents.registerDomEvent(handle, 'focus', showValue);
+		this.renderEvents.registerDomEvent(handle, 'keydown', (event: KeyboardEvent) => {
+			Option.map(keyTravel(event.key), (pointerTravel) => {
+				event.preventDefault();
+				setWidth(
+					resizedWidth({
+						direction: config.direction,
+						max: config.max(),
+						min: config.min,
+						pointerTravel,
+						startWidth: currentWidth(),
+					}),
+				);
+			});
+		});
 
 		this.renderEvents.registerDomEvent(handle, 'mousedown', (event: MouseEvent) => {
 			event.preventDefault();
 			this.dragCleanup?.();
 			startX = event.clientX;
 			max = config.max();
-			startWidth = parseInt(container.style.getPropertyValue(config.cssVar)) || panel.offsetWidth;
+			startWidth = currentWidth();
 			handle.addClass('is-dragging');
 			isResizing = true;
 			const dragEvents = this.addChild(new Component());

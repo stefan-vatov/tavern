@@ -34,4 +34,18 @@ const resizedWidth = ({ direction, max, min, pointerTravel, startWidth }: Resize
 	return Math.min(limit, Math.max(min, startWidth + growth(direction, pointerTravel)));
 };
 
-export { resizedWidth, type ResizeDirection };
+/** How far one arrow key press moves a divider, in pixels. */
+const KEY_STEP = 16;
+
+/**
+ * The pointer travel an arrow key stands for on a vertical divider: Left and Right move it one step
+ * that way; other keys do not move it.
+ */
+const keyTravel = (key: string): Option.Option<number> =>
+	Match.value(key).pipe(
+		Match.when('ArrowLeft', () => Option.some(-KEY_STEP)),
+		Match.when('ArrowRight', () => Option.some(KEY_STEP)),
+		Match.orElse(() => Option.none()),
+	);
+
+export { keyTravel, resizedWidth, type ResizeDirection };

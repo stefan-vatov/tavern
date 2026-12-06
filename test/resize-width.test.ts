@@ -1,5 +1,6 @@
 /* eslint-disable eslint/no-magic-numbers */
-import { resizedWidth } from '../src/resize-width';
+import { Option } from 'effect';
+import { keyTravel, resizedWidth } from '../src/resize-width';
 
 describe('resized width', () => {
 	it('grows a left pane with the pointer and a right pane against it', () => {
@@ -75,5 +76,14 @@ describe('resized width', () => {
 				startWidth: 400,
 			}),
 		).toBe(900);
+	});
+});
+
+describe('key travel', () => {
+	it('moves a divider one step left or right and ignores other keys', () => {
+		expect(keyTravel('ArrowLeft')).toEqual(Option.some(-16));
+		expect(keyTravel('ArrowRight')).toEqual(Option.some(16));
+		expect(keyTravel('ArrowUp')).toEqual(Option.none());
+		expect(keyTravel('Enter')).toEqual(Option.none());
 	});
 });
