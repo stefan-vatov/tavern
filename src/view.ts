@@ -710,6 +710,7 @@ class TavernView extends ItemView {
 				strip.createEl('button', { cls: 'tavern-focused-chip', text: project.title }),
 				`chip:${project.path}`,
 			);
+			this.tooltipWhenClipped(chip, chip, project.title);
 			if (this.boardPage === 'project' && project.path === this.selectedPath) {
 				chip.addClass('is-selected');
 			}
@@ -1456,6 +1457,17 @@ class TavernView extends ItemView {
 		);
 	}
 
+	/** Shows `text` as a tooltip over `target` only while `textEl` is cut off by an ellipsis. */
+	private tooltipWhenClipped(target: HTMLElement, textEl: HTMLElement, text: string): void {
+		this.renderEvents.registerDomEvent(target, 'pointerover', () => {
+			if (isClipped(textEl)) {
+				setTooltip(target, text, { delay: CLIPPED_TOOLTIP_DELAY });
+			} else {
+				target.removeAttribute('aria-label');
+			}
+		});
+	}
+
 	private renderCardCount(meta: HTMLElement, { text, zero }: CardCount): HTMLElement {
 		const count = meta.createSpan({ cls: 'tavern-meta-item', text });
 		if (zero) {
@@ -1481,6 +1493,7 @@ class TavernView extends ItemView {
 			count.addClass('is-zero');
 		}
 		this.labels.label(card, [...labelParts, countLabel(openTaskCount, 'open task')]);
+		this.tooltipWhenClipped(card, name, project.title);
 		this.makeProjectCardDraggable(card, project);
 		this.registerInboxTaskDropTarget(card, project);
 

@@ -1592,6 +1592,13 @@
 	text-transform: uppercase;
 }
 .tavern-container .tavern-focused-chip {
+	/* Block, not Obsidian's flex button, so a long name ends in an ellipsis. */
+	display: block;
+	max-width: 180px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	line-height: 20px;
 	height: 22px;
 	padding: 0 8px;
 	border: 1px solid var(--tavern-border);
