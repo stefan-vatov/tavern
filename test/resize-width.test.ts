@@ -1,0 +1,79 @@
+/* eslint-disable eslint/no-magic-numbers */
+import { resizedWidth } from '../src/resize-width';
+
+describe('resized width', () => {
+	it('grows a left pane with the pointer and a right pane against it', () => {
+		expect(
+			resizedWidth({
+				direction: 'with-pointer',
+				max: 520,
+				min: 200,
+				pointerTravel: 20,
+				startWidth: 240,
+			}),
+		).toBe(260);
+		expect(
+			resizedWidth({
+				direction: 'against-pointer',
+				max: 700,
+				min: 300,
+				pointerTravel: -50,
+				startWidth: 400,
+			}),
+		).toBe(450);
+		expect(
+			resizedWidth({
+				direction: 'against-pointer',
+				max: 700,
+				min: 300,
+				pointerTravel: 50,
+				startWidth: 400,
+			}),
+		).toBe(350);
+	});
+
+	it('keeps the width between its limits', () => {
+		expect(
+			resizedWidth({
+				direction: 'with-pointer',
+				max: 520,
+				min: 200,
+				pointerTravel: 900,
+				startWidth: 240,
+			}),
+		).toBe(520);
+		expect(
+			resizedWidth({
+				direction: 'against-pointer',
+				max: 700,
+				min: 300,
+				pointerTravel: 900,
+				startWidth: 400,
+			}),
+		).toBe(300);
+	});
+
+	it('lets the minimum win when the room is smaller than it', () => {
+		expect(
+			resizedWidth({
+				direction: 'against-pointer',
+				max: 240,
+				min: 300,
+				pointerTravel: -100,
+				startWidth: 300,
+			}),
+		).toBe(300);
+	});
+
+	it('does not limit the width when the maximum cannot be measured', () => {
+		expect(
+			resizedWidth({
+				direction: 'against-pointer',
+				max: Number.NaN,
+				min: 300,
+				pointerTravel: -500,
+				startWidth: 400,
+			}),
+		).toBe(900);
+	});
+});

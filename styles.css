@@ -125,9 +125,31 @@
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
 }
-/* The split layout: Captain's Log is a fourth column. */
+/* The split layout: Captain's Log is a fifth column behind its own divider. The detail pane gets
+   the larger share, since its rows carry controls; the log keeps at least 300px. */
 .workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
-	grid-template-columns: var(--tavern-list-width) 0 minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-columns: var(--tavern-list-width) 0 minmax(0, 1.25fr) 0 minmax(300px, 1fr);
+}
+/* A dragged divider sets the log's width, still kept between 300px and 60% of the room. */
+.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log.has-log-width {
+	grid-template-columns:
+		var(--tavern-list-width) 0 minmax(0, 1fr) 0
+		clamp(300px, var(--tavern-log-width), calc((100% - var(--tavern-list-width)) * 0.6));
+}
+.tavern-container > .tavern-panel-list {
+	grid-column: 1;
+}
+.tavern-container > .tavern-resize-handle {
+	grid-column: 2;
+}
+.tavern-container > .tavern-panel-detail {
+	grid-column: 3;
+}
+.tavern-container > .tavern-log-resize-handle {
+	grid-column: 4;
+}
+.tavern-container > .tavern-daily-panel {
+	grid-column: 5;
 }
 
 .tavern-container *,
@@ -1981,6 +2003,7 @@
 	grid-row: 1 / -1;
 }
 .tavern-container > .tavern-panel-detail,
+.tavern-container > .tavern-log-resize-handle,
 .tavern-container > .tavern-daily-panel {
 	grid-row: 2;
 }

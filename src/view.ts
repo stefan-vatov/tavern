@@ -21,6 +21,7 @@ import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
+import { resizedWidth, type ResizeDirection } from './resize-width';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -100,11 +101,15 @@ import {
 	type SearchRequest,
 } from './task-search-service';
 
-const LIST_RESIZE = {
+const LIST_RESIZE: ResizeConfig = {
 	cssVar: '--tavern-list-width',
-	max: 520,
+	direction: 'with-pointer',
+	max: () => 520,
 	min: 200,
 };
+/** Captain’s Log keeps at least 300px and at most 60% of the room beside the sidebar. */
+const LOG_MAX_SHARE = 0.6;
+const LOG_MIN_WIDTH = 300;
 const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
 /** The lists a task row can appear in; one task can show in several at once. */
 type TaskRowList = 'available' | 'focus' | 'project' | 'search';
@@ -173,8 +178,12 @@ const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
 const PROJECT_PATH_MIME = 'application/x-tavern-project-path';
 
 type ResizeConfig = {
+	/** A class the container takes once the divider has set a width. */
+	activeClass?: string;
 	cssVar: string;
-	max: number;
+	direction: ResizeDirection;
+	/** The widest the pane may be, measured when a drag starts. */
+	max: () => number;
 	min: number;
 };
 
@@ -626,6 +635,14 @@ class TavernView extends ItemView {
 		}
 		this.contentEl.addClass('tavern-has-daily-log');
 		const panel = this.contentEl.createDiv('tavern-panel tavern-daily-panel');
+		// The divider between the detail pane and the log drags like the sidebar's.
+		this.createResizeHandle(this.contentEl, panel, {
+			activeClass: 'has-log-width',
+			cssVar: '--tavern-log-width',
+			direction: 'against-pointer',
+			max: () => ((this.detailEl?.offsetWidth ?? 0) + panel.offsetWidth) * LOG_MAX_SHARE,
+			min: LOG_MIN_WIDTH,
+		}).addClass('tavern-log-resize-handle');
 		this.dailyPane = this.addChild(
 			new DailyLogPane(panel, controller, {
 				day: this.dailyDay,
@@ -3458,6 +3475,7 @@ class TavernView extends ItemView {
 		const handle = container.createDiv('tavern-resize-handle');
 		let startX = 0;
 		let startWidth = 0;
+		let max = 0;
 		let isResizing = false;
 
 		const onMouseMove = (event: MouseEvent) => {
@@ -3465,17 +3483,24 @@ class TavernView extends ItemView {
 			if (!isResizing) {
 				return;
 			}
-			const width = Math.min(
-				config.max,
-				Math.max(config.min, startWidth + (event.clientX - startX)),
-			);
+			const width = resizedWidth({
+				direction: config.direction,
+				max,
+				min: config.min,
+				pointerTravel: event.clientX - startX,
+				startWidth,
+			});
 			container.style.setProperty(config.cssVar, `${width}px`);
+			if (config.activeClass) {
+				container.addClass(config.activeClass);
+			}
 		};
 
 		this.renderEvents.registerDomEvent(handle, 'mousedown', (event: MouseEvent) => {
 			event.preventDefault();
 			this.dragCleanup?.();
 			startX = event.clientX;
+			max = config.max();
 			startWidth = parseInt(container.style.getPropertyValue(config.cssVar)) || panel.offsetWidth;
 			handle.addClass('is-dragging');
 			isResizing = true;

@@ -46,9 +46,11 @@ active note as a project selects it inside Tavern. No app window is created at
 startup unless the workspace already contains a Tavern view.
 
 An opening failure produces a notice and permits a later retry. Deferred views
-must finish revealing before task search is invoked. Resizing listens to the
-view's own document, with drag listeners removed on mouseup, rerender, window
-migration, or close. Plugin unload cancels pending opens and detaches Tavern views.
+must finish revealing before task search is invoked. The sidebar and Captain's
+Log each have a draggable divider; the log keeps at least 300px and at most 60%
+of the room beside the sidebar, and neither width is saved. Resizing listens to
+the view's own document, with drag listeners removed on mouseup, rerender,
+window migration, or close. Plugin unload cancels pending opens and detaches Tavern views.
 
 Project and task persistence remains owned by the persistence page; window and
 navigation state does not replace the independent Markdown content.

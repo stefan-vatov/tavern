@@ -4941,6 +4941,28 @@ tavern: project
 		expect(nextHandle.classes.has('is-dragging')).toBe(false);
 	});
 
+	it('drags the divider between the detail pane and the log, keeping the log between its limits', async () => {
+		const controller = createDailyController();
+		const view = dailyView(controller);
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const handle = findByClass(root, 'tavern-log-resize-handle')!;
+		findByClass(root, 'tavern-panel-detail')!.offsetWidth = 700;
+		findByClass(root, 'tavern-daily-panel')!.offsetWidth = 500;
+		expect(root.hasClass('has-log-width')).toBe(false);
+		handle.dispatch('mousedown', { clientX: 900 });
+		fakeDocument.dispatch('mousemove', { clientX: 800 });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('600px');
+		expect(root.hasClass('has-log-width')).toBe(true);
+		fakeDocument.dispatch('mousemove', { clientX: 400 });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('720px');
+		fakeDocument.dispatch('mousemove', { clientX: 1300 });
+		expect(root.style.getPropertyValue('--tavern-log-width')).toBe('300px');
+		fakeDocument.dispatch('mouseup');
+		expect(handle.classes.has('is-dragging')).toBe(false);
+		expect(root.style.getPropertyValue('--tavern-list-width')).toBe('');
+	});
+
 	// direct exercise of private to cover the targetIndex < 0 early return in reorderTaskSelection (1466)
 	it('should no-op on reorderTaskSelection when targetKey not found in current keys (covers targetIndex<0 branch)', async () => {
 		const saveSettings = vi.fn();
