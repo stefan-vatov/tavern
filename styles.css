@@ -686,10 +686,13 @@
 	min-height: 29px;
 	padding: 0 0 8px;
 }
+/* The cover takes the clicks and drops it paints over, so hidden rows underneath never get them. */
 .tavern-project-section-header::before,
 .tavern-project-section-header::after {
 	content: '';
 	position: absolute;
+}
+.tavern-project-section-header::after {
 	pointer-events: none;
 }
 /* The cover and hairline only show once stuck, so a resting header never hides a drop highlight. */
@@ -1646,11 +1649,11 @@
 	letter-spacing: normal;
 	line-height: 1;
 }
+/* Like the board's section headers, the cover swallows clicks and drops over hidden rows. */
 .tavern-daily-heading.is-level-3::before {
 	content: '';
 	position: absolute;
 	z-index: -1;
-	pointer-events: none;
 }
 /* Once stuck, the heading covers the list's top padding and the drag-handle gutter beside it. */
 @container scroll-state(stuck: top) {
