@@ -63,8 +63,10 @@ import type { TavernSettings } from './settings-defaults';
 import {
 	clearDropCues,
 	clearTaskDropLine,
+	endRowDrag,
 	PROJECT_INDENT,
 	showTaskDropLine,
+	startRowDrag,
 	taskDropPlacement,
 	taskNestingDepth,
 	taskSubtreeEnd,
@@ -2219,14 +2221,14 @@ class TavernView extends ItemView {
 		setIcon(handle, 'grip-vertical');
 		this.renderEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
 		this.renderEvents.registerDomEvent(handle, 'dragstart', (event) => {
-			row.addClass('is-dragging-task');
+			startRowDrag(row, event);
 			if (event.dataTransfer) {
 				event.dataTransfer.effectAllowed = 'copyMove';
 			}
 			onDragStart(event);
 		});
 		this.renderEvents.registerDomEvent(handle, 'dragend', () => {
-			row.removeClass('is-dragging-task');
+			endRowDrag(row);
 		});
 		return handle;
 	}

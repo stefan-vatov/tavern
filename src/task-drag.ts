@@ -1,3 +1,4 @@
+import { Option } from 'effect';
 import { indentWidth, type ProjectTaskDropPlacement } from './project-note';
 
 const NEST_TASK_OFFSET = 63;
@@ -57,7 +58,7 @@ const taskSubtreeEnd = (row: HTMLElement, depth: number): HTMLElement => {
 
 const DROP_PLACEMENTS: readonly ProjectTaskDropPlacement[] = ['before', 'after', 'child'];
 const DROP_DEPTH = '--tavern-drop-depth';
-const DRAG_CUES = ['is-drop-target', 'is-dragging-task', 'is-receiving-task'];
+const DRAG_CUES = ['is-drop-target', 'is-drag-image', 'is-dragging-task', 'is-receiving-task'];
 
 /** Removes a row's drop line. */
 const clearTaskDropLine = (row: HTMLElement): void => {
@@ -100,8 +101,40 @@ const clearDropCues = (root: HTMLElement): void => {
 	}
 };
 
+/**
+ * Starts dragging a task row: the whole row, drawn as a card, becomes the drag image under the
+ * pointer. Once the browser has taken the image, the row turns into a dashed slot; outside a
+ * window that happens at once.
+ */
+const startRowDrag = (row: HTMLElement, event: DragEvent): void => {
+	const rect = row.getBoundingClientRect();
+	row.addClass('is-drag-image');
+	event.dataTransfer?.setDragImage(row, event.clientX - rect.left, event.clientY - rect.top);
+	const showSlot = () => {
+		// A drag that already ended keeps the row as it is.
+		if (row.hasClass('is-drag-image')) {
+			row.removeClass('is-drag-image');
+			row.addClass('is-dragging-task');
+		}
+	};
+	Option.match(Option.fromNullable(row.ownerDocument.defaultView), {
+		onNone: showSlot,
+		onSome: (view) => {
+			view.requestAnimationFrame(showSlot);
+		},
+	});
+};
+
+/** Ends a task row drag, restoring the row. */
+const endRowDrag = (row: HTMLElement): void => {
+	row.removeClass('is-drag-image');
+	row.removeClass('is-dragging-task');
+};
+
 export {
 	clearDropCues,
+	endRowDrag,
+	startRowDrag,
 	clearTaskDropLine,
 	PROJECT_INDENT,
 	showTaskDropLine,

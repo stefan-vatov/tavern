@@ -191,6 +191,11 @@ class FakeElement {
 			stopPropagation: vi.fn(),
 			...event,
 		};
+		// Drag starts draw the row as the drag image.
+		const transfer = event.dataTransfer as Record<string, unknown> | undefined;
+		if (transfer && !('setDragImage' in transfer)) {
+			transfer.setDragImage = vi.fn();
+		}
 		if (type === 'blur' && fakeDocument.activeElement === this) {
 			fakeDocument.activeElement = (event.relatedTarget as FakeElement | undefined) ?? null;
 		}
@@ -2524,7 +2529,10 @@ tavern: project
 		}
 		expect(editor.focused).toBe(true);
 
-		dragHandle.dispatch('dragstart', { dataTransfer: { setData: vi.fn() } });
+		const setDragImage = vi.fn();
+		dragHandle.dispatch('dragstart', { dataTransfer: { setData: vi.fn(), setDragImage } });
+		// The whole row is the drag image; the row itself becomes the slot it left.
+		expect(setDragImage).toHaveBeenCalledWith(taskRow, expect.any(Number), expect.any(Number));
 		expect(taskRow?.classes.has('is-dragging-task')).toBe(true);
 		dragHandle.dispatch('dragend');
 		expect(taskRow?.classes.has('is-dragging-task')).toBe(false);

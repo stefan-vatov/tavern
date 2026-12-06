@@ -12,7 +12,9 @@ import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import {
 	clearTaskDropLine,
+	endRowDrag,
 	showTaskDropLine,
+	startRowDrag,
 	taskDropPlacement,
 	taskNestingDepth,
 } from './task-drag';
@@ -422,11 +424,9 @@ class DailyLogPane extends Component {
 			if (event.dataTransfer) {
 				event.dataTransfer.effectAllowed = 'move';
 			}
-			row.addClass('is-dragging-task');
+			startRowDrag(row, event);
 		});
-		this.contentEvents.registerDomEvent(handle, 'dragend', () =>
-			row.removeClass('is-dragging-task'),
-		);
+		this.contentEvents.registerDomEvent(handle, 'dragend', () => endRowDrag(row));
 		const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 		checkbox.checked = task.checked;
 		this.contentEvents.registerDomEvent(checkbox, 'change', () => {
