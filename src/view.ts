@@ -686,6 +686,40 @@ class TavernView extends ItemView {
 		});
 	}
 
+	/** Dropping an inbox task on a sidebar project sends its tree to that project's Backlog. */
+	private registerInboxTaskDropTarget(card: HTMLElement, project: ProjectSummary): void {
+		const carriesInboxTask = (event: DragEvent): boolean =>
+			event.dataTransfer?.types.includes(INBOX_TASK_MIME) ?? false;
+		this.renderEvents.registerDomEvent(card, 'dragover', (event) => {
+			if (!carriesInboxTask(event)) {
+				return;
+			}
+			event.stopPropagation();
+			if (event.dataTransfer) {
+				event.dataTransfer.dropEffect = 'move';
+			}
+			this.markDropTarget(event, card);
+		});
+		this.renderEvents.registerDomEvent(card, 'dragleave', (event) => {
+			if (!card.contains(event.relatedTarget as Node | null)) {
+				this.clearDropTarget(card);
+			}
+		});
+		this.renderEvents.registerDomEvent(card, 'drop', (event) => {
+			if (!carriesInboxTask(event)) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			this.clearDropTarget(card);
+			const key = event.dataTransfer?.getData(INBOX_TASK_MIME) ?? '';
+			const task = this.inboxTasks().find((candidate) => taskSelectionKey(candidate) === key);
+			if (task) {
+				void this.moveInboxTaskToProject(task, project.path);
+			}
+		});
+	}
+
 	private registerProjectDropTarget(sectionEl: HTMLElement, section: SidebarProjectSection): void {
 		const accepts = (sourcePath: string | undefined): sourcePath is string =>
 			sourcePath !== undefined && Option.isSome(projectMoveFolder(sourcePath, section.folderPaths));
@@ -1224,6 +1258,7 @@ class TavernView extends ItemView {
 		header.createSpan({ cls: 'tavern-skill-name', text: project.title });
 		this.renderProjectMeta(card, openTaskCount);
 		this.makeProjectCardDraggable(card, project);
+		this.registerInboxTaskDropTarget(card, project);
 
 		this.renderEvents.registerDomEvent(card, 'click', () => {
 			const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
@@ -2251,6 +2286,14 @@ class TavernView extends ItemView {
 			return [inbox, ...projects];
 		}
 		return projects;
+	}
+
+	private inboxTasks(): ProjectBoardTask[] {
+		const { inbox } = this.library;
+		if (!inbox) {
+			return [];
+		}
+		return projectTasks({ projects: [inbox] });
 	}
 
 	private findBoardTask(projectPath: string, taskId: string): ProjectBoardTask | undefined {

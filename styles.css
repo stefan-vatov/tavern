@@ -282,6 +282,11 @@
 	outline-offset: 2px;
 	background: rgba(96, 126, 170, 0.12);
 }
+.tavern-skill-card.is-drop-target {
+	outline: 1px solid #607eaa;
+	outline-offset: -1px;
+	background: rgba(96, 126, 170, 0.12);
+}
 .tavern-skill-card.is-dragging-project {
 	opacity: 0.45;
 }
