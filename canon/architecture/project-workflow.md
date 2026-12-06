@@ -108,7 +108,10 @@ of them (or goes last when none was queued), and a selected task inside another
 selected tree is shown only in that tree's block. A task shown nested beneath a queued ancestor belongs to
 that ancestor's tree and leaves the queue only with it, removed at the
 top-level row; a nested focus-queue row therefore has no Remove button and no
-queue item in its context menu.
+queue item in its context menu. On project boards, Available tasks and search
+results, such a task's queue toggle reports it as queued (including a child
+added to the note after its ancestor was queued) but does nothing, and its
+context menu has no queue item.
 
 Indentation in the focus queue and in search results describes only structure
 that is visible in that list. A queued task is indented beneath a queued source
@@ -142,7 +145,8 @@ while text is being typed into any input, textarea or editable text (including
 the inline task editor), during input-method composition, or while a task
 context menu is open, and in those cases the key is passed through untouched. Inbox rows, done (checked) project rows,
 nested focus-queue rows, Captain's Log rows and drafts have no queue toggle or
-Remove button, so Q does nothing on them. Keyboard focus after the toggle
+Remove button, and a task queued through a queued ancestor has an inert one, so
+Q does nothing on them. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
 announce the shortcut to assistive technology.
 

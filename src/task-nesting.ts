@@ -53,6 +53,18 @@ const relativeTaskDepths = (rows: readonly NestingRow[]): number[] => {
 	});
 };
 
+/**
+ * The outermost queued ancestor of a task, whose queued tree includes it: such a task is in the
+ * focus queue and leaves it only with that ancestor's tree.
+ */
+const queuedAncestor = (
+	ancestors: readonly ProjectBoardTask[],
+	queuedKeys: readonly string[],
+): Option.Option<ProjectBoardTask> =>
+	Option.fromNullable(
+		ancestors.find((ancestor) => queuedKeys.includes(taskSelectionKey(ancestor))),
+	);
+
 /** A subtitle that names the source parent when the row is not shown under it. */
 const taskBreadcrumb = (base: string, parent: Option.Option<string>): string =>
 	Option.match(parent, {
@@ -116,4 +128,11 @@ const hasSiblingToward = (
 	return boundary !== undefined && indentWidth(boundary.indent) === width;
 };
 
-export { hasSiblingToward, queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb };
+export {
+	hasSiblingToward,
+	queuedAncestor,
+	queueMove,
+	relativeTaskDepths,
+	taskAncestors,
+	taskBreadcrumb,
+};

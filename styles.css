@@ -1027,6 +1027,14 @@
 	width: 12px;
 	height: 12px;
 }
+/* Queued with an ancestor's tree: shown as queued, but it leaves the queue only with that tree. */
+.tavern-container .tavern-project-task-pin.is-included {
+	cursor: default;
+}
+.tavern-container .tavern-project-task-pin.is-included:hover {
+	background: var(--tavern-accent-tint-strong);
+}
+
 /* The text shares its cell with the reorder arrows, so both are placed there explicitly. */
 .tavern-project-task > :is(.tavern-project-task-text, .tavern-global-task-content) {
 	grid-row: 1;

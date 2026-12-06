@@ -4846,6 +4846,33 @@ tavern: project
 		expect(settings.boardTaskKeys).toEqual([]);
 	});
 
+	it('shows a child queued through its parent as queued, with no toggle of its own', async () => {
+		const saveSettings = vi.fn();
+		const settings = {
+			boardTaskKeys: [] as string[],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const files: Record<string, string> = {
+			'04_Projects/Pi.md': '---\ntavern: project\n---\n# Pi\n\n## Backlog\n\n- [ ] Parent task\n',
+		};
+		const view = new TavernView({} as never, { saveSettings, settings, vault: createVault(files) });
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		findByAriaLabel(root, 'Queue Parent task')!.dispatch('click', { stopPropagation: vi.fn() });
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
+		// A child added to the note after its parent was queued is in the queue through the parent.
+		files['04_Projects/Pi.md'] += '  - [ ] Child task\n';
+		await view.refreshProjects();
+		const child = findByAriaLabel(root, 'Queue Child task')!;
+		expect(child.attr['aria-pressed']).toBe('true');
+		expect(child.attr['aria-disabled']).toBe('true');
+		child.dispatch('click', { stopPropagation: vi.fn() });
+		await Promise.resolve();
+		expect(saveSettings).toHaveBeenCalledTimes(1);
+	});
+
 	it('should keep keyboard focus on a neighbouring row as focus-queue rows leave', async () => {
 		const saveSettings = vi.fn();
 		const settings = {

@@ -76,6 +76,7 @@ import {
 } from './task-drag';
 import {
 	hasSiblingToward,
+	queuedAncestor,
 	queueMove,
 	relativeTaskDepths,
 	taskAncestors,
@@ -1548,7 +1549,7 @@ class TavernView extends ItemView {
 
 		this.bindRowShortcuts(row, {
 			move: Option.none(),
-			toggleQueue: Option.some(this.renderTaskPin(row, { list: 'search', task, text })),
+			toggleQueue: this.renderTaskPin(row, { list: 'search', task, text }),
 		});
 	}
 
@@ -2329,7 +2330,7 @@ class TavernView extends ItemView {
 		// Inbox tasks are dispatched to projects and done tasks are finished; neither joins the queue.
 		const toggleQueue = Option.some(project.note).pipe(
 			Option.filter((note) => !isInboxNote(note) && !task.checked),
-			Option.map(() => this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text })),
+			Option.flatMap(() => this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text })),
 		);
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
 		this.renderReorderButton(reorder, boardTask, 'up');
@@ -2379,7 +2380,7 @@ class TavernView extends ItemView {
 
 		this.bindRowShortcuts(row, {
 			move: Option.none(),
-			toggleQueue: Option.some(this.renderTaskPin(row, { list: 'available', task, text })),
+			toggleQueue: this.renderTaskPin(row, { list: 'available', task, text }),
 		});
 	}
 
@@ -2450,7 +2451,8 @@ class TavernView extends ItemView {
 
 	/**
 	 * The row's queue toggle: named "Queue <task>", reporting its state through aria-pressed, and
-	 * returning its action so the row's `q` shortcut does the same.
+	 * returning its action so the row's `q` shortcut does the same. A task queued as part of an
+	 * ancestor's tree shows as queued but has no action: it leaves the queue only with that tree.
 	 */
 	private renderTaskPin(
 		containerEl: HTMLElement,
@@ -2459,7 +2461,7 @@ class TavernView extends ItemView {
 			task,
 			text,
 		}: { list: TaskRowList; task: ProjectBoardTask | undefined; text: HTMLElement },
-	): () => Promise<void> {
+	): Option.Option<() => Promise<void>> {
 		const selected = this.isTaskSelected(task);
 		const toggleButton = focusable(
 			containerEl.createEl('button', {
@@ -2480,13 +2482,32 @@ class TavernView extends ItemView {
 			setIcon(toggleButton.createSpan('tavern-queue-toggle-icon'), 'list-plus');
 			setTooltip(toggleButton, 'Add to focus queue (Q)');
 		}
+		const included = Option.flatMap(Option.fromNullable(task), (queued) =>
+			this.queuedAncestorOf(queued),
+		);
+		Option.map(included, (ancestor) => {
+			toggleButton.addClass('is-included');
+			toggleButton.setAttribute('aria-disabled', 'true');
+			toggleButton.removeAttribute('aria-keyshortcuts');
+			setTooltip(toggleButton, `In the focus queue with “${plainTaskText(ancestor.text)}”`);
+		});
 		const toggle = (): Promise<void> =>
 			this.keepRowInPlace({ list, row: containerEl, task }, () => this.toggleTaskSelection(task));
 		this.renderEvents.registerDomEvent(toggleButton, 'click', (event) => {
 			event.stopPropagation();
-			void toggle();
+			if (Option.isNone(included)) {
+				void toggle();
+			}
 		});
-		return toggle;
+		return Option.filter(Option.some(toggle), () => Option.isNone(included));
+	}
+
+	/** The queued ancestor whose tree puts this task in the focus queue, if there is one. */
+	private queuedAncestorOf(task: ProjectBoardTask): Option.Option<ProjectBoardTask> {
+		return queuedAncestor(
+			this.taskAncestry().get(taskSelectionKey(task)) ?? [],
+			this.deps.settings.boardTaskKeys,
+		);
 	}
 
 	/**
@@ -2795,7 +2816,8 @@ class TavernView extends ItemView {
 		// Inbox tasks are dispatched to projects; they never join the focus queue. A nested focus-queue
 		// row is part of its queued ancestor's tree, which leaves the queue only as a whole.
 		const inQueuedTree =
-			list === 'focus' && Boolean(this.taskRow(list, current)?.hasClass('is-nested'));
+			(list === 'focus' && Boolean(this.taskRow(list, current)?.hasClass('is-nested'))) ||
+			Option.isSome(this.queuedAncestorOf(current));
 		if (!inInbox && !inQueuedTree) {
 			this.addQueueMenuItem(menu, current);
 		}
@@ -3396,7 +3418,7 @@ class TavernView extends ItemView {
 			// Like moving, removal happens at the top-level row: a nested row is part of its queued
 			// ancestor's tree, so it has no Remove control and Q does nothing on it.
 			const remove = Option.some((): Promise<void> => this.removeTaskSelection(task)).pipe(
-				Option.filter(() => depth === 0),
+				Option.filter(() => depth === 0 && Option.isNone(this.queuedAncestorOf(task))),
 			);
 			Option.map(remove, (removeTree) => this.renderQueueRemove(row, removeTree));
 			this.bindRowShortcuts(row, {
@@ -3440,9 +3462,16 @@ class TavernView extends ItemView {
 		});
 	}
 
+	/** Whether a task is in the focus queue, selected itself or through a queued ancestor's tree. */
 	private isTaskSelected(task: ProjectBoardTask | undefined): boolean {
-		const key = taskSelectionKey(task);
-		return key.length > 0 && this.deps.settings.boardTaskKeys.includes(key);
+		return Option.fromNullable(task).pipe(
+			Option.filter((queued) => taskSelectionKey(queued).length > 0),
+			Option.exists(
+				(queued) =>
+					this.deps.settings.boardTaskKeys.includes(taskSelectionKey(queued)) ||
+					Option.isSome(this.queuedAncestorOf(queued)),
+			),
+		);
 	}
 
 	private async toggleTaskSelection(task: ProjectBoardTask | undefined): Promise<void> {

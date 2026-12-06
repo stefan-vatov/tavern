@@ -3,6 +3,7 @@ import { Option } from 'effect';
 import { taskSelectionKey, type ProjectBoardTask } from '../src/project-library';
 import {
 	hasSiblingToward,
+	queuedAncestor,
 	queueMove,
 	relativeTaskDepths,
 	taskAncestors,
@@ -74,6 +75,20 @@ describe('task nesting', () => {
 		expect(relativeTaskDepths(rows([panels, mount, plumber, valve]))).toEqual([0, 1, 0, 1]);
 		expect(relativeTaskDepths(rows([valve, mount, measure]))).toEqual([0, 0, 0]);
 		expect(relativeTaskDepths([])).toEqual([]);
+	});
+
+	it('finds the outermost queued ancestor that includes a task', () => {
+		const ancestors = taskAncestors(studio);
+		const including = (of: ProjectBoardTask, queued: ProjectBoardTask[]) =>
+			Option.map(
+				queuedAncestor(ancestors.get(taskSelectionKey(of)) ?? [], queued.map(taskSelectionKey)),
+				(ancestor) => ancestor.text,
+			);
+		expect(including(mount, [order, panels])).toEqual(Option.some('Acoustic panels'));
+		expect(including(mount, [order, mount])).toEqual(Option.some('Order six panels'));
+		expect(including(mount, [mount])).toEqual(Option.none());
+		expect(including(panels, [panels])).toEqual(Option.none());
+		expect(including(valve, [panels])).toEqual(Option.none());
 	});
 
 	it('names the parent in the subtitle only when there is one', () => {
