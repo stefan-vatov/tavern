@@ -190,6 +190,8 @@ class TavernView extends ItemView {
 	private detailEl: HTMLElement | undefined;
 	private detailFilterInput: HTMLInputElement | undefined;
 	private refreshRevision = 0;
+	/** The most recently started refresh; superseded refreshes wait for it. */
+	private latestRefresh: Promise<void> = Promise.resolve();
 	private dailyDay: string;
 	private dailyQuery = '';
 	private dragCleanup: (() => void) | null = null;
@@ -408,7 +410,18 @@ class TavernView extends ItemView {
 		await this.deps.saveSettings();
 	}
 
-	async refreshProjects(): Promise<void> {
+	/**
+	 * Reloads the library and rebuilds the panes. A call that a newer refresh supersedes resolves
+	 * only once that newer refresh has rendered, so callers (and the row anchor of the action that
+	 * caused it) see the rebuilt pane.
+	 */
+	refreshProjects(): Promise<void> {
+		const refresh = this.refreshProjectsNow();
+		this.latestRefresh = refresh;
+		return refresh;
+	}
+
+	private async refreshProjectsNow(): Promise<void> {
 		/* c8 ignore next -- closed guard; prevents post-onClose async from prior refresh/render/mutations (L4); mirrors inactive resize guards + c8 pattern */
 		// eslint-disable-next-line eslint/no-underscore-dangle, curly
 		if (this.closed) {
@@ -442,7 +455,11 @@ class TavernView extends ItemView {
 			),
 		);
 
-		if (this.closed || revision !== this.refreshRevision) {
+		if (this.closed) {
+			return;
+		}
+		if (revision !== this.refreshRevision) {
+			await this.latestRefresh;
 			return;
 		}
 
@@ -499,7 +516,11 @@ class TavernView extends ItemView {
 			await this.updateBoardTaskKeys(prunedBoardTaskKeys);
 		}
 
-		if (this.closed || revision !== this.refreshRevision) {
+		if (this.closed) {
+			return;
+		}
+		if (revision !== this.refreshRevision) {
+			await this.latestRefresh;
 			return;
 		}
 
