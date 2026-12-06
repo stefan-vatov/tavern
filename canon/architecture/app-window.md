@@ -34,14 +34,16 @@ the current navigation state. Opening a specific project selects it within the
 app shell. Legacy note-only state restores its project with the sidebar available.
 
 Mobile uses a reusable tab because Obsidian popouts are a desktop facility.
-In narrow windows, project navigation is available from a toolbar toggle;
+Layout thresholds refer to the width of the Tavern view itself, not the window,
+so a Tavern view in a narrow workspace split behaves like one in a narrow
+window. In a narrow view, project navigation is available from a toolbar toggle;
 selecting a project or the global queue closes that navigation overlay. With
-Captain's Log beside the board, windows up to 1000px wide show navigation as that
+Captain's Log beside the board, a view up to 1000px wide shows navigation as that
 overlay drawer instead of a docked sidebar, and up to 720px the panes stack under
 a sticky bar holding the toggle and a jump to Captain's Log. An open drawer is
 modal: the page behind it is inert, a click on its scrim or Escape closes it,
 focus moves into it (the selected card) on open and back to the toggle on close,
-and a window that grows past the drawer width docks the sidebar again.
+and a view that grows past the drawer width docks the sidebar again.
 Tavern remains attached to the same Obsidian process and vault; it is not an
 independent executable. Obsidian must remain running.
 

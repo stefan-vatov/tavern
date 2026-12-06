@@ -1379,12 +1379,12 @@
 	height: 16px;
 }
 
-@media (max-width: 768px) {
+@container tavern-view (max-width: 768px) {
 	.workspace-leaf-content[data-type='tavern-view'] .tavern-container {
 		--tavern-list-width: 200px;
 	}
 }
-@media (max-width: 640px) {
+@container tavern-view (max-width: 640px) {
 	.tavern-container .tavern-toolbar-btn {
 		display: none;
 	}
@@ -1972,9 +1972,14 @@
 	width: 16px;
 	height: 16px;
 }
+/* The layout switches below follow the Tavern view's own width, not the window's, so a narrow
+   workspace split behaves like a narrow window. */
+.workspace-leaf-content[data-type='tavern-view'] {
+	container: tavern-view / inline-size;
+}
 /* Below 1000px the split view gives the room to the panes: project navigation becomes a drawer
    that slides over the page from a toolbar toggle, with a scrim behind it. */
-@media (max-width: 1000px) {
+@container tavern-view (max-width: 1000px) {
 	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
 		grid-template-columns: 0 0 minmax(0, 1.25fr) 0 minmax(300px, 1fr);
 	}
@@ -2041,26 +2046,28 @@
 		padding-left: 24px;
 	}
 }
-@media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
-	.tavern-has-daily-log > .tavern-panel-list,
-	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
-		transform: none;
-		opacity: 0;
-		transition:
-			opacity 120ms ease-out,
-			visibility 0s linear 120ms;
-	}
-	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
-		opacity: 1;
-		transition:
-			opacity 120ms ease-out,
-			visibility 0s;
-	}
-	.tavern-has-daily-log > .tavern-drawer-scrim {
-		transition-duration: 120ms;
+@media (prefers-reduced-motion: reduce) {
+	@container tavern-view (max-width: 1000px) {
+		.tavern-has-daily-log > .tavern-panel-list,
+		.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
+			transform: none;
+			opacity: 0;
+			transition:
+				opacity 120ms ease-out,
+				visibility 0s linear 120ms;
+		}
+		.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
+			opacity: 1;
+			transition:
+				opacity 120ms ease-out,
+				visibility 0s;
+		}
+		.tavern-has-daily-log > .tavern-drawer-scrim {
+			transition-duration: 120ms;
+		}
 	}
 }
-@media (max-width: 900px) {
+@container tavern-view (max-width: 900px) {
 	.tavern-detail-toolbar,
 	.tavern-detail-body {
 		padding-left: 16px;
@@ -2077,7 +2084,7 @@
 		--tavern-detail-gutter: 16px;
 	}
 }
-@media (max-width: 720px) {
+@container tavern-view (max-width: 720px) {
 	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
 		display: block;
 		overflow-y: auto;
