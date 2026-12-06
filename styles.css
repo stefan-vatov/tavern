@@ -76,11 +76,12 @@
 	scrollbar-color: #3a3e43 var(--tavern-bg);
 }
 .tavern-panel-list {
+	--tavern-rail-bg: #191b1c;
 	display: flex;
 	flex-direction: column;
 	padding: 12px 8px;
 	border-right: 1px solid #303337;
-	background: #191b1c;
+	background: var(--tavern-rail-bg);
 }
 .tavern-panel-detail,
 .tavern-detail {
@@ -1141,7 +1142,7 @@
 	letter-spacing: -0.01em;
 }
 .tavern-has-daily-log .tavern-panel-list {
-	padding: 19px 10px 28px;
+	padding: 19px 10px 12px;
 	border-color: #2a2a2a;
 }
 .tavern-has-daily-log .tavern-app-name {
@@ -1692,8 +1693,11 @@
 	justify-content: center;
 	border: 1px solid #303337;
 	border-radius: 6px;
-	background: #191b1c;
-	box-shadow: none;
+	background: var(--tavern-rail-bg);
+	/* Fill the padding strip below the sticky button and fade the rows scrolling under it. */
+	box-shadow:
+		0 14px 0 2px var(--tavern-rail-bg),
+		0 -20px 16px -6px var(--tavern-rail-bg);
 	color: #bfc5cd;
 	font-size: 12px;
 	cursor: pointer;
