@@ -1,3 +1,13 @@
+# [1.14.0](https://github.com/stefan-vatov/tavern/compare/1.13.0...1.14.0) (2026-12-06)
+
+### Bug Fixes
+
+- **view:** edit focus queue tasks inline ([1bff47b](https://github.com/stefan-vatov/tavern/commit/1bff47ba903cac39dfad32169f715981bc72de68))
+
+### Features
+
+- **editing:** accept a task edit with plain enter ([71d43a7](https://github.com/stefan-vatov/tavern/commit/71d43a7e70d1bfbc91d2ab5f3c0bbc9dd6418143))
+
 # [1.13.0](https://github.com/stefan-vatov/tavern/compare/1.12.0...1.13.0) (2026-12-06)
 
 ### Features
