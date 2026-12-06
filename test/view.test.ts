@@ -2475,8 +2475,8 @@ tavern: project
 
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
 		const root = rootElements.at(-1) as FakeElement;
-		const backlogInput = findByAriaLabel(root, 'Add task to Backlog');
-		const doneInput = findByAriaLabel(root, 'Add task to Done');
+		const backlogInput = findByAriaLabel(root, 'Add a task to Backlog');
+		const doneInput = findByAriaLabel(root, 'Add a task to Done');
 		const createBacklogButton = findByAriaLabel(root, 'Create task in Backlog');
 		if (!backlogInput || !doneInput || !createBacklogButton) {
 			throw new Error('section add task controls were not rendered');
@@ -2709,7 +2709,7 @@ tavern: project
 		});
 
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
-		const input = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add task to Backlog');
+		const input = findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add a task to Backlog');
 		if (!input) {
 			throw new Error('add task input was not rendered');
 		}
@@ -2720,7 +2720,7 @@ tavern: project
 		input.dispatch('blur');
 		await view.refreshProjects();
 		expect(vault.modify).not.toHaveBeenCalled();
-		expect(findByAriaLabel(rootElements.at(-1)!, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(rootElements.at(-1)!, 'Add a task to Backlog')).toBe(input);
 		expect(input.parent!.style.getPropertyValue('display')).toBe('');
 
 		input.focus();
@@ -2728,7 +2728,9 @@ tavern: project
 		input.dispatch('keydown', { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() });
 		expect(vault.modify).not.toHaveBeenCalled();
 
-		expect(findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add a task to Backlog')).toBe(
+			input,
+		);
 		expect(fakeDocument.activeElement).toBe(input);
 		expect(input.value).toBe('');
 		input.value = 'Capture keyboard task';
@@ -2741,7 +2743,7 @@ tavern: project
 		);
 
 		expect(files['04_Projects/Pi.md']).toContain('- [ ] Build board\n- [ ] Capture keyboard task');
-		expect(findByAriaLabel(rootElements.at(-1)!, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(rootElements.at(-1)!, 'Add a task to Backlog')).toBe(input);
 		expect(fakeDocument.activeElement).toBe(input);
 		input.value = 'Next task while reviewing';
 		input.dispatch('input');
@@ -2751,7 +2753,7 @@ tavern: project
 		);
 		await view.refreshProjects();
 		expect(findByAriaLabel(rootElements.at(-1)!, 'Edit Background project task')).toBeDefined();
-		expect(findByAriaLabel(rootElements.at(-1)!, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(rootElements.at(-1)!, 'Add a task to Backlog')).toBe(input);
 		expect(fakeDocument.activeElement).toBe(input);
 		expect(input.value).toBe('Next task while reviewing');
 		input.dispatch('keydown', { key: 'Enter', ctrlKey: true });
@@ -2776,7 +2778,7 @@ tavern: project
 		});
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
 		const root = rootElements.at(-1)!;
-		const input = findByAriaLabel(root, 'Add task to Backlog')!;
+		const input = findByAriaLabel(root, 'Add a task to Backlog')!;
 		input.focus();
 		input.value = 'Keep my capture';
 		input.dispatch('input');
@@ -2785,7 +2787,7 @@ tavern: project
 		expect(input.value).toBe('Keep my capture');
 		expect(input.readOnly).toBe(false);
 		expect(fakeDocument.activeElement).toBe(input);
-		expect(findByAriaLabel(root, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(root, 'Add a task to Backlog')).toBe(input);
 		expect(files['04_Projects/Pi.md']).toBe(PROJECT_MARKDOWN);
 		input.dispatch('keydown', { key: 'Enter' });
 		await vi.waitFor(() => expect(files['04_Projects/Pi.md']).toContain('- [ ] Keep my capture'));
@@ -2813,7 +2815,7 @@ tavern: project
 		});
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
 		const root = rootElements.at(-1)!;
-		const input = findByAriaLabel(root, 'Add task to Backlog')!;
+		const input = findByAriaLabel(root, 'Add a task to Backlog')!;
 		input.focus();
 		input.value = 'Retain this Pi capture';
 		input.dispatch('input');
@@ -2821,14 +2823,14 @@ tavern: project
 		await vi.waitFor(() => expect(vault.modify).toHaveBeenCalledOnce());
 		expect(input.readOnly).toBe(true);
 		findByText(root, 'Blogging')!.parent!.parent!.dispatch('click');
-		expect(findByAriaLabel(root, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(root, 'Add a task to Backlog')).toBe(input);
 		expect(findByAriaLabel(root, 'Edit Build board')).toBeDefined();
 		expect(findByAriaLabel(root, 'Edit Draft post')).toBeUndefined();
 		expect(input.value).toBe('Retain this Pi capture');
 		rejectCapture(new Error('Write failed after navigation'));
 		await vi.waitFor(() => expect(Notice).toHaveBeenCalledWith('Tavern could not add the task.'));
 		await vi.waitFor(() => expect(input.readOnly).toBe(false));
-		expect(findByAriaLabel(root, 'Add task to Backlog')).toBe(input);
+		expect(findByAriaLabel(root, 'Add a task to Backlog')).toBe(input);
 		expect(input.value).toBe('Retain this Pi capture');
 		expect(files['04_Projects/Pi.md']).toBe(PROJECT_MARKDOWN);
 		input.focus();
@@ -2958,7 +2960,7 @@ tavern: project
 		await view.onOpen();
 
 		expect(
-			findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add task to Backlog'),
+			findByAriaLabel(rootElements.at(-1) as FakeElement, 'Add a task to Backlog'),
 		).toBeUndefined();
 	});
 

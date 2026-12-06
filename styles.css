@@ -973,43 +973,63 @@
 	outline-offset: 3px;
 }
 .tavern-add-task {
+	/* A quiet capture row like Captain's Log's: "+" in the checkbox column, text on the task text. */
+	position: relative;
+	isolation: isolate;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 28px;
+	grid-template-columns: var(--checkbox-size) minmax(0, 1fr) auto;
 	gap: 8px;
 	align-items: center;
-	margin-top: 8px;
-	padding: 0 8px;
+	min-height: 32px;
+	margin-top: 4px;
+	padding: 2px 8px;
+	border-radius: var(--tavern-radius-s);
+}
+.tavern-add-task::before {
+	content: '+';
+	color: var(--tavern-text-faint);
+	font-size: var(--tavern-text-lg);
+	line-height: 1;
+	text-align: center;
+}
+.tavern-add-task:focus-within {
+	background: var(--tavern-bg-hover);
 }
 .tavern-container .tavern-add-task-input {
 	width: 100%;
 	min-width: 0;
 	height: 28px;
-	padding: 4px 8px;
-	border: 1px solid var(--tavern-border);
-	border-radius: var(--tavern-radius-input);
-	background: var(--tavern-field);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	outline: none;
+	background: transparent;
 	color: var(--tavern-text);
 	font-size: var(--tavern-text-md);
+	text-overflow: ellipsis;
 	box-shadow: none;
+}
+.tavern-container .tavern-add-task-input::placeholder {
+	color: var(--tavern-text-faint);
+}
+/* The create button only appears once there is something to create. */
+.tavern-add-task:has(.tavern-add-task-input:placeholder-shown) .tavern-add-task-button {
+	display: none;
 }
 /* Own the focus style: Obsidian's input:focus halo otherwise outranks these fields.
    Exactly one field reads as active; idle editors in the same session stay neutral. */
 .tavern-container input.tavern-task-edit-input {
 	border-color: var(--tavern-border);
 }
-.tavern-container input.tavern-task-edit-input:focus,
-.tavern-container input.tavern-add-task-input:focus {
+.tavern-container input.tavern-task-edit-input:focus {
 	border-color: var(--tavern-accent);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--tavern-accent) 22%, transparent);
 }
-.tavern-container .tavern-daily-add-task input.tavern-add-task-input:focus {
+.tavern-container input.tavern-add-task-input:focus {
 	border: 0;
 	box-shadow: none;
 }
-.tavern-container .tavern-add-task-button {
-	width: 28px;
-	height: 28px;
-}
+
 .tavern-markdown-line {
 	margin: 0 8px 8px;
 	color: var(--tavern-text-muted);
@@ -1178,6 +1198,7 @@
 }
 .tavern-skill-card::after,
 .tavern-daily-add-task::after,
+.tavern-add-task::after,
 .tavern-project-task::after,
 .tavern-focus-task::after {
 	content: '';
@@ -1212,6 +1233,7 @@
 	}
 	.tavern-skill-card::after,
 	.tavern-daily-add-task::after,
+	.tavern-add-task::after,
 	.tavern-project-task::after,
 	.tavern-focus-task::after,
 	.tavern-container .tavern-toolbar-btn,
@@ -1221,6 +1243,7 @@
 	}
 	.tavern-skill-card:hover:not(.is-selected, :focus-visible)::after,
 	.tavern-daily-add-task:hover:not(:focus-within)::after,
+	.tavern-add-task:hover:not(:focus-within)::after,
 	.tavern-project-task:hover:not(
 			.is-in-global-queue,
 			.is-drop-before,
@@ -1245,6 +1268,7 @@
 		:is(.tavern-toolbar-btn, .tavern-project-section-toggle, .tavern-task-drag-handle),
 	.tavern-skill-card:is(.is-selected, :focus-visible)::after,
 	.tavern-daily-add-task:focus-within::after,
+	.tavern-add-task:focus-within::after,
 	:is(.tavern-project-task, .tavern-focus-task):is(
 			.is-in-global-queue,
 			.is-drop-before,

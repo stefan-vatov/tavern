@@ -1894,33 +1894,55 @@ class TavernView extends ItemView {
 			if (renderedTaskCount === 0) {
 				sectionEl.addClass('is-empty');
 			}
-			this.renderAddTaskInput(sectionEl, project, section.name);
+			// The field names its section for assistive technology; the inbox's lone section is the inbox.
+			let addLabel: LabelPart[] = ['Add a task to', title];
+			let addTarget = section.name;
+			if (isInboxNote(project.note) && project.note.sections.length === 1) {
+				addLabel = ['Add a task to the inbox'];
+				addTarget = 'the inbox';
+			}
+			this.renderAddTaskInput(sectionEl, project, {
+				label: addLabel,
+				sectionName: section.name,
+				target: addTarget,
+			});
 		}
 	}
 
 	private renderAddTaskInput(
 		containerEl: HTMLElement,
 		project: ProjectSummary,
-		sectionName: string,
+		{
+			label,
+			sectionName,
+			target,
+		}: {
+			readonly label: readonly LabelPart[];
+			readonly sectionName: string;
+			readonly target: string;
+		},
 	): void {
 		const key = JSON.stringify([project.path, sectionName]);
 		const capture = this.projectCaptures.get(key);
 		if (capture) {
 			containerEl.appendChild(capture.form);
+			// The rebuilt section has a new title element to take the name from.
+			this.labels.label(capture.input, label);
 			return;
 		}
 		const form = containerEl.createDiv('tavern-add-task');
 		const input = focusable(
 			form.createEl('input', {
-				attr: { 'aria-label': `Add task to ${sectionName}` },
 				cls: 'tavern-add-task-input',
-				placeholder: `Add task to ${sectionName}…`,
+				placeholder: 'Add a task…',
 				type: 'text',
 			}),
 			`add:${sectionName}`,
 		);
+		// Named without a tooltip: the placeholder already says what the field does.
+		this.labels.label(input, label);
 		const button = form.createEl('button', {
-			attr: { 'aria-label': `Create task in ${sectionName}` },
+			attr: { 'aria-label': `Create task in ${target}` },
 			cls: 'tavern-add-task-button',
 			type: 'button',
 		});
