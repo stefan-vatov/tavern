@@ -127,8 +127,8 @@ the focus queue or removes it, and the row's queue toggle reports the result
 through its pressed state. Q does nothing when Shift, Ctrl, Alt or Meta is held,
 while text is being typed into any input, textarea or editable text (including
 the inline task editor), or during input-method composition, and in those cases
-the key is passed through untouched. Inbox rows, Captain's Log rows and drafts
-have no queue toggle, so Q does nothing on them. Keyboard focus after the toggle
+the key is passed through untouched. Inbox rows, done (checked) project rows,
+Captain's Log rows and drafts have no queue toggle, so Q does nothing on them. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
 announce the shortcut to assistive technology.
 

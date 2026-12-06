@@ -2026,9 +2026,9 @@ class TavernView extends ItemView {
 		this.labels.label(checkbox, [checkboxVerb, text]);
 		this.labels.label(handle, ['Drag', text]);
 
-		// Inbox tasks are dispatched to projects; they never join the global queue.
+		// Inbox tasks are dispatched to projects and done tasks are finished; neither joins the queue.
 		const toggleQueue = Option.some(project.note).pipe(
-			Option.filter((note) => !isInboxNote(note)),
+			Option.filter((note) => !isInboxNote(note) && !task.checked),
 			Option.map(() => this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text })),
 		);
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');

@@ -765,6 +765,8 @@
 	line-height: 1;
 }
 .tavern-project-task-reorder {
+	/* Always the last column, so rows without a queue toggle keep their arrows aligned. */
+	grid-column: -2;
 	display: flex;
 	gap: 2px;
 	opacity: 0;
@@ -794,9 +796,13 @@
 	width: 14px;
 	height: 14px;
 }
-.tavern-project-task.is-done,
-.tavern-focus-task.is-done {
-	opacity: 0.46;
+/* One completed style in every list: faint text with a thin strike, while the checkbox stays crisp. */
+:is(.tavern-project-task, .tavern-focus-task).is-done
+	:is(.tavern-project-task-text, .tavern-focus-task-text) {
+	color: var(--tavern-text-faint);
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
+	text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
 }
 .tavern-project-task.is-drop-before,
 .tavern-focus-task.is-drop-before {
@@ -1276,13 +1282,6 @@
 	line-height: 1.35;
 	white-space: normal;
 	overflow-wrap: anywhere;
-}
-.tavern-daily-task.is-done {
-	opacity: 1;
-}
-.tavern-daily-task.is-done .tavern-project-task-text {
-	color: var(--tavern-text-faint);
-	text-decoration: line-through;
 }
 .tavern-daily-task .tavern-task-link {
 	color: var(--tavern-link);

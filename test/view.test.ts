@@ -1542,6 +1542,47 @@ tavern: project
 		expect(doneCheckbox?.parent?.classes.has('is-done')).toBe(true);
 	});
 
+	it('should give done rows no queue toggle, so q leaves them alone', async () => {
+		const saveSettings = vi.fn();
+		const view = new TavernView({} as never, {
+			saveSettings,
+			settings: {
+				boardTaskKeys: [],
+				projectFolders: ['04_Projects'],
+				tavernName: 'Tavern',
+			},
+			vault: createVault({
+				'04_Projects/Pi.md': PROJECT_MARKDOWN.replace(
+					'- [ ] Build board',
+					'- [ ] Build board\n  - [x] Wire the relay',
+				),
+			}),
+		});
+
+		const queueToggles = (row: FakeElement): FakeElement[] =>
+			allElements(row).filter((element) => element.classes.has('tavern-queue-toggle'));
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const board = rootElements.at(-1) as FakeElement;
+		const done = findByAriaLabel(board, 'Complete Existing done')!.parent!;
+		expect(queueToggles(done)).toEqual([]);
+		expect(findByClass(done, 'tavern-editable-task-text')!.attr['aria-keyshortcuts']).toBe(
+			'Alt+ArrowUp Alt+ArrowDown',
+		);
+		// A done child in an open section has none either.
+		expect(queueToggles(findByAriaLabel(board, 'Complete Wire the relay')!.parent!)).toEqual([]);
+		const preventDefault = vi.fn();
+		done.dispatch('keydown', {
+			isComposing: false,
+			key: 'q',
+			keyCode: 81,
+			preventDefault,
+			target: findByClass(done, 'tavern-editable-task-text'),
+		});
+		expect(preventDefault).not.toHaveBeenCalled();
+		expect(saveSettings).not.toHaveBeenCalled();
+		expect(queueToggles(findByAriaLabel(board, 'Complete Build board')!.parent!)).toHaveLength(1);
+	});
+
 	it('should render nested markdown tasks at their indentation depth', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),
