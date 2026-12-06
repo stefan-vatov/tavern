@@ -132,6 +132,22 @@ have no queue toggle, so Q does nothing on them. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
 announce the shortcut to assistive technology.
 
+Alt+ArrowUp and Alt+ArrowDown move the task row that has keyboard focus, or that
+contains the focused control, one place up or down. On project and inbox rows
+they do exactly what the row's move up and move down buttons do: the task moves
+past its neighbouring sibling (same parent and indentation, same section),
+carrying its nested tree; at the first or last sibling nothing changes; a task
+never moves into another section or out of its parent. In the focus queue only
+top-level rows move, swapping places with the neighbouring top-level row and
+carrying their queued tree as a block; nested rows, the first row moving up and
+the last row moving down are unchanged. Moving queue rows changes only the
+queue's order, never a note. The shortcut follows the same inert cases as Q
+(text entry, composition, and any extra Shift, Ctrl or Meta), does nothing on
+Available, search-result and Captain's Log rows, and keeps the moved row in
+place on screen with keyboard focus on the same control. Because the shortcut
+exists, drag handles and the move up and move down buttons stay out of the Tab
+order; they remain usable with the pointer.
+
 In task rows and visible project and daily-note text, Obsidian internal links
 display their label without wiki-link brackets. They use the active Obsidian
 theme's resolved or unresolved link styling and open through Obsidian using

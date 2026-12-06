@@ -392,7 +392,10 @@ class DailyLogPane extends Component {
 		if (task.checked) {
 			row.addClass('is-done');
 		}
-		const handle = focusable(row.createEl('button', { cls: 'tavern-task-drag-handle' }), 'drag');
+		const handle = focusable(
+			row.createEl('button', { cls: 'tavern-task-drag-handle', attr: { tabindex: '-1' } }),
+			'drag',
+		);
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.contentEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());

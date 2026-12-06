@@ -46,6 +46,26 @@ describe('rowShortcut', () => {
 		expect(rowShortcut(key({ keyCode: 229 }), span)).toStrictEqual(Option.none());
 	});
 
+	it('should move the task with Alt and an up or down arrow only', () => {
+		expect(rowShortcut(key({ altKey: true, key: 'ArrowUp' }), span)).toStrictEqual(
+			Option.some('move-up'),
+		);
+		expect(rowShortcut(key({ altKey: true, key: 'ArrowDown' }), span)).toStrictEqual(
+			Option.some('move-down'),
+		);
+		expect(rowShortcut(key({ key: 'ArrowDown' }), span)).toStrictEqual(Option.none());
+		expect(rowShortcut(key({ altKey: true, key: 'ArrowLeft' }), span)).toStrictEqual(Option.none());
+		expect(rowShortcut(key({ altKey: true, key: 'q' }), span)).toStrictEqual(Option.none());
+		for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey'] as const) {
+			expect(
+				rowShortcut(key({ altKey: true, key: 'ArrowUp', [modifier]: true }), span),
+			).toStrictEqual(Option.none());
+		}
+		expect(
+			rowShortcut(key({ altKey: true, key: 'ArrowUp' }), { tagName: 'INPUT', type: 'text' }),
+		).toStrictEqual(Option.none());
+	});
+
 	it('should ignore other keys', () => {
 		expect(rowShortcut(key({ key: 'w' }), span)).toStrictEqual(Option.none());
 	});

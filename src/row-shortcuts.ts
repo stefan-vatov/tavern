@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 
-/** A single-key action on the task row that has keyboard focus. */
-type RowShortcut = 'toggle-queue';
+/** A keyboard action on the task row that has keyboard focus. */
+type RowShortcut = 'move-down' | 'move-up' | 'toggle-queue';
 
 /** The parts of a key event that decide whether it is a row shortcut. */
 type ShortcutKey = Pick<
@@ -24,9 +24,18 @@ const isTextEntry = (target: ShortcutTarget): boolean =>
 const hasModifier = (event: ShortcutKey): boolean =>
 	event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 
+const altOnly = (event: ShortcutKey): boolean =>
+	event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+
+const ALT_MOVES: ReadonlyMap<string, RowShortcut> = new Map([
+	['ArrowDown', 'move-down'],
+	['ArrowUp', 'move-up'],
+]);
+
 /**
- * The row shortcut a key press asks for: `q` toggles focus-queue membership. Keys typed into
- * text, keys pressed while composing, and keys held with a modifier are never shortcuts.
+ * The row shortcut a key press asks for: `q` toggles focus-queue membership and Alt+ArrowUp or
+ * Alt+ArrowDown moves the task. Keys typed into text, keys pressed while composing, and keys held
+ * with any other modifier combination are never shortcuts.
  */
 const rowShortcut = (event: ShortcutKey, target: ShortcutTarget): Option.Option<RowShortcut> => {
 	if (isTextEntry(target) || event.isComposing || event.keyCode === COMPOSING_KEY_CODE) {
@@ -34,6 +43,9 @@ const rowShortcut = (event: ShortcutKey, target: ShortcutTarget): Option.Option<
 	}
 	if (!hasModifier(event) && event.key.toLowerCase() === 'q') {
 		return Option.some('toggle-queue');
+	}
+	if (altOnly(event)) {
+		return Option.fromNullable(ALT_MOVES.get(event.key));
 	}
 	return Option.none();
 };

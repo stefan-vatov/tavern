@@ -1,7 +1,7 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Option } from 'effect';
 import { taskSelectionKey, type ProjectBoardTask } from '../src/project-library';
-import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from '../src/task-nesting';
+import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from '../src/task-nesting';
 
 const task = (
 	text: string,
@@ -75,5 +75,30 @@ describe('task nesting', () => {
 			'Studio › Acoustic panels',
 		);
 		expect(taskBreadcrumb('Studio / Backlog', Option.none())).toBe('Studio / Backlog');
+	});
+});
+
+describe('queueMove', () => {
+	const rows = [
+		{ depth: 0, key: 'a' },
+		{ depth: 1, key: 'a1' },
+		{ depth: 0, key: 'b' },
+		{ depth: 0, key: 'c' },
+	];
+
+	it('should move a top-level row before the previous top-level row', () => {
+		expect(queueMove(rows, 'b', 'up')).toStrictEqual(Option.some({ source: 'b', target: 'a' }));
+	});
+
+	it('should move the next top-level row before a row moving down', () => {
+		expect(queueMove(rows, 'a', 'down')).toStrictEqual(Option.some({ source: 'b', target: 'a' }));
+		expect(queueMove(rows, 'b', 'down')).toStrictEqual(Option.some({ source: 'c', target: 'b' }));
+	});
+
+	it('should leave the ends, nested rows and unknown rows in place', () => {
+		expect(queueMove(rows, 'a', 'up')).toStrictEqual(Option.none());
+		expect(queueMove(rows, 'c', 'down')).toStrictEqual(Option.none());
+		expect(queueMove(rows, 'a1', 'up')).toStrictEqual(Option.none());
+		expect(queueMove(rows, 'z', 'down')).toStrictEqual(Option.none());
 	});
 });

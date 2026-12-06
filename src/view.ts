@@ -61,7 +61,7 @@ import {
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
 import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
-import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
+import { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nesting';
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { RowLabels } from './row-labels';
@@ -1301,7 +1301,8 @@ class TavernView extends ItemView {
 		});
 
 		this.bindRowShortcuts(row, {
-			toggleQueue: this.renderTaskPin(row, { list: 'search', task, text }),
+			move: Option.none(),
+			toggleQueue: Option.some(this.renderTaskPin(row, { list: 'search', task, text })),
 		});
 	}
 
@@ -1974,14 +1975,21 @@ class TavernView extends ItemView {
 		this.labels.label(handle, ['Drag', text]);
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
-		if (!isInboxNote(project.note)) {
-			this.bindRowShortcuts(taskEl, {
-				toggleQueue: this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text }),
-			});
-		}
+		const toggleQueue = Option.some(project.note).pipe(
+			Option.filter((note) => !isInboxNote(note)),
+			Option.map(() => this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text })),
+		);
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
 		this.renderReorderButton(reorder, boardTask, 'up');
 		this.renderReorderButton(reorder, boardTask, 'down');
+		this.bindRowShortcuts(taskEl, {
+			move: Option.some((direction) =>
+				this.keepRowInPlace({ list: 'project', row: taskEl, task: boardTask }, () =>
+					this.reorderTask(boardTask, direction),
+				),
+			),
+			toggleQueue,
+		});
 	}
 
 	private renderGlobalTask(containerEl: HTMLElement, task: ProjectBoardTask): void {
@@ -2018,7 +2026,8 @@ class TavernView extends ItemView {
 		content.createSpan({ cls: 'tavern-global-task-project', text: task.projectTitle });
 
 		this.bindRowShortcuts(row, {
-			toggleQueue: this.renderTaskPin(row, { list: 'available', task, text }),
+			move: Option.none(),
+			toggleQueue: Option.some(this.renderTaskPin(row, { list: 'available', task, text })),
 		});
 	}
 
@@ -2053,7 +2062,10 @@ class TavernView extends ItemView {
 		row: HTMLElement,
 		onDragStart: (event: DragEvent) => void,
 	): HTMLElement {
-		const handle = focusable(row.createEl('button', { cls: 'tavern-task-drag-handle' }), 'drag');
+		const handle = focusable(
+			row.createEl('button', { cls: 'tavern-task-drag-handle', attr: { tabindex: '-1' } }),
+			'drag',
+		);
 		handle.draggable = true;
 		setIcon(handle, 'grip-vertical');
 		this.renderEvents.registerDomEvent(handle, 'click', (event) => event.stopPropagation());
@@ -2125,18 +2137,37 @@ class TavernView extends ItemView {
 	}
 
 	/**
-	 * Single-key shortcuts for the task row that has keyboard focus, announced on its text through
-	 * aria-keyshortcuts. A row without the matching action lets the key through.
+	 * Keyboard shortcuts for the task row that has keyboard focus, announced on its text through
+	 * aria-keyshortcuts: Q toggles its queue membership and Alt+ArrowUp/Down moves it. A row without
+	 * the matching action lets the key through.
 	 */
-	private bindRowShortcuts(row: HTMLElement, actions: { toggleQueue: () => Promise<void> }): void {
+	private bindRowShortcuts(
+		row: HTMLElement,
+		actions: {
+			move: Option.Option<(direction: 'down' | 'up') => Promise<void>>;
+			toggleQueue: Option.Option<() => Promise<void>>;
+		},
+	): void {
+		const moveBy = (direction: 'down' | 'up') =>
+			Option.map(actions.move, (move) => () => move(direction));
 		const action = (shortcut: RowShortcut): Option.Option<() => Promise<void>> =>
 			Match.value(shortcut).pipe(
-				Match.when('toggle-queue', () => Option.some(actions.toggleQueue)),
+				Match.when('toggle-queue', () => actions.toggleQueue),
+				Match.when('move-up', () => moveBy('up')),
+				Match.when('move-down', () => moveBy('down')),
 				Match.exhaustive,
 			);
-		row
-			.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]
-			?.setAttribute('aria-keyshortcuts', 'Q');
+		const shortcuts = [
+			...Option.toArray(Option.as(actions.toggleQueue, 'Q')),
+			...Option.toArray(Option.as(actions.move, 'Alt+ArrowUp Alt+ArrowDown')),
+		];
+		Option.map(
+			Option.filter(
+				Option.fromNullable(row.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]),
+				() => shortcuts.length > 0,
+			),
+			(text) => text.setAttribute('aria-keyshortcuts', shortcuts.join(' ')),
+		);
 		this.renderEvents.registerDomEvent(row, 'keydown', (event) => {
 			Option.map(Option.flatMap(rowShortcut(event, event.target as HTMLElement), action), (run) => {
 				event.preventDefault();
@@ -2539,7 +2570,8 @@ class TavernView extends ItemView {
 		const button = focusable(
 			containerEl.createEl('button', {
 				cls: 'tavern-project-task-reorder-btn',
-				attr: { 'aria-label': `Move task ${direction}` },
+				// Alt+ArrowUp/Down moves the focused row, so the buttons stay out of the tab order.
+				attr: { 'aria-label': `Move task ${direction}`, tabindex: '-1' },
 			}),
 			direction,
 		);
@@ -2935,6 +2967,10 @@ class TavernView extends ItemView {
 				key: taskSelectionKey(task),
 			})),
 		);
+		const queueRows = selectedTasks.map((task, index) => ({
+			depth: depths[index] ?? 0,
+			key: taskSelectionKey(task),
+		}));
 		for (const [index, task] of selectedTasks.entries()) {
 			// A row nests only under a queued ancestor shown above it; otherwise it names its parent.
 			const depth = depths[index] ?? 0;
@@ -2998,7 +3034,22 @@ class TavernView extends ItemView {
 			this.renderEvents.registerDomEvent(removeButton, 'click', () => {
 				void remove();
 			});
-			this.bindRowShortcuts(row, { toggleQueue: remove });
+			this.bindRowShortcuts(row, {
+				// Only top-level rows move; nested rows follow their note order.
+				move: Option.some(depth).pipe(
+					Option.filter((level) => level === 0),
+					Option.as((direction: 'down' | 'up') =>
+						Option.match(queueMove(queueRows, taskSelectionKey(task), direction), {
+							onNone: () => Promise.resolve(),
+							onSome: ({ source, target }) =>
+								this.keepRowInPlace({ list: 'focus', row, task }, () =>
+									this.reorderTaskSelection(source, target),
+								),
+						}),
+					),
+				),
+				toggleQueue: Option.some(remove),
+			});
 		}
 	}
 

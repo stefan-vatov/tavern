@@ -60,4 +60,34 @@ const taskBreadcrumb = (base: string, parent: Option.Option<string>): string =>
 		onSome: (text) => `${base} › ${text}`,
 	});
 
-export { relativeTaskDepths, taskAncestors, taskBreadcrumb };
+/** A focus-queue row as shown: its selection key and its depth in the queue's nesting. */
+type QueueRow = { depth: number; key: string };
+
+/**
+ * The focus-queue reorder (move `source` before `target`) that moves a top-level row one place
+ * up or down among the top-level rows. Nested rows follow their note order, and the first or last
+ * top-level row has nowhere to go, so neither moves.
+ */
+const queueMove = (
+	rows: readonly QueueRow[],
+	key: string,
+	direction: 'down' | 'up',
+): Option.Option<{ source: string; target: string }> => {
+	const topLevel = rows.filter((row) => row.depth === 0).map((row) => row.key);
+	const index = topLevel.indexOf(key);
+	if (index < 0) {
+		return Option.none();
+	}
+	if (direction === 'up') {
+		return Option.map(Option.fromNullable(topLevel[index - 1]), (target) => ({
+			source: key,
+			target,
+		}));
+	}
+	return Option.map(Option.fromNullable(topLevel[index + 1]), (source) => ({
+		source,
+		target: key,
+	}));
+};
+
+export { queueMove, relativeTaskDepths, taskAncestors, taskBreadcrumb };

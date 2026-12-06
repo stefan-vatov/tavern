@@ -4168,6 +4168,89 @@ tavern: project
 		expect(files['04_Projects/Pi.md']).toContain('- [ ] Second task\n- [ ] First task');
 	});
 
+	it('should move the focused project task with Alt+ArrowUp and Alt+ArrowDown', async () => {
+		const files = {
+			'04_Projects/Pi.md': `---
+Title: Pi
+tavern: project
+---
+# Pi
+
+## Backlog
+
+- [ ] First task
+- [ ] Second task
+`,
+		};
+		const vault = createVault(files);
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: {
+				boardTaskKeys: [],
+				projectFolders: ['04_Projects'],
+				tavernName: 'Tavern',
+			},
+			vault,
+		});
+
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const root = rootElements.at(-1) as FakeElement;
+		const row = findByAriaLabel(root, 'Complete First task')!.parent!;
+		const text = findByClass(row, 'tavern-editable-task-text')!;
+		expect(text.attr['aria-keyshortcuts']).toBe('Q Alt+ArrowUp Alt+ArrowDown');
+		expect(findByAriaLabel(row, 'Move task down')?.attr.tabindex).toBe('-1');
+		expect(dragHandleFor(row).attr.tabindex).toBe('-1');
+		row.dispatch('keydown', { altKey: true, key: 'ArrowDown', target: text });
+		await vi.waitFor(() => expect(vault.modify).toHaveBeenCalledTimes(1));
+		expect(files['04_Projects/Pi.md']).toContain('- [ ] Second task\n- [ ] First task');
+	});
+
+	it('should move top-level focus queue rows with Alt+ArrowUp and Alt+ArrowDown', async () => {
+		const settings = {
+			boardTaskKeys: [
+				'04_Projects/Pi.md::backlog-1-build-board',
+				'04_Projects/Blogging.md::backlog-1-draft-post',
+			],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings,
+			vault: createVault({
+				'04_Projects/Blogging.md': OTHER_MARKDOWN,
+				'04_Projects/Pi.md': PROJECT_MARKDOWN,
+			}),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const focusRow = (index: number) =>
+			allElements(root).filter((element) => element.classes.has('tavern-focus-task'))[index]!;
+		const press = (index: number, key: string) =>
+			focusRow(index).dispatch('keydown', {
+				altKey: true,
+				key,
+				target: findByClass(focusRow(index), 'tavern-editable-task-text'),
+			});
+		press(0, 'ArrowUp');
+		press(1, 'ArrowDown');
+		press(0, 'ArrowDown');
+		await vi.waitFor(() =>
+			expect(settings.boardTaskKeys).toEqual([
+				'04_Projects/Blogging.md::backlog-1-draft-post',
+				'04_Projects/Pi.md::backlog-1-build-board',
+			]),
+		);
+		press(1, 'ArrowUp');
+		await vi.waitFor(() =>
+			expect(settings.boardTaskKeys).toEqual([
+				'04_Projects/Pi.md::backlog-1-build-board',
+				'04_Projects/Blogging.md::backlog-1-draft-post',
+			]),
+		);
+	});
+
 	it('should reorder project tasks by dropping one task after another', async () => {
 		const files = {
 			'04_Projects/Pi.md': `---
