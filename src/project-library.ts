@@ -179,6 +179,29 @@ const projectTasks = (library: ProjectLibrary): ProjectBoardTask[] =>
 		),
 	);
 
+/** Notes whose tasks the board can act on: the inbox first, then every project. */
+const taskNotes = (library: ProjectLibrary): ProjectSummary[] =>
+	library.inbox ? [library.inbox, ...library.projects] : library.projects;
+
+const noteOpenTaskCount = (summary: ProjectSummary | undefined): number =>
+	(summary?.note.sections ?? []).reduce(
+		(count, section) => count + section.tasks.filter((task) => !task.checked).length,
+		0,
+	);
+
+const inboxTaskBySelectionKey = (
+	library: ProjectLibrary,
+	key: string,
+): Option.Option<ProjectBoardTask> =>
+	Option.fromNullable(
+		projectTasks({ projects: library.inbox ? [library.inbox] : [] }).find(
+			(task) => taskSelectionKey(task) === key,
+		),
+	);
+
+const isInboxPath = (library: ProjectLibrary, path: string): boolean =>
+	library.inbox !== undefined && library.inbox.path === path;
+
 const selectedProjectTasks = (
 	library: ProjectLibrary,
 	selectedTaskKeys: string[],
@@ -370,10 +393,14 @@ export {
 	filterProjects,
 	filterTasks,
 	folderTitle,
+	inboxTaskBySelectionKey,
+	isInboxPath,
 	isInsideAnyFolder,
+	noteOpenTaskCount,
 	parentFolderPath,
 	projectTasks,
 	selectedProjectTasks,
+	taskNotes,
 	taskSelectionKey,
 	taskTreeKeys,
 };

@@ -17,14 +17,25 @@ import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
 	filterTasks,
+	inboxTaskBySelectionKey,
+	isInboxPath,
+	noteOpenTaskCount,
 	projectTasks,
+	taskNotes,
 	taskSelectionKey,
 	taskTreeKeys,
 	type ProjectBoardTask,
 	type ProjectLibrary,
 	type ProjectSummary,
 } from './project-library';
-import { inboxPath, isInboxNote } from './inbox';
+import {
+	INBOX_TASK_MIME,
+	inboxUnavailableMessage,
+	isInboxNote,
+	TASK_QUEUE_KEY_MIME,
+	taskDragKeyMime,
+	taskFilterCopy,
+} from './inbox';
 import { indentWidth, type ProjectTask } from './project-note';
 import {
 	projectMoveFolder,
@@ -44,7 +55,7 @@ import {
 	setVaultProjectFocused,
 	type ProjectVault,
 } from './project-vault';
-import { TAVERN_VIEW_TYPE } from './project-mode';
+import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
 import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import addTaskDeleteItems from './task-context-menu';
@@ -67,11 +78,9 @@ const LIST_RESIZE = {
 const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
 const DONE_SECTION_NAME = 'Done';
 const TASK_ID_MIME = 'text/plain';
-const TASK_QUEUE_KEY_MIME = 'application/x-tavern-task-key';
 const QUEUE_KEY_MIME = 'application/x-tavern-queue-key';
 const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
 const PROJECT_PATH_MIME = 'application/x-tavern-project-path';
-const INBOX_TASK_MIME = 'application/x-tavern-inbox-task';
 
 type ResizeConfig = {
 	cssVar: string;
@@ -108,8 +117,6 @@ type TavernViewState = {
 	selectedPath?: unknown;
 	sidebarCollapsedSections?: unknown;
 };
-
-type TavernBoardPage = 'global' | 'inbox' | 'project';
 
 class TavernView extends ItemView {
 	private dailyPane: DailyLogPane | undefined;
@@ -283,12 +290,8 @@ class TavernView extends ItemView {
 		// Older workspaces stored project-only views as note mode.
 		if (state.mode === 'note') {
 			this.boardPage = 'project';
-		} else if (
-			state.boardPage === 'global' ||
-			state.boardPage === 'inbox' ||
-			state.boardPage === 'project'
-		) {
-			this.boardPage = state.boardPage;
+		} else {
+			this.boardPage = parseBoardPage(state.boardPage) ?? this.boardPage;
 		}
 		if (typeof state.globalTaskQuery === 'string') {
 			this.globalTaskQuery = state.globalTaskQuery;
@@ -688,17 +691,20 @@ class TavernView extends ItemView {
 
 	/** Dropping an inbox task on a sidebar project sends its tree to that project's Backlog. */
 	private registerInboxTaskDropTarget(card: HTMLElement, project: ProjectSummary): void {
-		const carriesInboxTask = (event: DragEvent): boolean =>
-			event.dataTransfer?.types.includes(INBOX_TASK_MIME) ?? false;
+		const inboxTransfer = (event: DragEvent): Option.Option<DataTransfer> =>
+			Option.fromNullable(event.dataTransfer).pipe(
+				Option.filter((transfer) => transfer.types.includes(INBOX_TASK_MIME)),
+			);
+		const ignore = (): void => undefined;
 		this.renderEvents.registerDomEvent(card, 'dragover', (event) => {
-			if (!carriesInboxTask(event)) {
-				return;
-			}
-			event.stopPropagation();
-			if (event.dataTransfer) {
-				event.dataTransfer.dropEffect = 'move';
-			}
-			this.markDropTarget(event, card);
+			Option.match(inboxTransfer(event), {
+				onNone: ignore,
+				onSome: (transfer) => {
+					event.stopPropagation();
+					transfer.dropEffect = 'move';
+					this.markDropTarget(event, card);
+				},
+			});
 		});
 		this.renderEvents.registerDomEvent(card, 'dragleave', (event) => {
 			if (!card.contains(event.relatedTarget as Node | null)) {
@@ -706,17 +712,18 @@ class TavernView extends ItemView {
 			}
 		});
 		this.renderEvents.registerDomEvent(card, 'drop', (event) => {
-			if (!carriesInboxTask(event)) {
-				return;
-			}
-			event.preventDefault();
-			event.stopPropagation();
-			this.clearDropTarget(card);
-			const key = event.dataTransfer?.getData(INBOX_TASK_MIME) ?? '';
-			const task = this.inboxTasks().find((candidate) => taskSelectionKey(candidate) === key);
-			if (task) {
-				void this.moveInboxTaskToProject(task, project.path);
-			}
+			Option.match(inboxTransfer(event), {
+				onNone: ignore,
+				onSome: (transfer) => {
+					event.preventDefault();
+					event.stopPropagation();
+					this.clearDropTarget(card);
+					Option.match(inboxTaskBySelectionKey(this.library, transfer.getData(INBOX_TASK_MIME)), {
+						onNone: ignore,
+						onSome: (task) => void this.moveInboxTaskToProject(task, project.path),
+					});
+				},
+			});
 		});
 	}
 
@@ -1233,8 +1240,7 @@ class TavernView extends ItemView {
 		const header = card.createDiv('tavern-skill-header');
 		setIcon(header.createSpan('tavern-global-icon'), 'inbox');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Inbox' });
-		const tasks = this.library.inbox?.note.sections.flatMap((section) => section.tasks) ?? [];
-		this.renderProjectMeta(card, tasks.filter((task) => !task.checked).length);
+		this.renderProjectMeta(card, noteOpenTaskCount(this.library.inbox));
 		this.renderEvents.registerDomEvent(card, 'click', () => {
 			const animateDetail = this.boardPage !== 'inbox';
 			if (animateDetail) {
@@ -1252,11 +1258,9 @@ class TavernView extends ItemView {
 			card.addClass('is-selected');
 		}
 
-		const tasks = project.note.sections.flatMap((section) => section.tasks);
-		const openTaskCount = tasks.filter((task) => !task.checked).length;
 		const header = card.createDiv('tavern-skill-header');
 		header.createSpan({ cls: 'tavern-skill-name', text: project.title });
-		this.renderProjectMeta(card, openTaskCount);
+		this.renderProjectMeta(card, noteOpenTaskCount(project));
 		this.makeProjectCardDraggable(card, project);
 		this.registerInboxTaskDropTarget(card, project);
 
@@ -1366,25 +1370,15 @@ class TavernView extends ItemView {
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderSidebarToggle(right);
 		this.renderRefreshButton(right);
-		const path = inboxPath(this.deps.settings.projectFolders);
 		if (!inbox) {
 			containerEl.createDiv({
 				cls: 'tavern-detail-empty',
-				text: Option.match(path, {
-					onNone: () => 'Choose a project folder in Tavern settings to use the inbox.',
-					onSome: (inboxFile) =>
-						this.inboxError ??
-						`${inboxFile} is not a Tavern inbox. Add "tavern: inbox" to its frontmatter.`,
-				}),
+				text: inboxUnavailableMessage(this.deps.settings.projectFolders, this.inboxError),
 			});
 			return;
 		}
-		const tasks = inbox.note.sections.flatMap((section) => section.tasks);
 		const meta = toolbar.createDiv('tavern-detail-meta-bar');
-		meta.createSpan({
-			cls: 'tavern-meta-item',
-			text: `${tasks.filter((task) => !task.checked).length} open`,
-		});
+		meta.createSpan({ cls: 'tavern-meta-item', text: `${noteOpenTaskCount(inbox)} open` });
 		meta.createSpan({ cls: 'tavern-meta-item', text: inbox.path });
 		this.renderProjectLists(containerEl, inbox);
 	}
@@ -1568,7 +1562,7 @@ class TavernView extends ItemView {
 				list.empty();
 				this.renderProjectSections(list, project);
 			},
-			isInboxNote(project.note),
+			taskFilterCopy(project.note),
 		);
 		const list = body.createDiv('tavern-project-lists');
 		this.renderProjectSections(list, project);
@@ -1687,15 +1681,13 @@ class TavernView extends ItemView {
 		});
 	}
 
-	private renderProjectFilter(containerEl: HTMLElement, onInput: () => void, inbox: boolean): void {
+	private renderProjectFilter(
+		containerEl: HTMLElement,
+		onInput: () => void,
+		{ label, placeholder }: { label: string; placeholder: string },
+	): void {
 		const filterEl = containerEl.createDiv('tavern-project-filter');
 		setIcon(filterEl.createSpan('tavern-search-icon'), 'search');
-		let label = 'Filter project tasks';
-		let placeholder = 'Filter this project...';
-		if (inbox) {
-			label = 'Filter inbox tasks';
-			placeholder = 'Filter the inbox...';
-		}
 		const input = filterEl.createEl('input', {
 			attr: { 'aria-label': label },
 			cls: 'tavern-search-input tavern-project-filter-input',
@@ -1742,14 +1734,9 @@ class TavernView extends ItemView {
 		if (task.checked) {
 			taskEl.addClass('is-done');
 		}
-		const inbox = isInboxNote(project.note);
 		this.renderTaskDragHandle(taskEl, task.text, (event) => {
 			event.dataTransfer?.setData(TASK_ID_MIME, task.id);
-			if (inbox) {
-				event.dataTransfer?.setData(INBOX_TASK_MIME, taskSelectionKey(boardTask));
-			} else {
-				event.dataTransfer?.setData(TASK_QUEUE_KEY_MIME, taskSelectionKey(boardTask));
-			}
+			event.dataTransfer?.setData(taskDragKeyMime(project.note), taskSelectionKey(boardTask));
 			if (boardTask) {
 				this.rememberDailySource(event, boardTask);
 			}
@@ -1795,7 +1782,7 @@ class TavernView extends ItemView {
 		this.renderEditableTaskText(taskEl, task.text, { task: boardTask });
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
-		if (!inbox) {
+		if (!isInboxNote(project.note)) {
 			this.renderTaskPin(taskEl, boardTask);
 		}
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
@@ -2164,10 +2151,12 @@ class TavernView extends ItemView {
 				.setDisabled(!logExists)
 				.onClick(() => void this.sendTaskToLog(target, day));
 		});
-		const project = this.taskNotes().find((candidate) => candidate.path === target.projectPath);
+		const project = taskNotes(this.library).find(
+			(candidate) => candidate.path === target.projectPath,
+		);
 		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
 		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
-		if (project && isInboxNote(project.note)) {
+		if (isInboxPath(this.library, target.projectPath)) {
 			menu.addItem((item) => {
 				item
 					.setTitle('Move to project…')
@@ -2279,25 +2268,8 @@ class TavernView extends ItemView {
 		return 'chevron-down';
 	}
 
-	/** Notes whose tasks the board can act on: every project plus the inbox. */
-	private taskNotes(): ProjectSummary[] {
-		const { inbox, projects } = this.library;
-		if (inbox) {
-			return [inbox, ...projects];
-		}
-		return projects;
-	}
-
-	private inboxTasks(): ProjectBoardTask[] {
-		const { inbox } = this.library;
-		if (!inbox) {
-			return [];
-		}
-		return projectTasks({ projects: [inbox] });
-	}
-
 	private findBoardTask(projectPath: string, taskId: string): ProjectBoardTask | undefined {
-		const project = this.taskNotes().find((candidate) => candidate.path === projectPath);
+		const project = taskNotes(this.library).find((candidate) => candidate.path === projectPath);
 		const task = project?.note.sections
 			.flatMap((section) => section.tasks)
 			.find((candidate) => candidate.id === taskId);
@@ -2767,7 +2739,7 @@ class TavernView extends ItemView {
 
 	private projectTaskFromDrop(projectPath: string, event: DragEvent): ProjectBoardTask | undefined {
 		const taskId = event.dataTransfer?.getData(TASK_ID_MIME) ?? '';
-		return projectTasks({ projects: this.taskNotes() }).find(
+		return projectTasks({ projects: taskNotes(this.library) }).find(
 			(item) => item.projectPath === projectPath && item.id === taskId,
 		);
 	}

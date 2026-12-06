@@ -28,4 +28,56 @@ const inboxPath = (projectFolders: readonly string[]): Option.Option<string> =>
 const isInboxNote = (note: Pick<ProjectNote, 'frontmatter'>): boolean =>
 	note.frontmatter.tavern === TAVERN_INBOX_FRONTMATTER;
 
-export { INBOX_MARKDOWN, inboxPath, isInboxNote, TAVERN_INBOX_FRONTMATTER };
+/** Explains why the inbox page has no inbox to show. */
+const inboxUnavailableMessage = (
+	projectFolders: readonly string[],
+	creationError: string | null,
+): string =>
+	Option.match(inboxPath(projectFolders), {
+		onNone: () => 'Choose a project folder in Tavern settings to use the inbox.',
+		onSome: (path) =>
+			creationError ?? `${path} is not a Tavern inbox. Add "tavern: inbox" to its frontmatter.`,
+	});
+
+/** Drag data type naming a dragged inbox task; only project cards accept it. */
+const INBOX_TASK_MIME = 'application/x-tavern-inbox-task';
+/** Drag data type naming a dragged project task for the focus queue. */
+const TASK_QUEUE_KEY_MIME = 'application/x-tavern-task-key';
+
+/** Inbox drags identify themselves so project tasks cannot be dropped on project cards. */
+const taskDragKeyMime = (note: Pick<ProjectNote, 'frontmatter'>): string => {
+	if (isInboxNote(note)) {
+		return INBOX_TASK_MIME;
+	}
+	return TASK_QUEUE_KEY_MIME;
+};
+
+type TaskFilterCopy = { label: string; placeholder: string };
+
+const PROJECT_FILTER_COPY: TaskFilterCopy = {
+	label: 'Filter project tasks',
+	placeholder: 'Filter this project...',
+};
+const INBOX_FILTER_COPY: TaskFilterCopy = {
+	label: 'Filter inbox tasks',
+	placeholder: 'Filter the inbox...',
+};
+
+const taskFilterCopy = (note: Pick<ProjectNote, 'frontmatter'>): TaskFilterCopy => {
+	if (isInboxNote(note)) {
+		return INBOX_FILTER_COPY;
+	}
+	return PROJECT_FILTER_COPY;
+};
+
+export {
+	INBOX_MARKDOWN,
+	INBOX_TASK_MIME,
+	inboxPath,
+	inboxUnavailableMessage,
+	isInboxNote,
+	TAVERN_INBOX_FRONTMATTER,
+	TASK_QUEUE_KEY_MIME,
+	taskDragKeyMime,
+	taskFilterCopy,
+};

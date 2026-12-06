@@ -11,9 +11,27 @@ class InboxCreateError extends Data.TaggedError('InboxCreateError')<{
 
 const failure = (message: string) => (): InboxCreateError => new InboxCreateError({ message });
 
+const createInbox = (app: App, path: string): Effect.Effect<void, InboxCreateError> => {
+	const folder = parentFolderPath(path);
+	return Effect.tryPromise({
+		catch: failure(`Could not create the inbox folder ${folder}.`),
+		try: () => ensureFolder(app, folder, 'inbox'),
+	}).pipe(
+		// The vault root always exists.
+		Effect.when(() => folder !== ''),
+		Effect.zipRight(
+			Effect.tryPromise({
+				catch: failure(`Could not create ${path}.`),
+				try: () => app.vault.create(path, INBOX_MARKDOWN),
+			}),
+		),
+		Effect.asVoid,
+	);
+};
+
 /**
  * Creates the inbox note at the root of the first project folder when nothing
- * occupies that path. An existing note is never touched.
+ * occupies that path. An existing file there is never touched.
  */
 const ensureInbox = (
 	app: App,
@@ -22,21 +40,9 @@ const ensureInbox = (
 	Option.match(inboxPath(projectFolders), {
 		onNone: () => Effect.void,
 		onSome: (path) =>
-			Effect.gen(function* createInbox() {
-				if (app.vault.getAbstractFileByPath(path)) {
-					return;
-				}
-				const folder = parentFolderPath(path);
-				if (folder !== '') {
-					yield* Effect.tryPromise({
-						catch: failure(`Could not create the inbox folder ${folder}.`),
-						try: () => ensureFolder(app, folder, 'inbox'),
-					});
-				}
-				yield* Effect.tryPromise({
-					catch: failure(`Could not create ${path}.`),
-					try: () => app.vault.create(path, INBOX_MARKDOWN),
-				});
+			Option.match(Option.fromNullable(app.vault.getAbstractFileByPath(path)), {
+				onNone: () => createInbox(app, path),
+				onSome: () => Effect.void,
 			}),
 	});
 
