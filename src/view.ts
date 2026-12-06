@@ -902,6 +902,8 @@ class TavernView extends ItemView {
 			this.tooltipWhenClipped(chip, chip, project.title);
 			if (this.boardPage === 'project' && project.path === this.selectedPath) {
 				chip.addClass('is-selected');
+				// Like the sidebar card, the chip of the open project marks the current page.
+				chip.setAttribute('aria-current', 'page');
 			}
 			this.renderEvents.registerDomEvent(chip, 'click', (event) => {
 				const animateDetail =

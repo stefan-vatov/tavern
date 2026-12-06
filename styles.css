@@ -320,10 +320,11 @@
 	isolation: isolate;
 }
 /* "You are here": every sidebar destination gets the accent tint and an inset accent bar, drawn
-   with a shadow so nothing moves. Hover stays a neutral fill. */
+   with a shadow so nothing moves. Hover stays a neutral fill. The bar takes the contrast-clamped
+   accent, so even a white or pale accent stays visible at 3:1 or better. */
 .tavern-skill-card.is-selected {
 	background: var(--tavern-bg-selected);
-	box-shadow: inset 2px 0 0 var(--tavern-accent);
+	box-shadow: inset 2px 0 0 var(--tavern-accent-text);
 }
 .tavern-skill-header {
 	display: flex;
@@ -398,7 +399,7 @@
 	margin-bottom: 8px;
 }
 .tavern-global-card.is-selected {
-	border-color: color-mix(in srgb, var(--tavern-accent) 45%, var(--tavern-border));
+	border-color: color-mix(in srgb, var(--tavern-accent-text) 45%, var(--tavern-border));
 	background: color-mix(in srgb, var(--interactive-accent) 14%, var(--tavern-card));
 }
 .tavern-global-card .tavern-skill-name {
@@ -2223,7 +2224,7 @@
 	color: var(--tavern-text);
 }
 .tavern-container .tavern-focused-chip.is-selected {
-	border-color: var(--tavern-accent);
+	border-color: var(--tavern-accent-text);
 	background: var(--tavern-bg-selected);
 	color: var(--tavern-text);
 }

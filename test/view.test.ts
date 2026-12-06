@@ -2430,11 +2430,13 @@ tavern: project
 		expect((strip as unknown as { hidden: boolean }).hidden).toBe(false);
 		const chip = findByClass(strip, 'tavern-focused-chip')!;
 		expect(chip.text).toBe('Pi');
+		expect(chip.attr['aria-current']).toBeUndefined();
 		chip.focusVisible = true;
 		chip.focus();
 		chip.dispatch('click', { detail: 0 });
 		const selected = findByClass(root, 'tavern-focused-chip')!;
 		expect(selected.hasClass('is-selected')).toBe(true);
+		expect(selected.attr['aria-current']).toBe('page');
 		expect(fakeDocument.activeElement).toBe(selected);
 		files['04_Projects/Pi.md'] = PROJECT_MARKDOWN;
 		await view.refreshProjects();
