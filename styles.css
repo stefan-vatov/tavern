@@ -710,6 +710,16 @@
 		background: var(--tavern-divider);
 	}
 }
+/* Engines without scroll-state queries (before Chromium 133) cannot tell when a header is stuck, so
+   its cover stays on: rows never show through a stuck header, at the cost of the hairline. */
+@supports not (container-type: scroll-state) {
+	.tavern-project-section-header::before {
+		z-index: -1;
+		inset: calc(-1 * var(--tavern-sticky-cover)) calc(-1 * var(--tavern-detail-gutter-end, 0px)) 0
+			calc(-1 * var(--tavern-detail-gutter, 0px));
+		background: var(--tavern-bg);
+	}
+}
 .tavern-project-section-heading {
 	position: relative;
 	display: flex;
@@ -1699,6 +1709,14 @@
 		inset: -8px calc(-1 * var(--tavern-log-gutter, 28px)) -4px -18px;
 		background: var(--tavern-bg);
 		box-shadow: 0 1px 0 var(--tavern-divider);
+	}
+}
+/* Without scroll-state queries the cover stays on, over the heading row and its gutters only, so
+   it never hides the row above a resting heading. */
+@supports not (container-type: scroll-state) {
+	.tavern-daily-heading.is-level-3::before {
+		inset: 0 calc(-1 * var(--tavern-log-gutter, 28px)) -4px -18px;
+		background: var(--tavern-bg);
 	}
 }
 .tavern-daily-text {
