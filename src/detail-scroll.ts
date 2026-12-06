@@ -20,4 +20,13 @@ const restoredScrollTop = (saved: Option.Option<DetailScroll>, key: string): num
 const anchoredScrollTop = (scrollTop: number, anchorTop: number, rowTop: number): number =>
 	scrollTop + rowTop - anchorTop;
 
-export { anchoredScrollTop, detailPageKey, restoredScrollTop };
+const NO_SLACK = 0;
+
+/**
+ * Extra bottom space a rebuilt list needs so it can still scroll to `scrollTop`: a section that
+ * collapsed at the bottom would otherwise clamp the scroll and move the clicked header.
+ */
+const scrollSlack = (scrollTop: number, scrollHeight: number, clientHeight: number): number =>
+	Math.max(NO_SLACK, scrollTop - Math.max(NO_SLACK, scrollHeight - clientHeight));
+
+export { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack };

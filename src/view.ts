@@ -19,7 +19,7 @@ import {
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
-import { anchoredScrollTop, detailPageKey, restoredScrollTop } from './detail-scroll';
+import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { resizedWidth, type ResizeDirection } from './resize-width';
 import { projectTaskHasChildren } from './project-actions';
@@ -800,6 +800,10 @@ class TavernView extends ItemView {
 
 	private renderList(containerEl: HTMLElement, onQueryChange: () => void): void {
 		const focus = captureFocus(containerEl, this.rowFocusIdentity);
+		// The rail keeps its scroll through a rebuild, and the card or header that was clicked
+		// stays under the pointer even when a collapsing section shortens the rail.
+		const { scrollTop } = containerEl;
+		const anchorTop = this.focusedTopIn(containerEl);
 		containerEl.empty();
 		containerEl.addClass('tavern-list');
 
@@ -812,7 +816,26 @@ class TavernView extends ItemView {
 		this.renderListItems(itemsEl);
 		this.renderNewProjectButton(containerEl);
 		restoreFocus(containerEl, focus, this.rowFocusIdentity);
+		containerEl.scrollTop = scrollTop;
+		const target = Option.match(Option.all([anchorTop, this.focusedTopIn(containerEl)]), {
+			onNone: () => scrollTop,
+			onSome: ([before, after]) => anchoredScrollTop(containerEl.scrollTop, before, after),
+		});
+		// Space below the cards lets the rail keep the target even after it got shorter.
+		const slack = scrollSlack(target, containerEl.scrollHeight, containerEl.clientHeight);
+		if (slack > 0) {
+			itemsEl.style.setProperty('margin-bottom', `${slack}px`);
+		}
+		containerEl.scrollTop = target;
 		onQueryChange();
+	}
+
+	/** The viewport top of the focused element inside a container, if focus is there. */
+	private focusedTopIn(containerEl: HTMLElement): Option.Option<number> {
+		return Option.fromNullable(containerEl.ownerDocument.activeElement).pipe(
+			Option.filter((active) => active !== containerEl && containerEl.contains(active)),
+			Option.map((active) => active.getBoundingClientRect().top),
+		);
 	}
 
 	private renderNewProjectButton(containerEl: HTMLElement): void {
