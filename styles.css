@@ -28,6 +28,11 @@
 	--tavern-error: color-mix(in oklab, var(--text-error) 85%, var(--text-normal));
 	/* One keyboard focus ring for every control. */
 	--tavern-focus-ring: var(--tavern-accent-text);
+	/* Three radii from the theme, plus a pill for chips. */
+	--tavern-radius-s: var(--radius-s);
+	--tavern-radius-m: var(--radius-m);
+	--tavern-radius-input: var(--input-radius);
+	--tavern-radius-pill: 999px;
 	--tavern-indent: 20px;
 	--tavern-indent-levels: 5;
 	--tavern-motion-fast: 120ms;
@@ -203,7 +208,7 @@
 	margin: 0;
 	padding: 9px 10px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-input);
 	outline: none;
 	background: var(--tavern-field);
 	color: var(--tavern-text);
@@ -229,7 +234,7 @@
 	margin: 0;
 	padding: 7px 9px 6px;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-s);
 	cursor: pointer;
 	position: relative;
 	isolation: isolate;
@@ -264,32 +269,27 @@
 .tavern-daily-date-chip {
 	display: inline-flex;
 	align-items: center;
-	padding: 4px 9px;
-	border: 1px solid var(--tavern-border);
-	border-radius: 12px;
-	background: transparent;
-	color: var(--tavern-text-subtle);
+	padding: 5px 10px;
+	border: 0;
+	border-radius: var(--tavern-radius-pill);
+	background: var(--tavern-bg-hover);
+	color: var(--tavern-text-muted);
 	font-size: 11px;
+	font-variant-numeric: tabular-nums;
 	line-height: 1;
 }
 .tavern-meta-item {
 	white-space: nowrap;
 }
 .tavern-skill-meta .tavern-meta-item {
-	padding: 3px 8px;
-	border: 1px solid var(--tavern-border);
-	border-radius: 10px;
-	background: transparent;
-	color: var(--tavern-text-subtle);
-	font-size: 11px;
-	line-height: 1;
+	padding: 4px 9px;
 }
 .tavern-global-card {
 	display: block;
 	margin-bottom: 18px;
 	padding: 10px 10px 9px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-m);
 	background: var(--tavern-card);
 }
 .tavern-global-card:has(+ .tavern-inbox-card) {
@@ -309,13 +309,13 @@
 }
 .tavern-global-card .tavern-meta-item {
 	padding: 0;
-	border: 0;
+	background: transparent;
 	color: var(--tavern-text-subtle);
 }
 .tavern-sidebar-section {
 	margin-top: 17px;
 	margin-bottom: 0;
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-m);
 	transition: background-color 120ms ease-out;
 }
 .tavern-sidebar-section.is-drop-target {
@@ -360,11 +360,12 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 2px 6px;
-	border: 1px solid var(--tavern-border);
-	border-radius: 999px;
-	color: var(--tavern-text-subtle);
+	padding: 3px 7px;
+	border-radius: var(--tavern-radius-pill);
+	background: var(--tavern-bg-hover);
+	color: var(--tavern-text-muted);
 	font-size: 9px;
+	font-variant-numeric: tabular-nums;
 	line-height: 13px;
 }
 .tavern-sidebar-section-chevron {
@@ -425,7 +426,7 @@
 	height: 26px;
 	padding: 0;
 	border: 1px solid transparent;
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-s);
 	color: var(--tavern-text-muted);
 	background: transparent;
 	opacity: 0;
@@ -519,11 +520,12 @@
 	text-transform: uppercase;
 }
 .tavern-project-section-count {
-	padding: 2px 8px;
-	border: 1px solid var(--tavern-border);
-	border-radius: 999px;
-	color: var(--tavern-text-subtle);
+	padding: 3px 9px;
+	border-radius: var(--tavern-radius-pill);
+	background: var(--tavern-bg-hover);
+	color: var(--tavern-text-muted);
 	font-size: 10px;
+	font-variant-numeric: tabular-nums;
 	line-height: 15px;
 }
 .tavern-container .tavern-project-section-toggle {
@@ -535,7 +537,7 @@
 	height: 20px;
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	opacity: 0;
@@ -607,7 +609,7 @@
 	height: 17px;
 	margin: 0;
 	border: 1px solid var(--tavern-text-muted);
-	border-radius: 2px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	box-shadow: none;
 	cursor: pointer;
@@ -661,7 +663,7 @@
 }
 .tavern-editable-task-text {
 	cursor: text;
-	border-radius: 3px;
+	border-radius: var(--tavern-radius-s);
 }
 .tavern-task-link {
 	color: var(--tavern-link);
@@ -692,7 +694,7 @@
 	height: 26px;
 	padding: 3px 7px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-input);
 	outline: none;
 	box-shadow: none;
 	background: var(--tavern-field);
@@ -709,7 +711,7 @@
 	height: 28px;
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-subtle);
 	opacity: 0;
@@ -736,7 +738,7 @@
 	height: auto;
 	padding: 5px 9px;
 	border: 1px solid var(--tavern-border-strong);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	font-size: 11px;
@@ -774,7 +776,7 @@
 	height: 24px;
 	padding: 0;
 	border: 1px solid var(--tavern-border);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-s);
 	background: var(--tavern-field);
 	color: var(--tavern-text-muted);
 }
@@ -825,7 +827,7 @@
 	height: 28px;
 	padding: 4px 8px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-input);
 	background: var(--tavern-field);
 	color: var(--tavern-text);
 	font-size: 12px;
@@ -858,7 +860,7 @@
 
 .tavern-focus-queue {
 	border: 1px solid var(--tavern-border);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-m);
 	background: transparent;
 }
 .tavern-container .tavern-focus-queue-header {
@@ -871,7 +873,7 @@
 	margin: 0;
 	padding: 14px 12px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-m);
 	background: transparent;
 	text-align: left;
 }
@@ -908,7 +910,7 @@
 	min-height: 57px;
 	padding: 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-subtle);
 	font-size: 12px;
@@ -938,7 +940,7 @@
 	max-height: 100%;
 	padding: 14px 24px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 8px;
+	border-radius: var(--tavern-radius-m);
 	background: var(--tavern-bg);
 	box-shadow: var(--shadow-l);
 }
@@ -977,7 +979,7 @@
 	height: 28px;
 	padding: 5px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-s);
 	background: var(--tavern-field);
 	color: var(--tavern-text);
 }
@@ -1142,7 +1144,7 @@
 	height: auto;
 	padding: 2px 6px;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-subtle);
 	font: inherit;
@@ -1154,7 +1156,7 @@
 	margin-left: auto;
 	padding: 4px 10px;
 	border: 1px solid var(--tavern-border-strong);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-s);
 	color: var(--tavern-text-muted);
 	font-size: 11px;
 }
@@ -1163,7 +1165,7 @@
 	margin-left: auto;
 	padding: 4px 10px;
 	border: 1px solid var(--tavern-border-strong);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	font-size: 11px;
@@ -1292,7 +1294,7 @@
 	margin-top: 12px;
 	margin-bottom: 8px;
 	padding: 5px 7px;
-	border-radius: 4px;
+	border-radius: var(--tavern-radius-s);
 }
 .tavern-daily-add-task::before {
 	content: '+';
@@ -1332,7 +1334,7 @@
 	margin-top: 12px;
 	padding: 6px 10px;
 	border: 1px solid var(--tavern-border-strong);
-	border-radius: 5px;
+	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	font-size: 12px;
@@ -1406,7 +1408,7 @@
 	height: 14px;
 	flex: 0 0 14px;
 	border: 1px solid var(--background-modifier-border);
-	border-radius: 3px;
+	border-radius: var(--tavern-radius-s);
 }
 
 .tavern-task-draft .tavern-editable-task-text {
@@ -1435,7 +1437,7 @@
 	padding: 8px 10px;
 	justify-content: center;
 	border: 1px solid var(--tavern-border);
-	border-radius: 6px;
+	border-radius: var(--tavern-radius-s);
 	background: var(--tavern-rail-bg);
 	/* Fill the padding strip below the sticky button and fade the rows scrolling under it. */
 	box-shadow:
@@ -1474,7 +1476,7 @@
 	height: 22px;
 	padding: 0 9px;
 	border: 1px solid var(--tavern-border);
-	border-radius: 11px;
+	border-radius: var(--tavern-radius-pill);
 	background: transparent;
 	color: var(--tavern-text-muted);
 	font-size: 12px;
