@@ -1420,6 +1420,7 @@
 	overflow: hidden;
 }
 .tavern-daily-header {
+	container: tavern-daily-header / inline-size;
 	flex-shrink: 0;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
@@ -1431,8 +1432,9 @@
 }
 .tavern-daily-date-nav {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
+	gap: 0 8px;
 	margin-top: 13px;
 	color: #777d85;
 	font-size: 12px;
@@ -1478,6 +1480,34 @@
 }
 .tavern-container .tavern-daily-move-unresolved[hidden] {
 	display: none;
+}
+.tavern-container .tavern-daily-date-step,
+.tavern-container .tavern-daily-today {
+	flex-shrink: 0;
+}
+/* Too narrow for one line: the bulk move drops below, so Today keeps its slot at the end. */
+@container tavern-daily-header (max-width: 460px) {
+	.tavern-daily-date-nav::after {
+		content: '';
+		flex-basis: 100%;
+		order: 1;
+	}
+	.tavern-container .tavern-daily-move-unresolved {
+		order: 2;
+		margin-top: 8px;
+		margin-left: 0;
+	}
+	.tavern-container .tavern-daily-move-unresolved:not([hidden]) + .tavern-daily-today {
+		margin-left: auto;
+	}
+	.tavern-daily-date-label {
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: 18ch;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }
 .tavern-container .tavern-daily-today:hover,
 .tavern-container .tavern-daily-move-unresolved:hover,
