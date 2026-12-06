@@ -22,13 +22,14 @@
 	/* Placeholders, disabled controls and done text only. */
 	--tavern-text-faint: var(--text-faint);
 	--tavern-accent: var(--interactive-accent);
-	/* Accent-coloured text: mostly text colour with an accent share small enough that it stays at
-	   4.5:1 whatever accent the user picks, even one as light (or, in dark themes, as dark) as the page. */
-	--tavern-accent-share: 35%;
-	--tavern-accent-text: color-mix(
-		in oklab,
-		var(--text-accent) var(--tavern-accent-share),
-		var(--text-normal)
+	/* Accent-coloured text: the theme accent's own hue and chroma, with its lightness clamped so it
+	   stays at 4.5:1 whatever accent the user picks, even one as light (or, in dark themes, as dark)
+	   as the page. Light themes cap the lightness; dark themes raise it to a floor. */
+	--tavern-accent-text-min-l: 0;
+	--tavern-accent-text-max-l: 0.47;
+	--tavern-accent-text: oklch(
+		from var(--text-accent)
+			clamp(var(--tavern-accent-text-min-l), l, var(--tavern-accent-text-max-l)) c h
 	);
 	--tavern-accent-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
@@ -63,8 +64,8 @@
 }
 
 .theme-dark .workspace-leaf-content[data-type='tavern-view'] {
-	/* A dark page leaves less room below the text colour for a dark accent. */
-	--tavern-accent-share: 25%;
+	--tavern-accent-text-min-l: 0.75;
+	--tavern-accent-text-max-l: 1;
 }
 
 .workspace-leaf-content[data-type='tavern-view'] .view-header {
