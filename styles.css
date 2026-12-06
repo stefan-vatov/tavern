@@ -1838,21 +1838,23 @@
 	font-size: var(--tavern-text-sm);
 }
 /* The primary action of an empty day. */
+/* The primary action is filled with the contrast-clamped accent and lettered in the page colour,
+   so its label keeps 4.5:1 for any accent, where Obsidian's own accent button can fall to 3.4:1. */
 .tavern-container .tavern-daily-create {
 	height: 28px;
 	margin-top: 12px;
 	padding: 0 12px;
-	border: 1px solid var(--tavern-accent);
+	border: 1px solid var(--tavern-accent-text);
 	border-radius: var(--tavern-radius-s);
-	background: var(--tavern-accent);
-	color: var(--text-on-accent);
+	background: var(--tavern-accent-text);
+	color: var(--tavern-bg);
 	font-size: var(--tavern-text-sm);
 	font-weight: 500;
 }
 .tavern-container .tavern-daily-create:hover {
-	border-color: var(--interactive-accent-hover);
-	background: var(--interactive-accent-hover);
-	color: var(--text-on-accent);
+	border-color: color-mix(in srgb, var(--tavern-accent-text) 85%, var(--tavern-text));
+	background: color-mix(in srgb, var(--tavern-accent-text) 85%, var(--tavern-text));
+	color: var(--tavern-bg);
 }
 .tavern-container .tavern-filter-clear {
 	height: 24px;
