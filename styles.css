@@ -728,15 +728,22 @@
 .tavern-focus-task.is-dragging-task {
 	opacity: 0.45;
 }
+/* One continuous rail per ancestor level, each under that ancestor's checkbox centre. The rails
+   run through the row dividers so a subtree reads as one block. */
 .tavern-project-task.is-nested::before,
 .tavern-focus-task.is-nested::before {
 	content: '';
 	position: absolute;
-	top: 4px;
-	bottom: 4px;
-	left: calc(8px + var(--tavern-indent-offset) - 13px);
-	width: 1px;
-	background: var(--tavern-border-strong);
+	top: -1px;
+	bottom: 0;
+	left: calc(8px + var(--checkbox-size) / 2 - 0.5px);
+	width: var(--tavern-indent-offset);
+	background: repeating-linear-gradient(
+		to right,
+		var(--tavern-border-strong) 0 1px,
+		transparent 1px var(--tavern-indent)
+	);
+	pointer-events: none;
 }
 .tavern-container input[type='checkbox'] {
 	/* Obsidian's own checkbox (size, radius, accent fill and tick), with a firmer resting border. */
@@ -1465,6 +1472,7 @@
 	top: 0;
 	bottom: 0;
 	left: calc(min(var(--tavern-task-depth) * 16px, 128px));
+	width: 1px;
 	background: var(--tavern-border-strong);
 }
 .tavern-daily-task .tavern-task-drag-handle {
