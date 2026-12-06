@@ -931,6 +931,8 @@
 	overflow: visible;
 }
 .tavern-container .tavern-task-edit-input {
+	/* Obsidian shows an aria-label as a hover tooltip; the field only repeats the task it edits. */
+	--no-tooltip: true;
 	/* The field sits exactly on the resting text: its padding and border hang outside the line,
 	   so the words keep their place and nothing below moves. */
 	display: block;

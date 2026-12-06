@@ -2053,11 +2053,10 @@ tavern: project
 		}
 		expect(overlayInput.focused).toBe(true);
 		const dialog = findByClass(root, 'tavern-search-overlay-panel')!;
-		expect(dialog.attr).toMatchObject({
-			'aria-label': 'Search tasks',
-			'aria-modal': 'true',
-			role: 'dialog',
-		});
+		expect(dialog.attr).toMatchObject({ 'aria-modal': 'true', role: 'dialog' });
+		// Named without an aria-label, which Obsidian would show as a tooltip over the dialog.
+		expect(dialog.attr['aria-label']).toBeUndefined();
+		expect(accessibleName(dialog)).toBe('Search tasks');
 		expect(findByClass(root, 'tavern-search-results')?.attr.role).toBe('list');
 		const panels = root.children.filter((child) => !child.hasClass('tavern-search-overlay'));
 		expect(panels.length).toBeGreaterThan(0);

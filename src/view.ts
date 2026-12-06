@@ -1321,13 +1321,14 @@ class TavernView extends ItemView {
 		events.registerDomEvent(overlay, 'keydown', closeOnEscape, { capture: true });
 		events.registerDomEvent(overlay, 'click', () => this.closeSearchOverlay());
 		const panel = overlay.createDiv({
-			attr: { 'aria-label': 'Search tasks', 'aria-modal': 'true', role: 'dialog' },
+			attr: { 'aria-modal': 'true', role: 'dialog' },
 			cls: 'tavern-search-overlay-panel',
 		});
+		// Named through labelledby: an aria-label shows as a tooltip over the dialog's empty space.
+		this.labels.label(panel, ['Search tasks']);
 		events.registerDomEvent(panel, 'click', (event) => event.stopPropagation());
 		const input = focusable(
 			panel.createEl('input', {
-				attr: { 'aria-label': 'Search Tavern tasks' },
 				cls: 'tavern-search-input tavern-search-overlay-input',
 				placeholder: 'Search tasks…',
 				type: 'text',
@@ -1336,13 +1337,14 @@ class TavernView extends ItemView {
 			'search-input',
 		);
 		this.searchInput = input;
+		this.labels.label(input, ['Search Tavern tasks']);
 		events.registerDomEvent(input, 'keydown', closeOnEscape);
 		events.registerDomEvent(input, 'input', () => {
 			this.query = input.value;
 			void this.requestTaskSearch();
 		});
 		this.searchResults = panel.createDiv('tavern-search-results');
-		this.searchResults.setAttribute('aria-label', 'Task search results');
+		this.labels.label(this.searchResults, ['Task search results']);
 		this.searchResults.setAttribute('role', 'list');
 		this.setBoardInert(true);
 		input.focus();
@@ -1490,10 +1492,10 @@ class TavernView extends ItemView {
 		const results = this.searchResults;
 		const focus = captureFocus(results, this.rowFocusIdentity);
 		this.clearSearchRows();
-		this.searchResults.setAttribute(
-			'aria-label',
+		// Hovering a result would show an aria-label as a tooltip, so the count names the list instead.
+		this.labels.label(this.searchResults, [
 			`${countLabel(result.total, 'matching open task')}. Showing ${tasks.length}.`,
-		);
+		]);
 		this.searchPresentationKey = key;
 		const previous = this.renderEvents;
 		this.renderEvents = this.searchRowEvents!;
