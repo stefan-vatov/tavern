@@ -1,3 +1,15 @@
+# [1.16.0](https://github.com/stefan-vatov/tavern/compare/1.15.0...1.16.0) (2026-12-06)
+
+### Bug Fixes
+
+- **a11y:** derive the focus ring from the theme accent ([8806317](https://github.com/stefan-vatov/tavern/commit/88063178dec46c133d834e6f61ebf0eaa7b8ffcb))
+- **view:** keep the moved row in place when a vault refresh takes over ([9643ff7](https://github.com/stefan-vatov/tavern/commit/9643ff7d7898a392cf9784e1670b161af900b6eb))
+
+### Features
+
+- **theme:** take every colour from the active obsidian theme ([23b12df](https://github.com/stefan-vatov/tavern/commit/23b12df3961d98262f5cc6b9222597d10380adf6))
+- **theme:** use the obsidian interface font ([8d5a2a9](https://github.com/stefan-vatov/tavern/commit/8d5a2a9f04b3c07a3a63fcd76fc1fafd7e5483bd))
+
 # [1.15.0](https://github.com/stefan-vatov/tavern/compare/1.14.1...1.15.0) (2026-12-06)
 
 ### Bug Fixes
