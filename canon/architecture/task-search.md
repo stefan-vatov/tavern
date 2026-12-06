@@ -43,6 +43,13 @@ does not alter current-content mutation or persistence failure contracts.
 
 ## Input, results and lifetime
 
+The overlay opens from the sidebar search field on click, typing, ArrowDown or
+Enter, and from the task-search command; focus alone never opens it, so Tab
+can pass through the sidebar. While open it is a modal dialog: the sidebar,
+board and Captain's Log behind it take neither keyboard focus nor pointer
+input. Escape or a click outside the panel dismisses it and returns focus to
+the sidebar search field; opening a result's project does not move focus there.
+
 Keep the search input stable while typing, deleting, composing or receiving
 results. Echo its query immediately; do not await search or refocus/recreate the
 input for each reply. Covered board content is independent of query changes and

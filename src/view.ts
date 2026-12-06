@@ -865,9 +865,7 @@ class TavernView extends ItemView {
 			type: 'text',
 			value: this.query,
 		});
-		this.renderEvents.registerDomEvent(input, 'focus', () => {
-			this.openSearchOverlay();
-		});
+		// Focus alone never opens search, so Tab can pass through the sidebar.
 		this.renderEvents.registerDomEvent(input, 'click', () => {
 			this.openSearchOverlay();
 		});
@@ -881,6 +879,9 @@ class TavernView extends ItemView {
 				event.stopImmediatePropagation();
 				event.stopPropagation();
 				this.closeSearchOverlay();
+			} else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+				event.preventDefault();
+				this.openSearchOverlay();
 			}
 		});
 	}
@@ -915,7 +916,9 @@ class TavernView extends ItemView {
 			return;
 		}
 		const shouldRerender = rerenderShell && (this.searchOverlayOpen || this.query.length > 0);
+		const wasOpen = this.searchOverlayOpen;
 		this.searchOverlayOpen = false;
+		this.setBoardInert(false);
 		this.searchSession += 1;
 		this.searchGeneration += 1;
 		this.searchAbort?.abort();
@@ -940,6 +943,21 @@ class TavernView extends ItemView {
 		this.popSearchOverlayScope();
 		if (shouldRerender) {
 			this.renderShell();
+		}
+		// Dismissing search hands focus back to the field it opens from.
+		if (rerenderShell && wasOpen) {
+			this.listEl
+				?.querySelectorAll<HTMLInputElement>('.tavern-search-input')[0]
+				?.focus({ preventScroll: true });
+		}
+	}
+
+	/** While search is open, the board behind it takes neither focus nor clicks. */
+	private setBoardInert(inert: boolean): void {
+		for (const panel of Array.from(this.contentEl.children) as HTMLElement[]) {
+			if (panel !== this.searchOverlayEl) {
+				panel.inert = inert;
+			}
 		}
 	}
 
@@ -1028,7 +1046,10 @@ class TavernView extends ItemView {
 		};
 		events.registerDomEvent(overlay, 'keydown', closeOnEscape, { capture: true });
 		events.registerDomEvent(overlay, 'click', () => this.closeSearchOverlay());
-		const panel = overlay.createDiv('tavern-search-overlay-panel');
+		const panel = overlay.createDiv({
+			attr: { 'aria-label': 'Search tasks', 'aria-modal': 'true', role: 'dialog' },
+			cls: 'tavern-search-overlay-panel',
+		});
 		events.registerDomEvent(panel, 'click', (event) => event.stopPropagation());
 		const input = panel.createEl('input', {
 			attr: { 'aria-label': 'Search Tavern tasks' },
@@ -1045,6 +1066,8 @@ class TavernView extends ItemView {
 		});
 		this.searchResults = panel.createDiv('tavern-search-results');
 		this.searchResults.setAttribute('aria-label', 'Task search results');
+		this.searchResults.setAttribute('role', 'list');
+		this.setBoardInert(true);
 		input.focus();
 		void this.requestTaskSearch();
 	}
@@ -1212,6 +1235,7 @@ class TavernView extends ItemView {
 
 	private renderTaskSearchResult(containerEl: HTMLElement, task: ProjectBoardTask): void {
 		const row = containerEl.createDiv('tavern-project-task tavern-search-task');
+		row.setAttribute('role', 'listitem');
 		row.setAttribute('data-tavern-row', taskRowId('search', task));
 		// Results are ranked, not a tree: every row sits flat and names its parent instead.
 		this.applyTaskNesting(row, 0);

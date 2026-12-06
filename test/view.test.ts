@@ -1710,12 +1710,25 @@ tavern: project
 		searchInput.dispatch('keydown', { key: 'Escape', preventDefault: vi.fn() });
 		expect(findByClass(root, 'tavern-search-overlay')).toBeUndefined();
 
+		// Tabbing into the field leaves search closed; ArrowDown opens it.
 		searchInput.dispatch('focus');
+		expect(findByClass(root, 'tavern-search-overlay')).toBeUndefined();
+		searchInput.dispatch('keydown', { key: 'ArrowDown', preventDefault: vi.fn() });
 		const overlayInput = findByAriaLabel(root, 'Search Tavern tasks');
 		if (!overlayInput) {
 			throw new Error('overlay input was not rendered');
 		}
 		expect(overlayInput.focused).toBe(true);
+		const dialog = findByClass(root, 'tavern-search-overlay-panel')!;
+		expect(dialog.attr).toMatchObject({
+			'aria-label': 'Search tasks',
+			'aria-modal': 'true',
+			role: 'dialog',
+		});
+		expect(findByClass(root, 'tavern-search-results')?.attr.role).toBe('list');
+		const panels = root.children.filter((child) => !child.hasClass('tavern-search-overlay'));
+		expect(panels.length).toBeGreaterThan(0);
+		expect(panels.every((panel) => panel.inert)).toBe(true);
 		overlayInput.dispatch('keydown', { key: 'Enter', preventDefault: vi.fn() });
 		expect(findByClass(root, 'tavern-search-overlay')).toBeDefined();
 		const inputStopImmediatePropagation = vi.fn();
@@ -1730,6 +1743,10 @@ tavern: project
 			(element) => element.tag === 'input' && element.type === 'text',
 		);
 		expect(clearedSearchInput?.value).toBe('');
+		// Dismissing search frees the board and returns focus to the sidebar field.
+		expect(panels.some((panel) => panel.inert)).toBe(false);
+		expect(fakeDocument.activeElement).toBe(clearedSearchInput);
+		expect(findByClass(root, 'tavern-search-overlay')).toBeUndefined();
 	});
 
 	it('should render empty and no-match global search states without filtering the sidebar', async () => {
@@ -1755,7 +1772,7 @@ tavern: project
 			throw new Error('search input was not rendered');
 		}
 
-		searchInput.dispatch('focus');
+		searchInput.dispatch('click');
 		expect(textValues(findByClass(root, 'tavern-search-overlay') as FakeElement)).toContain(
 			'Start typing to search open tasks.',
 		);
