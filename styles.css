@@ -709,6 +709,14 @@
 .tavern-search-task {
 	--tavern-row-pad: 4px;
 }
+/* A nested Available task shares its parent's project, so it drops the repeated name. */
+.tavern-global-task.is-nested {
+	--tavern-row-pad: 9px;
+	min-height: 39px;
+}
+.tavern-global-task.is-nested .tavern-global-task-project {
+	display: none;
+}
 /* Every control in a task row is centred on the 20px first line of text. */
 :is(.tavern-project-task, .tavern-focus-task):not(.tavern-daily-task)
 	> :is(input[type='checkbox'], .tavern-task-draft-checkbox) {
