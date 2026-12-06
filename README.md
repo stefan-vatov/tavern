@@ -83,7 +83,7 @@ search results, and the daily log:
 
 - **Ctrl+Enter** creates a sibling underneath and focuses it.
 - **Shift+Enter** creates a nested subitem and focuses it.
-- **Enter** leaves the text and focus unchanged.
+- **Enter** saves the edit and leaves the field.
 - **Escape** cancels the editing session.
 
 The bottom **Add a todo…** and **Add task to…** fields stay available even

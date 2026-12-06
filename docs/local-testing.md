@@ -287,7 +287,7 @@ app shell, use this checklist:
 - Drag a task by its handle from the project, available-task, search-result, and
   focus-queue lists. Verify dragging from the row text does not start a move.
 - Click task text to open inline editing; Ctrl+Enter creates a sibling,
-  Shift+Enter creates a child, bare Enter does nothing, and Escape cancels.
+  Shift+Enter creates a child, bare Enter saves and leaves the editor, and Escape cancels.
   Leave the editor to save; clear a parent and leave it to verify its children
   move up one level. Confirm
   task links remain clickable, and clicking elsewhere on a search result opens

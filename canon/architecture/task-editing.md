@@ -12,6 +12,7 @@ related:
   - ./daily-log.md
   - ./persistence.md
   - ../decisions/2026-10-24-task-keyboard-editing.md
+  - ../decisions/2026-12-06-plain-enter-accepts-edit.md
   - ../decisions/2026-10-25-persistent-task-capture.md
 ---
 
@@ -20,8 +21,10 @@ related:
 Project, queue, search-result, and daily-log task editors share the same keyboard
 behavior for inline editing. Ctrl+Enter creates a new sibling below
 the current task's group and focuses its text. Shift+Enter creates a new nested
-subitem beneath the current task and focuses its text. Plain Enter changes
-nothing. Composition input must not accidentally create tasks. Escape cancels
+subitem beneath the current task and focuses its text. Plain Enter, with no
+modifier, accepts the editing session: it saves like leaving the session and
+releases keyboard focus from the editor. Alt+Enter and Meta+Enter change nothing.
+Composition input must not accidentally create or accept tasks. Escape cancels
 the editing session.
 
 Leaving an editing session saves its nonempty text and new task tree. Moving

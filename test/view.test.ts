@@ -2490,8 +2490,6 @@ tavern: project
 		findByAriaLabel(root, 'Edit Parent task')!.dispatch('click');
 		const original = findByAriaLabel(root, 'Task text for Parent task')!;
 		original.value = 'Renamed parent';
-		original.dispatch('keydown', { key: 'Enter' });
-		expect(fakeDocument.activeElement).toBe(original);
 		original.dispatch('keydown', { key: 'Enter', shiftKey: true });
 		const child = fakeDocument.activeElement!;
 		child.value = 'New child';

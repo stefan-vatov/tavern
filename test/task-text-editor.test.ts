@@ -175,11 +175,11 @@ function fixture({
 }
 
 describe('inline task editing session', () => {
-	it('keeps plain Enter inert and captures arbitrary sibling and nested chains until focus leaves', async () => {
+	it('captures arbitrary sibling and nested chains until plain Enter accepts the session', async () => {
 		const session = fixture();
 		const originalInput = session.input();
 		originalInput.value = 'Parent';
-		expect(session.key('Enter').preventDefault).toHaveBeenCalled();
+		expect(session.key('Enter', { altKey: true }).preventDefault).toHaveBeenCalled();
 		expect(session.input()).toBe(originalInput);
 		expect(session.onCommit).not.toHaveBeenCalled();
 
@@ -205,7 +205,7 @@ describe('inline task editing session', () => {
 			session.list.children.indexOf(session.following),
 		);
 
-		session.outside.focus();
+		expect(session.key('Enter').preventDefault).toHaveBeenCalled();
 		await settleBlur();
 		expect(session.onCommit).toHaveBeenCalledExactlyOnceWith({
 			text: 'Parent',

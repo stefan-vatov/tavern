@@ -224,6 +224,19 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 		}
 	};
 
+	/** Plain Enter ends the session like leaving it: tidy the row, save, and let the input go. */
+	const accept = async (task: DraftTask) => {
+		removeEmpty(task);
+		try {
+			await commit();
+		} catch {
+			// Keep the session available after the caller reports the write failure.
+		}
+	};
+
+	const isPlainEnter = (event: KeyboardEvent): boolean =>
+		!event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+
 	const handleKeydown = (event: KeyboardEvent): boolean => {
 		const task = allTasks().find(
 			(candidate) => candidate.input === candidate.input.ownerDocument.activeElement,
@@ -254,6 +267,8 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			void submitCapture();
 		} else if (event.ctrlKey || event.shiftKey) {
 			addTask(task, Boolean(event.shiftKey && !event.ctrlKey));
+		} else if (isPlainEnter(event)) {
+			void accept(task);
 		}
 		return true;
 	};

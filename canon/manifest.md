@@ -12,7 +12,8 @@ status: reference
 - [Inbox decision](decisions/2026-12-06-inbox.md) — read for the human choices of a GTD inbox below the global queue, creation in the projects folder, exclusion from the global queue, and dispatch by menu or sidebar drop into Backlog.
 - [Task search](architecture/task-search.md) — read for global search matching, prepared source revisions, worker transport/lifetime, pending results, and performance validation.
 - [Task editing](architecture/task-editing.md) — read when changing task text editors, keyboard capture, context-menu deletion, empty-row cleanup, or draft continuity.
-- [Task keyboard editing decision](decisions/2026-10-24-task-keyboard-editing.md) — read for the historical human choices of task creation shortcuts and promoting children when an empty parent is removed.
+- [Plain Enter accepts edit decision](decisions/2026-12-06-plain-enter-accepts-edit.md) — read for the human choice that plain Enter accepts a task edit and releases focus while modifier shortcuts stay unchanged.
+- [Task keyboard editing decision (history)](decisions/2026-10-24-task-keyboard-editing.md) — read for the historical human choices of task creation shortcuts, the superseded inert plain Enter, and promoting children when an empty parent is removed.
 - [Persistent task capture decision](decisions/2026-10-25-persistent-task-capture.md) — read for the human distinction between permanent add-task prompts and removable empty inline drafts.
 - [App window](architecture/app-window.md) — read when changing app launch, window reuse, restored views, internal navigation, or local desktop validation.
 - [One Tavern app decision](decisions/2026-09-22-one-tavern-app.md) — read for the human decision to keep Tavern and its views in one app window.
