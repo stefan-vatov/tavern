@@ -22,14 +22,16 @@
 	/* Placeholders, disabled controls and done text only. */
 	--tavern-text-faint: var(--text-faint);
 	--tavern-accent: var(--interactive-accent);
-	/* Accent-coloured text: the theme accent's own hue and chroma, with its lightness clamped so it
-	   stays at 4.5:1 whatever accent the user picks, even one as light (or, in dark themes, as dark)
-	   as the page. Light themes cap the lightness; dark themes raise it to a floor. */
 	--tavern-accent-text-min-l: 0;
 	--tavern-accent-text-max-l: 0.47;
-	--tavern-accent-text: oklch(
-		from var(--text-accent)
-			clamp(var(--tavern-accent-text-min-l), l, var(--tavern-accent-text-max-l)) c h
+	/* Fallback accent text for engines without relative colour syntax: mostly text colour with an
+	   accent share small enough to stay at 4.5:1 for any accent. The container below inherits it
+	   when it cannot compute the vivid version. */
+	--tavern-accent-share: 35%;
+	--tavern-accent-text: color-mix(
+		in oklab,
+		var(--text-accent) var(--tavern-accent-share),
+		var(--text-normal)
 	);
 	--tavern-accent-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
@@ -43,8 +45,6 @@
 		var(--checkbox-border-color) 55%,
 		var(--text-muted)
 	);
-	/* One keyboard focus ring for every control. */
-	--tavern-focus-ring: var(--tavern-accent-text);
 	/* Three radii from the theme, plus a pill for chips. */
 	--tavern-radius-s: var(--radius-s);
 	--tavern-radius-m: var(--radius-m);
@@ -66,6 +66,26 @@
 .theme-dark .workspace-leaf-content[data-type='tavern-view'] {
 	--tavern-accent-text-min-l: 0.75;
 	--tavern-accent-text-max-l: 1;
+	--tavern-accent-share: 25%;
+}
+
+/* Registered as a colour, so an engine without relative colour syntax (Chromium before 119) drops
+   the vivid declaration at computed-value time and inherits the leaf's colour-mix fallback. */
+@property --tavern-accent-text {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: transparent;
+}
+.workspace-leaf-content[data-type='tavern-view'] .tavern-container {
+	/* Accent-coloured text: the theme accent's own hue and chroma, with its lightness clamped so it
+	   stays at 4.5:1 whatever accent the user picks, even one as light (or, in dark themes, as dark)
+	   as the page. Light themes cap the lightness; dark themes raise it to a floor. */
+	--tavern-accent-text: oklch(
+		from var(--text-accent)
+			clamp(var(--tavern-accent-text-min-l), l, var(--tavern-accent-text-max-l)) c h
+	);
+	/* One keyboard focus ring for every control; declared here so it follows the vivid accent. */
+	--tavern-focus-ring: var(--tavern-accent-text);
 }
 
 .workspace-leaf-content[data-type='tavern-view'] .view-header {
