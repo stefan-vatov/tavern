@@ -271,8 +271,11 @@
 	position: relative;
 	isolation: isolate;
 }
+/* "You are here": every sidebar destination gets the accent tint and an inset accent bar, drawn
+   with a shadow so nothing moves. Hover stays a neutral fill. */
 .tavern-skill-card.is-selected {
 	background: var(--tavern-bg-selected);
+	box-shadow: inset 2px 0 0 var(--tavern-accent);
 }
 .tavern-skill-header {
 	display: flex;
@@ -347,8 +350,8 @@
 	margin-bottom: 8px;
 }
 .tavern-global-card.is-selected {
-	border-left: 2px solid var(--tavern-accent);
-	background: var(--tavern-card);
+	border-color: color-mix(in srgb, var(--tavern-accent) 45%, var(--tavern-border));
+	background: color-mix(in srgb, var(--interactive-accent) 14%, var(--tavern-card));
 }
 .tavern-global-card .tavern-skill-name {
 	color: var(--tavern-text);
@@ -1085,6 +1088,12 @@
 	background: var(--tavern-bg-hover);
 	opacity: 0;
 	pointer-events: none;
+}
+/* A press gets its own, stronger neutral fill at once. */
+.tavern-skill-card:active:not(.is-selected)::after {
+	opacity: 1;
+	background: color-mix(in srgb, var(--text-normal) 12%, transparent);
+	transition: none;
 }
 /* The row a context menu acts on stays marked while the menu is open. */
 .tavern-project-task.is-context-target::after,
