@@ -1,3 +1,18 @@
+## [1.14.1](https://github.com/stefan-vatov/tavern/compare/1.14.0...1.14.1) (2026-12-06)
+
+### Bug Fixes
+
+- **editing:** give the field being typed in the only active ring ([9d37398](https://github.com/stefan-vatov/tavern/commit/9d37398a0cf403b96c795c700e450c900fb2cd1a))
+- **log:** keep the today button clickable on hover ([506714d](https://github.com/stefan-vatov/tavern/commit/506714dcc984db4d37a39841e3ea0a78d4e62d58))
+- **rows:** cap nesting indent so deep tasks keep their text ([76e5d92](https://github.com/stefan-vatov/tavern/commit/76e5d92720cb44eff1405531de462797a3c5c197))
+- **sidebar:** keep the rail from shifting when a section collapses ([54f897d](https://github.com/stefan-vatov/tavern/commit/54f897d558a187543d5cdeccc88b7550eaab7823))
+- **sidebar:** stop projects showing through below new project ([608376b](https://github.com/stefan-vatov/tavern/commit/608376b517ddd270f7bc2f437727ad34fa400d61))
+- **view:** keep the clicked row under the pointer ([f94824a](https://github.com/stefan-vatov/tavern/commit/f94824aa3565a19dc95630f8e3e8098bc0397deb))
+- **view:** keep the detail scroll position across rebuilds ([0c44157](https://github.com/stefan-vatov/tavern/commit/0c44157e4ef760994d5a28ec0d2117b4a16343dd))
+- **view:** pluralize task and project counts ([c4ccc81](https://github.com/stefan-vatov/tavern/commit/c4ccc81c5341487dcb8de11bbca594fd142522ed))
+- **view:** reorder the task menu and mark the row it acts on ([c5fa6c3](https://github.com/stefan-vatov/tavern/commit/c5fa6c34e5bd92154e342733944d79eee9a7e16d))
+- **view:** stop flat lists from nesting unrelated tasks ([d6954a1](https://github.com/stefan-vatov/tavern/commit/d6954a17d05009e39a286b93f5fa168456c4c225))
+
 # [1.14.0](https://github.com/stefan-vatov/tavern/compare/1.13.0...1.14.0) (2026-12-06)
 
 ### Bug Fixes
