@@ -583,11 +583,15 @@
 	margin: 0;
 }
 .tavern-detail-body {
+	/* The side padding, which a stuck section header covers so rows never show beside it. */
+	--tavern-detail-gutter: 28px;
 	container-type: inline-size;
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	padding: 16px 28px 48px;
+	padding: 16px var(--tavern-detail-gutter) 48px;
+	/* Keyboard focus scrolls rows clear of a stuck section header. */
+	scroll-padding-top: 40px;
 	scrollbar-width: thin;
 	user-select: text;
 }
@@ -626,12 +630,39 @@
 .tavern-global-task-section {
 	margin-top: 32px;
 }
+/* The header stays at the top while its section scrolls under it. */
 .tavern-project-section-header {
+	/* How far above the stuck header the cover reaches: the scroller's top padding. */
+	--tavern-sticky-cover: 16px;
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	container-type: scroll-state;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: 8px;
+	/* The height the count pill used to give, so the section rhythm is unchanged. */
+	min-height: 29px;
 	padding: 0 0 8px;
+}
+.tavern-project-section-header::before,
+.tavern-project-section-header::after {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+}
+/* The cover and hairline only show once stuck, so a resting header never hides a drop highlight. */
+@container scroll-state(stuck: top) {
+	.tavern-project-section-header::before {
+		z-index: -1;
+		inset: calc(-1 * var(--tavern-sticky-cover)) calc(-1 * var(--tavern-detail-gutter, 0px)) 0;
+		background: var(--tavern-bg);
+	}
+	.tavern-project-section-header::after {
+		inset: auto 0 -1px;
+		height: 1px;
+		background: var(--tavern-divider);
+	}
 }
 .tavern-project-section-heading {
 	position: relative;
@@ -646,14 +677,13 @@
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
+/* A plain count right after the title. */
 .tavern-project-section-count {
-	padding: 2px 8px;
-	border-radius: var(--tavern-radius-pill);
-	background: var(--tavern-bg-hover);
-	color: var(--tavern-text-muted);
+	color: var(--tavern-text-subtle);
 	font-size: var(--tavern-text-xs);
 	font-variant-numeric: tabular-nums;
 	line-height: 17px;
+	white-space: nowrap;
 }
 .tavern-container .tavern-project-section-toggle {
 	position: absolute;
@@ -1569,6 +1599,9 @@
 		padding-left: 16px;
 		padding-right: 16px;
 	}
+	.tavern-detail-body {
+		--tavern-detail-gutter: 16px;
+	}
 }
 @media (max-width: 720px) {
 	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
@@ -1600,9 +1633,15 @@
 		padding: 16px 12px 0;
 	}
 	.tavern-has-daily-log .tavern-detail-body {
+		--tavern-detail-gutter: 12px;
 		flex: none;
 		overflow: visible;
 		padding: 16px 12px 32px;
+	}
+	/* The whole view scrolls here, with no top padding, so a stuck header keeps a small gap. */
+	.tavern-has-daily-log .tavern-project-section-header {
+		--tavern-sticky-cover: 12px;
+		top: 12px;
 	}
 	.tavern-daily-panel {
 		height: auto;

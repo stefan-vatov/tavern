@@ -1862,10 +1862,13 @@ class TavernView extends ItemView {
 			} else {
 				title.setText(section.name);
 			}
-			sectionHeader.createSpan({
-				cls: 'tavern-project-section-count',
-				text: `${filteredTasks.length}`,
-			});
+			// An empty section shows no count; the header still names it.
+			if (filteredTasks.length > 0) {
+				sectionHeader.createSpan({
+					cls: 'tavern-project-section-count',
+					text: `${filteredTasks.length}`,
+				});
+			}
 			this.renderEvents.registerDomEvent(sectionEl, 'dragover', (event) => {
 				this.markDropTarget(event, sectionEl);
 			});
