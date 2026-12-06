@@ -5551,6 +5551,7 @@ tavern: project
 		});
 
 		it('keeps a failed creation visible through vault refreshes and clears it after a successful retry', async () => {
+			const { Notice } = await import('obsidian');
 			const controller = createDailyController(null);
 			controller.create.mockRejectedValueOnce(new Error('Templater did not create the daily log'));
 			const view = dailyView(controller);
@@ -5558,9 +5559,12 @@ tavern: project
 			const root = rootElements.at(-1)!;
 			await vi.waitFor(() => expect(findByText(root, 'Create log')).toBeDefined());
 			findByText(root, 'Create log')!.dispatch('click');
+			const notices = vi.mocked(Notice).mock.calls.length;
 			await vi.waitFor(() =>
 				expect(textValues(root)).toContain('Templater did not create the daily log'),
 			);
+			// The failure reads beside Create log once, with no notice repeating it.
+			expect(Notice).toHaveBeenCalledTimes(notices);
 			await view.refreshProjects();
 			await view.refreshProjects();
 			expect(textValues(root)).toContain('Templater did not create the daily log');

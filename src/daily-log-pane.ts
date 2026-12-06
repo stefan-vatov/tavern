@@ -837,7 +837,10 @@ class DailyLogPane extends Component {
 			} catch (error) {
 				if (this.active) {
 					this.showError(error, errorHost);
-					new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+					// A header action's failure already reads beside that action; others also get a notice.
+					if (errorHost !== this.actions) {
+						new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+					}
 				}
 			} finally {
 				for (const reference of references) {

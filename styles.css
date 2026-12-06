@@ -1612,12 +1612,14 @@
 	align-items: center;
 	gap: 8px;
 	flex-shrink: 0;
-	margin: -4px 0 12px;
+	margin: -4px var(--tavern-log-gutter) 12px 0;
 }
 /* An action's failure reads beside the action, on the content column. */
 .tavern-daily-actions .tavern-daily-error {
 	flex-basis: 100%;
+	min-width: 0;
 	padding: 0;
+	overflow-wrap: anywhere;
 }
 .tavern-container .tavern-daily-move-unresolved {
 	height: 24px;
