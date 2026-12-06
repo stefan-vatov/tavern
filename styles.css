@@ -170,6 +170,8 @@
 	/* Reserve the gutter so collapsing a section never reflows the rail; show the bar on demand. */
 	scrollbar-gutter: stable;
 	scrollbar-color: transparent transparent;
+	/* Keyboard focus scrolls cards clear of the sticky New Project button and its fade. */
+	scroll-padding-bottom: 68px;
 }
 .tavern-panel-list:hover,
 .tavern-panel-list:has(:focus-visible) {
@@ -259,7 +261,8 @@
 	box-shadow: 0 0 0 1px var(--tavern-accent);
 }
 .tavern-list-items {
-	padding: 24px 0 0;
+	/* The bottom padding keeps the last card clear of New Project's fade at full scroll. */
+	padding: 24px 0 12px;
 }
 .tavern-skill-card {
 	display: block;
