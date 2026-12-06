@@ -5491,6 +5491,35 @@ tavern: project
 			).toBeGreaterThan(order.indexOf(pastToday));
 		});
 
+		it('makes the navigation drawer modal while it is open', async () => {
+			const view = dailyView(createDailyController());
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			const toggles = () =>
+				allElements(root).filter((element) => element.hasClass('tavern-sidebar-toggle'));
+			const panels = () =>
+				root.children.filter(
+					(child) => !child.hasClass('tavern-panel-list') && !child.hasClass('tavern-drawer-scrim'),
+				);
+			const [barToggle] = toggles();
+			expect(barToggle!.closest('.tavern-narrow-bar')).toBeDefined();
+			expect(findByClass(root, 'tavern-jump-log')).toBeDefined();
+			barToggle!.dispatch('click');
+			expect(root.hasClass('is-sidebar-open')).toBe(true);
+			expect(panels().every((panel) => panel.inert)).toBe(true);
+			expect(keymapMock.pushScope).toHaveBeenCalledTimes(1);
+			expect(fakeDocument.activeElement?.hasClass('tavern-skill-card')).toBe(true);
+			triggerScopeKey(pushedScopes.at(-1), 'Escape');
+			expect(root.hasClass('is-sidebar-open')).toBe(false);
+			expect(panels().some((panel) => panel.inert)).toBe(false);
+			expect(pushedScopes).toHaveLength(0);
+			expect(fakeDocument.activeElement?.hasClass('tavern-sidebar-toggle')).toBe(true);
+			toggles()[0]!.dispatch('click');
+			findByClass(root, 'tavern-drawer-scrim')!.dispatch('click');
+			expect(root.hasClass('is-sidebar-open')).toBe(false);
+			expect(pushedScopes).toHaveLength(0);
+		});
+
 		it('offers moving unresolved tasks to today only on other days', async () => {
 			const controller = createDailyController();
 			const view = dailyView(controller);

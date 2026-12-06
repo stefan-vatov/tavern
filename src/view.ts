@@ -222,6 +222,14 @@ class TavernView extends ItemView {
 	private listEl: HTMLElement | undefined;
 	/** The Focused strip, a row across the detail pane and Captain’s Log. */
 	private focusedEl: HTMLElement | undefined;
+	/** The stacked layout's sticky bar: navigation toggle and a jump to Captain’s Log. */
+	private narrowBarEl: HTMLElement | undefined;
+	/** Covers the page behind the navigation drawer; a click on it closes the drawer. */
+	private scrimEl: HTMLElement | undefined;
+	private dailyPanelEl: HTMLElement | undefined;
+	/** Whether the navigation drawer was open at the last render, and its Escape scope. */
+	private drawerShown = false;
+	private drawerScope: Scope | null = null;
 	private detailEl: HTMLElement | undefined;
 	private detailFilterInput: HTMLInputElement | undefined;
 	private refreshRevision = 0;
@@ -375,6 +383,7 @@ class TavernView extends ItemView {
 		// eslint-disable-next-line promise/prefer-await-to-then
 		void this.finishTaskEditing().catch(() => {});
 		this.closeSearchOverlay(false);
+		this.popDrawerScope();
 		await this.searchClient?.dispose();
 		this.searchClient = undefined;
 		for (const editor of this.activeEditors) {
@@ -595,10 +604,13 @@ class TavernView extends ItemView {
 			return;
 		}
 		this.dragCleanup?.();
-		if (!this.listEl || !this.detailEl || !this.focusedEl) {
+		if (!this.listEl || !this.detailEl || !this.focusedEl || !this.narrowBarEl) {
 			this.contentEl.empty();
 			this.listEl = this.contentEl.createDiv('tavern-panel tavern-panel-list');
 			this.createResizeHandle(this.contentEl, this.listEl, LIST_RESIZE);
+			this.scrimEl = this.contentEl.createDiv('tavern-drawer-scrim');
+			this.registerDomEvent(this.scrimEl, 'click', () => this.closeDrawer());
+			this.narrowBarEl = this.contentEl.createDiv('tavern-narrow-bar');
 			this.focusedEl = this.contentEl.createDiv('tavern-focused-projects');
 			this.detailEl = this.contentEl.createDiv('tavern-panel tavern-panel-detail');
 		}
@@ -617,6 +629,7 @@ class TavernView extends ItemView {
 		this.renderList(listEl, () => {
 			this.renderDetail(detailEl);
 		});
+		this.renderNarrowBar(this.narrowBarEl);
 		this.renderFocusedProjects(this.focusedEl);
 		this.renderDetail(detailEl);
 		if (this.deps.dailyLogs) {
@@ -625,6 +638,102 @@ class TavernView extends ItemView {
 			} else {
 				void this.dailyPane.refresh();
 			}
+		}
+		this.syncDrawer(listEl);
+	}
+
+	/** The sticky bar of the stacked layout: the navigation toggle, then a jump to the log. */
+	private renderNarrowBar(bar: HTMLElement): void {
+		const focus = captureFocus(bar, this.rowFocusIdentity);
+		bar.empty();
+		this.renderSidebarToggle(bar);
+		if (this.deps.dailyLogs) {
+			const jump = focusable(bar.createEl('button', { cls: 'tavern-jump-log' }), 'jump-log');
+			setIcon(jump.createSpan('tavern-jump-log-icon'), 'notebook-pen');
+			const text = jump.createSpan({ text: 'Captain’s Log' });
+			this.labels.label(jump, ['Jump to', text]);
+			this.renderEvents.registerDomEvent(jump, 'click', () => {
+				this.dailyPanelEl?.scrollIntoView({ block: 'start' });
+			});
+		}
+		restoreFocus(bar, focus, this.rowFocusIdentity);
+	}
+
+	/** Whether the sidebar is drawn as a drawer over the page rather than docked beside it. */
+	private drawerIsOverlay(listEl: HTMLElement): boolean {
+		return Option.fromNullable(listEl.ownerDocument.defaultView).pipe(
+			Option.map((view) => view.getComputedStyle(listEl).position === 'absolute'),
+			Option.getOrElse(() => true),
+		);
+	}
+
+	/**
+	 * The open navigation drawer is modal: the page behind it is inert, Escape closes it, focus
+	 * moves into it on open and back to the navigation toggle on close.
+	 */
+	private syncDrawer(listEl: HTMLElement): void {
+		const modal = this.sidebarOpen && this.drawerIsOverlay(listEl);
+		for (const panel of Array.from(this.contentEl.children) as HTMLElement[]) {
+			if (panel !== listEl && panel !== this.scrimEl && panel !== this.searchOverlayEl) {
+				panel.inert = modal;
+			}
+		}
+		if (this.sidebarOpen && !this.drawerShown) {
+			this.drawerShown = true;
+			// The stacked layout scrolls the whole view; the drawer opens over what is on screen.
+			this.contentEl.style.setProperty('--tavern-drawer-top', `${this.contentEl.scrollTop}px`);
+			this.pushDrawerScope();
+			const cards = Array.from(listEl.querySelectorAll<HTMLElement>('.tavern-skill-card'));
+			Option.map(
+				Option.fromNullable(cards.find((card) => card.hasClass('is-selected')) ?? cards[0]),
+				(card) => card.focus({ preventScroll: true }),
+			);
+		} else if (!this.sidebarOpen && this.drawerShown) {
+			this.drawerShown = false;
+			this.popDrawerScope();
+			const active = this.contentEl.ownerDocument.activeElement;
+			// Focus left inside the closed drawer, or nowhere, returns to the toggle that opened it.
+			if (!active || listEl.contains(active) || !this.contentEl.contains(active)) {
+				const toggles = Array.from(
+					this.contentEl.querySelectorAll<HTMLElement>('.tavern-sidebar-toggle'),
+				);
+				Option.map(
+					Option.fromNullable(toggles.find((toggle) => toggle.offsetParent !== null)),
+					(toggle) => toggle.focus({ preventScroll: true }),
+				);
+			}
+		}
+	}
+
+	private closeDrawer(): void {
+		if (this.sidebarOpen) {
+			this.sidebarOpen = false;
+			this.renderShell();
+		}
+	}
+
+	private pushDrawerScope(): void {
+		const scope = new Scope(this.app.scope);
+		scope.register(null, 'Escape', (event) => {
+			event.preventDefault();
+			this.closeDrawer();
+			return false;
+		});
+		this.app.keymap.pushScope(scope);
+		this.drawerScope = scope;
+	}
+
+	private popDrawerScope(): void {
+		if (this.drawerScope) {
+			this.app.keymap.popScope(this.drawerScope);
+			this.drawerScope = null;
+		}
+	}
+
+	/** A window that grows past the drawer breakpoint docks the sidebar again. */
+	onResize(): void {
+		if (this.sidebarOpen && this.listEl && !this.drawerIsOverlay(this.listEl)) {
+			this.closeDrawer();
 		}
 	}
 
@@ -635,6 +744,7 @@ class TavernView extends ItemView {
 		}
 		this.contentEl.addClass('tavern-has-daily-log');
 		const panel = this.contentEl.createDiv('tavern-panel tavern-daily-panel');
+		this.dailyPanelEl = panel;
 		// The divider between the detail pane and the log drags like the sidebar's.
 		this.createResizeHandle(this.contentEl, panel, {
 			activeClass: 'has-log-width',
@@ -1683,11 +1793,10 @@ class TavernView extends ItemView {
 	private renderInbox(containerEl: HTMLElement, inbox: ProjectSummary | undefined): void {
 		const toolbar = containerEl.createDiv('tavern-detail-toolbar');
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
-		topRow
-			.createDiv('tavern-toolbar-left')
-			.createEl('h2', { cls: 'tavern-detail-title', text: 'Inbox' });
+		const left = topRow.createDiv('tavern-toolbar-left');
+		this.renderSidebarToggle(left);
+		left.createEl('h2', { cls: 'tavern-detail-title', text: 'Inbox' });
 		const right = topRow.createDiv('tavern-toolbar-right');
-		this.renderSidebarToggle(right);
 		this.renderRefreshButton(right);
 		if (!inbox) {
 			containerEl.createDiv({
@@ -1824,10 +1933,10 @@ class TavernView extends ItemView {
 	): void {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		const left = topRow.createDiv('tavern-toolbar-left');
+		this.renderSidebarToggle(left);
 		left.createEl('h2', { cls: 'tavern-detail-title', text: 'Global work queue' });
 
 		const right = topRow.createDiv('tavern-toolbar-right');
-		this.renderSidebarToggle(right);
 		this.renderRefreshButton(right);
 
 		const meta = toolbar.createDiv('tavern-detail-meta-bar');
@@ -1842,10 +1951,10 @@ class TavernView extends ItemView {
 	private renderDetailToolbar(toolbar: HTMLElement, project: ProjectSummary): void {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		const left = topRow.createDiv('tavern-toolbar-left');
+		this.renderSidebarToggle(left);
 		left.createEl('h2', { cls: 'tavern-detail-title', text: project.title });
 
 		const right = topRow.createDiv('tavern-toolbar-right');
-		this.renderSidebarToggle(right);
 		let focusLabel = 'Add to focused projects';
 		if (project.focused) {
 			focusLabel = 'Remove from focused projects';

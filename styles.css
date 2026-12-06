@@ -1863,6 +1863,115 @@
 		1px 100%,
 		1px 100%;
 }
+/* The stacked layout's bar, and the scrim behind an open drawer, only exist in narrow windows. */
+.tavern-container > .tavern-narrow-bar,
+.tavern-container > .tavern-drawer-scrim {
+	display: none;
+}
+.tavern-container .tavern-jump-log {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	margin-left: auto;
+	padding: 0 10px;
+	border: 1px solid var(--tavern-border);
+	border-radius: var(--tavern-radius-s);
+	background: var(--tavern-field);
+	color: var(--tavern-text);
+	font-size: var(--tavern-text-sm);
+	white-space: nowrap;
+}
+.tavern-container .tavern-jump-log:hover {
+	background: var(--tavern-control-hover);
+}
+.tavern-jump-log-icon {
+	display: grid;
+	color: var(--tavern-accent-text);
+}
+.tavern-jump-log-icon svg {
+	width: 16px;
+	height: 16px;
+}
+/* Below 1000px the split view gives the room to the panes: project navigation becomes a drawer
+   that slides over the page from a toolbar toggle, with a scrim behind it. */
+@media (max-width: 1000px) {
+	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
+		grid-template-columns: 0 0 minmax(0, 1.25fr) 0 minmax(300px, 1fr);
+	}
+	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log.has-log-width {
+		grid-template-columns:
+			0 0 minmax(0, 1fr) 0
+			clamp(300px, var(--tavern-log-width), calc(100% * 0.6));
+	}
+	.tavern-has-daily-log > .tavern-panel-list + .tavern-resize-handle {
+		display: none;
+	}
+	.tavern-has-daily-log > .tavern-panel-list {
+		position: absolute;
+		/* Placed against the whole view, not the empty first column. */
+		grid-area: auto;
+		top: var(--tavern-drawer-top, 0px);
+		left: 0;
+		z-index: 10;
+		width: min(240px, 85%);
+		height: 100%;
+		border-right: 1px solid var(--tavern-border);
+		transform: translateX(-100%);
+		visibility: hidden;
+		transition:
+			transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+			visibility 0s linear 220ms;
+	}
+	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
+		transform: none;
+		visibility: visible;
+		box-shadow: var(--shadow-l);
+		transition:
+			transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+			visibility 0s;
+	}
+	.tavern-has-daily-log > .tavern-drawer-scrim {
+		position: absolute;
+		grid-area: auto;
+		top: var(--tavern-drawer-top, 0px);
+		left: 0;
+		z-index: 9;
+		display: block;
+		width: 100%;
+		height: 100%;
+		background: var(--background-modifier-cover);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 220ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	.tavern-has-daily-log.is-sidebar-open > .tavern-drawer-scrim {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.tavern-has-daily-log .tavern-sidebar-toggle {
+		display: grid;
+	}
+}
+@media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
+	.tavern-has-daily-log > .tavern-panel-list,
+	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
+		transform: none;
+		opacity: 0;
+		transition:
+			opacity 120ms ease-out,
+			visibility 0s linear 120ms;
+	}
+	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
+		opacity: 1;
+		transition:
+			opacity 120ms ease-out,
+			visibility 0s;
+	}
+	.tavern-has-daily-log > .tavern-drawer-scrim {
+		transition-duration: 120ms;
+	}
+}
 @media (max-width: 900px) {
 	.tavern-detail-toolbar,
 	.tavern-detail-body {
@@ -1885,21 +1994,44 @@
 		display: block;
 		overflow-y: auto;
 	}
-	.tavern-has-daily-log > .tavern-panel-list,
+	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log {
+		--tavern-narrow-bar-height: 45px;
+		scroll-padding-top: var(--tavern-narrow-bar-height);
+		/* Locking the scroll under an open drawer must not shift the page sideways. */
+		scrollbar-gutter: stable;
+	}
+	/* The open drawer holds the page still behind it. */
+	.workspace-leaf-content[data-type='tavern-view'] .tavern-has-daily-log.is-sidebar-open {
+		overflow: hidden;
+	}
+	/* A sticky bar: the navigation toggle on the left, the jump to Captain's Log on the right. */
+	.tavern-has-daily-log > .tavern-narrow-bar {
+		position: sticky;
+		top: 0;
+		z-index: 8;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: var(--tavern-narrow-bar-height);
+		padding: 8px 12px 8px 24px;
+		border-bottom: 1px solid var(--tavern-divider);
+		background: var(--tavern-bg);
+	}
 	.tavern-has-daily-log > .tavern-resize-handle {
 		display: none;
 	}
-	.tavern-has-daily-log.is-sidebar-open > .tavern-panel-list {
-		display: block;
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: 200px;
-		z-index: 9;
-	}
-	.tavern-has-daily-log .tavern-sidebar-toggle {
+	.tavern-has-daily-log .tavern-narrow-bar .tavern-sidebar-toggle {
 		display: grid;
-		position: relative;
-		z-index: 10;
+	}
+	.tavern-has-daily-log .tavern-detail-toolbar .tavern-sidebar-toggle {
+		display: none;
+	}
+	/* Stuck headings sit under the bar rather than behind it. */
+	.tavern-has-daily-log .tavern-daily-heading.is-level-3 {
+		top: var(--tavern-narrow-bar-height);
+	}
+	.tavern-daily-panel {
+		scroll-margin-top: 0;
 	}
 	.tavern-has-daily-log > .tavern-panel-detail {
 		height: auto;
@@ -1923,7 +2055,7 @@
 	/* The whole view scrolls here, with no top padding, so a stuck header keeps a small gap. */
 	.tavern-has-daily-log .tavern-project-section-header {
 		--tavern-sticky-cover: 12px;
-		top: 12px;
+		top: calc(var(--tavern-narrow-bar-height) + 12px);
 	}
 	.tavern-daily-panel {
 		--tavern-log-gutter: 12px;
