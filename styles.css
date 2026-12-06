@@ -4,6 +4,8 @@
 	--tavern-bg-sidebar: var(--background-secondary);
 	/* Cards on the rail sit one step above it. */
 	--tavern-card: var(--background-secondary-alt);
+	/* Raised surfaces on the page, such as the focus queue. */
+	--tavern-surface-raised: var(--background-secondary);
 	--tavern-bg-hover: var(--background-modifier-hover);
 	--tavern-bg-selected: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
 	--tavern-field: var(--background-modifier-form-field);
@@ -868,10 +870,19 @@
 	line-height: 1.5;
 }
 
+/* The working list sits on a raised surface and takes the accent once it holds tasks. */
 .tavern-focus-queue {
 	border: 1px solid var(--tavern-border);
 	border-radius: var(--tavern-radius-m);
-	background: transparent;
+	background: var(--tavern-surface-raised);
+}
+.tavern-focus-queue.has-tasks {
+	border-color: color-mix(in srgb, var(--tavern-accent) 35%, var(--tavern-border));
+}
+.tavern-focus-queue.has-tasks .tavern-focus-queue-header .tavern-meta-item {
+	/* A lighter tint than rows use, so accent text stays at 4.5:1 on the raised surface. */
+	background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
+	color: var(--tavern-accent-text);
 }
 .tavern-container .tavern-focus-queue-header {
 	display: flex;
@@ -904,8 +915,8 @@
 }
 .tavern-focus-queue-title {
 	color: var(--tavern-text);
-	font-size: 13px;
-	font-weight: 700;
+	font-size: var(--tavern-text-lg);
+	font-weight: 600;
 	line-height: 20px;
 }
 .tavern-focus-queue-body {
@@ -927,7 +938,9 @@
 	text-align: center;
 }
 .tavern-focus-queue.is-drop-target {
-	background: var(--tavern-accent-tint-strong);
+	background:
+		linear-gradient(var(--tavern-accent-tint-strong), var(--tavern-accent-tint-strong)),
+		var(--tavern-surface-raised);
 }
 
 .tavern-search-overlay {

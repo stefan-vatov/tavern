@@ -2964,6 +2964,9 @@ class TavernView extends ItemView {
 	private renderFocusQueue(containerEl: HTMLElement): void {
 		const selectedTasks = filterTasks(this.boardModel().focusTasks, this.globalTaskQuery);
 		const queue = containerEl.createDiv('tavern-focus-queue');
+		if (selectedTasks.length > 0) {
+			queue.addClass('has-tasks');
+		}
 		this.renderEvents.registerDomEvent(queue, 'dragover', (event) => {
 			this.markDropTarget(event, queue);
 		});

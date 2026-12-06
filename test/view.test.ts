@@ -3126,6 +3126,11 @@ tavern: project
 		});
 
 		await view.onOpen();
+		const queueHasTasks = (): boolean =>
+			findByClass(rootElements.at(-1) as FakeElement, 'tavern-focus-queue')!.classes.has(
+				'has-tasks',
+			);
+		expect(queueHasTasks()).toBe(false);
 		let pinButton = queueToggle(rootElements.at(-1) as FakeElement, false);
 		if (!pinButton) {
 			throw new Error('pin button was not rendered');
@@ -3135,6 +3140,7 @@ tavern: project
 		pinButton.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Blogging.md::backlog-1-draft-post']);
+		await vi.waitFor(() => expect(queueHasTasks()).toBe(true));
 
 		pinButton = queueToggle(rootElements.at(-1) as FakeElement, true);
 		if (!pinButton) {
@@ -3144,6 +3150,7 @@ tavern: project
 		pinButton?.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
 		expect(settings.boardTaskKeys).toEqual([]);
+		await vi.waitFor(() => expect(queueHasTasks()).toBe(false));
 	});
 
 	it('should mark queued tasks with a visible row and pin state', async () => {
