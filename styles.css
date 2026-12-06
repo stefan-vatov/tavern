@@ -1385,9 +1385,6 @@
 	}
 }
 @container tavern-view (max-width: 640px) {
-	.tavern-container .tavern-toolbar-btn {
-		display: none;
-	}
 	.tavern-search-overlay {
 		padding: 16px;
 	}
@@ -1483,8 +1480,9 @@
 	.tavern-container .tavern-task-drag-handle {
 		opacity: 0.72;
 	}
-	.tavern-toolbar-btn,
-	.tavern-project-section-toggle {
+	/* With no hover to reveal them, the toolbar buttons and section toggles always show. */
+	.tavern-container .tavern-toolbar-btn,
+	.tavern-container .tavern-project-section-toggle {
 		opacity: 1;
 	}
 }

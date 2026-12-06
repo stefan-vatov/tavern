@@ -43,7 +43,9 @@ overlay drawer instead of a docked sidebar, and up to 720px the panes stack unde
 a sticky bar holding the toggle and a jump to Captain's Log. An open drawer is
 modal: the page behind it is inert, a click on its scrim or Escape closes it,
 focus moves into it (the selected card) on open and back to the toggle on close,
-and a view that grows past the drawer width docks the sidebar again.
+and a view that grows past the drawer width docks the sidebar again. The detail
+toolbar's buttons stay available at every width, and on devices without hover
+they always show.
 Tavern remains attached to the same Obsidian process and vault; it is not an
 independent executable. Obsidian must remain running.
 
