@@ -39,6 +39,9 @@
 	--tavern-link-hover: var(--link-external-color-hover, var(--text-accent-hover));
 	--tavern-star: color-mix(in oklab, var(--color-yellow) 60%, var(--text-normal));
 	--tavern-error: color-mix(in oklab, var(--text-error) 85%, var(--text-normal));
+	/* An accent edge with a share of text colour, so an accent-filled box or a queued pill keeps its
+	   outline even when the accent is the page colour (a white accent in light, black in dark). */
+	--tavern-accent-edge: color-mix(in oklab, var(--interactive-accent) 70%, var(--text-normal));
 	/* Obsidian's checkbox border, nudged toward muted text so an empty box stays visible (≥3:1). */
 	--tavern-checkbox-border: color-mix(
 		in oklab,
@@ -874,7 +877,10 @@
 	border-color: var(--checkbox-border-color-hover);
 }
 .tavern-container input[type='checkbox']:checked {
-	border-color: var(--checkbox-color);
+	/* The tick takes Obsidian's text-on-accent, black or white by the accent's lightness, so it shows
+	   on any accent fill. */
+	--checkbox-marker-color: var(--text-on-accent);
+	border-color: var(--tavern-accent-edge);
 }
 .tavern-container input[type='checkbox']:checked:hover {
 	border-color: var(--checkbox-color-hover);
@@ -1036,7 +1042,7 @@
 .tavern-container .tavern-project-task-pin.is-selected {
 	width: auto;
 	padding: 0 8px 0 6px;
-	border-color: var(--tavern-accent);
+	border-color: var(--tavern-accent-edge);
 	border-radius: var(--tavern-radius-pill);
 	background: var(--tavern-accent-tint-strong);
 	color: var(--tavern-text);
