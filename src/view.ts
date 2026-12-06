@@ -126,6 +126,7 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
 ];
 const NO_CLICKS = 0;
+const SINGLE_CLICK = 1;
 const CLIPPED_TOOLTIP_DELAY = 600;
 /** Whether an element's content overflows its box, so part of it is hidden. */
 const isClipped = (element: HTMLElement): boolean =>
@@ -3229,7 +3230,12 @@ class TavernView extends ItemView {
 		// Named without the shortcut; the tooltip (Obsidian's aria-label) also shows the key.
 		this.labels.label(removeButton, ['Remove from focus queue']);
 		setTooltip(removeButton, 'Remove from focus queue (Q)');
-		this.renderEvents.registerDomEvent(removeButton, 'click', () => {
+		this.renderEvents.registerDomEvent(removeButton, 'click', (event) => {
+			// The next row slides under the pointer, so the second click of a quick double click is
+			// not a request to remove that task too.
+			if (event.detail > SINGLE_CLICK) {
+				return;
+			}
 			void remove();
 		});
 	}

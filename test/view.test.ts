@@ -4782,6 +4782,9 @@ tavern: project
 		const secondRemove = control('tavern-focus-task', 'Remove from focus queue', 'Second task');
 		expect(fakeDocument.activeElement).toBe(secondRemove);
 		secondRemove!.focusVisible = true;
+		// The second click of a quick double click lands on the row that slid up; it removes nothing.
+		secondRemove!.dispatch('click', { detail: 2 });
+		expect(saveSettings).toHaveBeenCalledTimes(3);
 		secondRemove!.dispatch('click');
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(4));
 		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Toggle focus queue'));
