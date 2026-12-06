@@ -1164,6 +1164,9 @@
 	border-radius: 6px;
 	background: #262626;
 }
+.tavern-has-daily-log .tavern-global-card:has(+ .tavern-inbox-card) {
+	margin-bottom: 8px;
+}
 .tavern-has-daily-log .tavern-global-card.is-selected {
 	border-left: 2px solid #4d92e9;
 	background: #262626;
