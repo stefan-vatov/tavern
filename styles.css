@@ -99,7 +99,7 @@
 	scrollbar-color: transparent transparent;
 }
 .tavern-panel-list:hover,
-.tavern-panel-list:focus-within {
+.tavern-panel-list:has(:focus-visible) {
 	scrollbar-color: #3a3e43 transparent;
 }
 .tavern-panel-detail,

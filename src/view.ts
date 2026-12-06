@@ -1302,11 +1302,33 @@ class TavernView extends ItemView {
 		this.renderShell(animateDetail);
 	}
 
+	/**
+	 * Makes a sidebar card a keyboard-reachable button that marks the current page and opens on
+	 * click, Enter or Space.
+	 */
+	private activateCard(
+		card: HTMLElement,
+		{ key, selected }: { key: string; selected: boolean },
+		open: () => void,
+	): void {
+		focusable(card, key);
+		card.setAttribute('role', 'button');
+		card.setAttribute('tabindex', '0');
+		if (selected) {
+			card.addClass('is-selected');
+			card.setAttribute('aria-current', 'page');
+		}
+		this.renderEvents.registerDomEvent(card, 'click', open);
+		this.renderEvents.registerDomEvent(card, 'keydown', (event) => {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				open();
+			}
+		});
+	}
+
 	private renderGlobalQueueCard(containerEl: HTMLElement, visibleProjects: ProjectSummary[]): void {
 		const card = containerEl.createDiv('tavern-skill-card tavern-global-card');
-		if (this.boardPage === 'global') {
-			card.addClass('is-selected');
-		}
 
 		const openTaskCount = projectTasks({ projects: visibleProjects }).filter(
 			(task) => !task.checked,
@@ -1321,7 +1343,7 @@ class TavernView extends ItemView {
 		});
 		meta.createSpan({ cls: 'tavern-meta-item', text: `${openTaskCount} open` });
 
-		this.renderEvents.registerDomEvent(card, 'click', () => {
+		this.activateCard(card, { key: 'card:global', selected: this.boardPage === 'global' }, () => {
 			const animateDetail = this.boardPage !== 'global';
 			this.boardPage = 'global';
 			this.sidebarOpen = false;
@@ -1331,14 +1353,11 @@ class TavernView extends ItemView {
 
 	private renderInboxCard(containerEl: HTMLElement): void {
 		const card = containerEl.createDiv('tavern-skill-card tavern-global-card tavern-inbox-card');
-		if (this.boardPage === 'inbox') {
-			card.addClass('is-selected');
-		}
 		const header = card.createDiv('tavern-skill-header');
 		setIcon(header.createSpan('tavern-global-icon'), 'inbox');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Inbox' });
 		this.renderProjectMeta(card, noteOpenTaskCount(this.library.inbox));
-		this.renderEvents.registerDomEvent(card, 'click', () => {
+		this.activateCard(card, { key: 'card:inbox', selected: this.boardPage === 'inbox' }, () => {
 			const animateDetail = this.boardPage !== 'inbox';
 			if (animateDetail) {
 				this.projectQuery = '';
@@ -1351,9 +1370,6 @@ class TavernView extends ItemView {
 
 	private renderProjectCard(containerEl: HTMLElement, project: ProjectSummary): void {
 		const card = containerEl.createDiv('tavern-skill-card');
-		if (this.boardPage === 'project' && project.path === this.selectedPath) {
-			card.addClass('is-selected');
-		}
 
 		const header = card.createDiv('tavern-skill-header');
 		header.createSpan({ cls: 'tavern-skill-name', text: project.title });
@@ -1361,7 +1377,8 @@ class TavernView extends ItemView {
 		this.makeProjectCardDraggable(card, project);
 		this.registerInboxTaskDropTarget(card, project);
 
-		this.renderEvents.registerDomEvent(card, 'click', () => {
+		const selected = this.boardPage === 'project' && project.path === this.selectedPath;
+		this.activateCard(card, { key: `card:${project.path}`, selected }, () => {
 			const animateDetail = this.boardPage !== 'project' || this.selectedPath !== project.path;
 			if (this.selectedPath !== project.path || this.boardPage === 'inbox') {
 				this.projectQuery = '';

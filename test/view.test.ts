@@ -1222,6 +1222,52 @@ describe('tavern view', () => {
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(true);
 	});
 
+	it('should open sidebar cards from the keyboard and mark the current page', async () => {
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: {
+				boardTaskKeys: [],
+				projectFolders: ['04_Projects'],
+				tavernName: 'Tavern',
+			},
+			vault: createVault({
+				'04_Projects/Blogging.md': OTHER_MARKDOWN,
+				'04_Projects/Pi.md': PROJECT_MARKDOWN,
+			}),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const card = (title: string): FakeElement => findByText(root, title)!.parent!.parent!;
+		expect(card('Global queue').attr).toMatchObject({
+			'aria-current': 'page',
+			role: 'button',
+			tabindex: '0',
+		});
+		expect(card('Pi').attr).toMatchObject({ role: 'button', tabindex: '0' });
+		expect(card('Pi').attr['aria-current']).toBeUndefined();
+
+		const ignored = vi.fn();
+		card('Pi').dispatch('keydown', { key: 'a', preventDefault: ignored });
+		expect(ignored).not.toHaveBeenCalled();
+		expect(textValues(root)).toContain('Global work queue');
+
+		const piCard = card('Pi');
+		piCard.focus();
+		piCard.focusVisible = true;
+		const preventSpace = vi.fn();
+		piCard.dispatch('keydown', { key: ' ', preventDefault: preventSpace });
+		expect(preventSpace).toHaveBeenCalled();
+		expect(textValues(root)).not.toContain('Global work queue');
+		expect(card('Pi').attr['aria-current']).toBe('page');
+		expect(card('Global queue').attr['aria-current']).toBeUndefined();
+		// The rebuilt card keeps keyboard focus.
+		expect(fakeDocument.activeElement).toBe(card('Pi'));
+
+		card('Inbox').dispatch('keydown', { key: 'Enter', preventDefault: vi.fn() });
+		expect(card('Inbox').attr['aria-current']).toBe('page');
+	});
+
 	it('should omit low-value metadata labels from sidebar cards and project headers', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),

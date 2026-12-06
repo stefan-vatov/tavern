@@ -65,6 +65,10 @@ when it is a project note in the configured folders.
 
 ## Sidebar sections and moving projects
 
+The global queue, inbox and project cards in the sidebar are buttons in the
+keyboard tab order: Enter or Space opens their page exactly as a click does, and
+the card of the open page is marked as the current page.
+
 The sidebar groups project notes into sections named after their containing
 folder, without ordering prefixes; same-named folders in different groups share
 one section. Empty folders beside a folder that holds projects, inside the
