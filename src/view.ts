@@ -841,6 +841,7 @@ class TavernView extends ItemView {
 					event.preventDefault();
 					event.stopPropagation();
 					this.clearDropTarget(card);
+					this.listEl?.removeClass('is-receiving-task');
 					Option.match(inboxTaskBySelectionKey(this.library, transfer.getData(INBOX_TASK_MIME)), {
 						onNone: ignore,
 						onSome: (task) => void this.moveInboxTaskToProject(task, project.path),
@@ -2010,6 +2011,12 @@ class TavernView extends ItemView {
 			if (boardTask) {
 				this.rememberDailySource(event, boardTask);
 			}
+			if (isInboxNote(project.note)) {
+				this.listEl?.addClass('is-receiving-task');
+			}
+		});
+		this.renderEvents.registerDomEvent(handle, 'dragend', () => {
+			this.listEl?.removeClass('is-receiving-task');
 		});
 		this.renderEvents.registerDomEvent(taskEl, 'dragover', (event) => {
 			this.markTaskDropTarget(event, taskEl);

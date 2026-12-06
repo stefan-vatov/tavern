@@ -390,16 +390,33 @@
 .tavern-global-card .tavern-meta-item.has-work {
 	color: var(--tavern-accent-text);
 }
+/* The 4px top padding is always there, so a drop outline never touches the header or moves it. */
 .tavern-sidebar-section {
-	margin-top: 16px;
+	margin-top: 12px;
 	margin-bottom: 0;
+	padding-top: 4px;
 	border-radius: var(--tavern-radius-m);
 	transition: background-color 120ms ease-out;
 }
 .tavern-sidebar-section.is-drop-target {
 	outline: 1px solid var(--tavern-accent);
-	outline-offset: 2px;
+	outline-offset: -1px;
 	background: var(--tavern-accent-tint);
+}
+/* While an inbox task is dragged, only project cards take it; everything else steps back. */
+/* Buttons already fade their opacity. */
+.tavern-panel-list :is(.tavern-app-name, .tavern-search, .tavern-global-card) {
+	transition: opacity var(--tavern-motion-fast) ease;
+}
+.tavern-panel-list.is-receiving-task
+	:is(
+		.tavern-app-name,
+		.tavern-search,
+		.tavern-global-card,
+		.tavern-sidebar-section-header,
+		.tavern-new-project
+	) {
+	opacity: 0.4;
 }
 .tavern-skill-card.is-drop-target {
 	outline: 1px solid var(--tavern-accent);
