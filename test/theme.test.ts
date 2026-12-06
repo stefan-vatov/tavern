@@ -17,4 +17,13 @@ describe('theme stylesheet', () => {
 			) ?? [],
 		).toEqual([]);
 	});
+
+	it("uses the user's Obsidian fonts instead of a font stack of its own", () => {
+		expect(
+			[...stylesheet.matchAll(/font-family:\s*([^;]+);/g)]
+				.map(([, family = '']) => family.trim())
+				.filter((family) => !/^(?:inherit|var\(--font-(?:interface|monospace)\))$/.test(family)),
+		).toEqual([]);
+		expect(stylesheet.match(/\bfont:(?!\s*inherit;)[^;]+;/g) ?? []).toEqual([]);
+	});
 });

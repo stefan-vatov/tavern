@@ -69,9 +69,9 @@
 	position: relative;
 	background: var(--tavern-bg);
 	color: var(--tavern-text);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+	font-family: var(--font-interface);
 	font-size: 13px;
-	letter-spacing: -0.01em;
+	letter-spacing: normal;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
 }
@@ -191,7 +191,6 @@
 	margin: 0;
 	line-height: inherit;
 	color: var(--tavern-text);
-	font-family: ui-sans-serif, system-ui, sans-serif;
 	font-size: 19px;
 	font-weight: 700;
 	letter-spacing: -0.03em;
@@ -410,7 +409,6 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--tavern-text);
-	font-family: ui-sans-serif, system-ui, sans-serif;
 	font-size: 20px;
 	font-weight: 700;
 	letter-spacing: -0.02em;

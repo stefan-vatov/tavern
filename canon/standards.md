@@ -33,3 +33,7 @@ light or dark theme and the user's accent colour apply to Tavern as they apply
 to Obsidian, including a change made while Tavern is open. The stylesheet holds
 no colour literals: no hex values, no colour functions such as `rgb()` or
 `hsl()`, and no named colours other than `transparent` and `currentColor`.
+
+Tavern's text uses the user's Obsidian interface font (`--font-interface`).
+The stylesheet sets no font stack of its own; the Obsidian monospace font
+(`--font-monospace`) is used only where the content is code or raw Markdown.
