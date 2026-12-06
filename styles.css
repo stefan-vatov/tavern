@@ -389,6 +389,12 @@
 	font-size: var(--tavern-text-xs);
 	line-height: 1;
 }
+/* The accent tint behind the current page can be light or dark (a white or black accent), so its
+   counts take the full text colour to stay at 4.5:1. */
+.tavern-skill-card.is-selected
+	:is(.tavern-project-count, .tavern-meta-item:not(.has-work), .tavern-meta-separator) {
+	color: var(--tavern-text);
+}
 /* Unsorted inbox work is the one sidebar count that asks for action. */
 .tavern-global-card .tavern-meta-item.has-work {
 	color: var(--tavern-accent-text);
