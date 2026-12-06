@@ -1026,11 +1026,22 @@
 	width: 12px;
 	height: 12px;
 }
+/* The text shares its cell with the reorder arrows, so both are placed there explicitly. */
+.tavern-project-task > :is(.tavern-project-task-text, .tavern-global-task-content) {
+	grid-row: 1;
+	grid-column: 2;
+}
 .tavern-project-task-reorder {
-	/* Mouse users drag or use the menu; the arrows only join a row that has keyboard focus. */
-	grid-column: 4;
+	/* Mouse users drag or use the menu; the arrows only join a row that has keyboard focus.
+	   They overlay the end of the text's first line, so the text and queue control never move. */
+	grid-row: 1;
+	grid-column: 2;
+	justify-self: end;
+	z-index: 1;
 	display: none;
 	gap: 2px;
+	padding-left: 8px;
+	background: linear-gradient(to right, transparent, var(--tavern-bg) 8px);
 }
 .tavern-project-task:has(:focus-visible):not(:has(.is-editing)) .tavern-project-task-reorder {
 	display: flex;
