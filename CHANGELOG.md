@@ -1,3 +1,17 @@
+# [1.17.0](https://github.com/stefan-vatov/tavern/compare/1.16.1...1.17.0) (2026-12-06)
+
+### Bug Fixes
+
+- **sidebar:** keep counts on the current page legible for any accent ([2289087](https://github.com/stefan-vatov/tavern/commit/2289087a553cee30191e661d6c0a0a2c53fb1579))
+- **sidebar:** keep focused cards clear of the sticky new project button ([f103fb5](https://github.com/stefan-vatov/tavern/commit/f103fb546368011f68ab9cc4dd9861e50c59487d))
+- **theme:** keep the accent's hue and chroma in accent text ([a0a9bd0](https://github.com/stefan-vatov/tavern/commit/a0a9bd0df37a4560fe1d890d70794e3a15fa4217)), closes [#e0763c](https://github.com/stefan-vatov/tavern/issues/e0763c) [#e5c07b](https://github.com/stefan-vatov/tavern/issues/e5c07b) [#8ab4f8](https://github.com/stefan-vatov/tavern/issues/8ab4f8) [#00ff00](https://github.com/stefan-vatov/tavern/issues/00ff00)
+
+### Features
+
+- **sidebar:** mark focused projects with the star ([11cff26](https://github.com/stefan-vatov/tavern/commit/11cff26c6b3102fb6765e18acbbd75f99e10b516))
+- **sidebar:** show the full name of a cut-off project on hover ([f492dac](https://github.com/stefan-vatov/tavern/commit/f492dac306bf1f34027e93e24701154778c7817b))
+- **sidebar:** tell global queue and inbox apart and show unsorted work ([db2df8a](https://github.com/stefan-vatov/tavern/commit/db2df8ad4d597343efb6f96f1aa4a7b1c8ec6374))
+
 ## [1.16.1](https://github.com/stefan-vatov/tavern/compare/1.16.0...1.16.1) (2026-12-06)
 
 ### Bug Fixes
