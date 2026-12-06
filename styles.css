@@ -17,6 +17,8 @@
 	--tavern-text-muted: var(--text-muted);
 	/* Meta, labels, counts and empty states: one step below muted that stays legible (≥4.5:1). */
 	--tavern-text-subtle: color-mix(in oklab, var(--text-muted) 85%, var(--text-faint));
+	/* Zero counts: a step below subtle so counts with work stand out, still ≥3:1. */
+	--tavern-text-dim: color-mix(in oklab, var(--tavern-text-subtle) 50%, var(--text-faint));
 	/* Placeholders, disabled controls and done text only. */
 	--tavern-text-faint: var(--text-faint);
 	--tavern-accent: var(--interactive-accent);
@@ -287,6 +289,25 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+/* Project rows: the name and a right-aligned column of open-task counts on one line. */
+.tavern-project-card {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.tavern-project-count {
+	flex-shrink: 0;
+	margin-left: auto;
+	color: var(--tavern-text-subtle);
+	font-size: var(--tavern-text-xs);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	text-align: right;
+}
+/* Projects without open tasks step back so the ones with work stand out. */
+.tavern-project-count.is-zero {
+	color: var(--tavern-text-dim);
 }
 .tavern-skill-meta {
 	display: flex;

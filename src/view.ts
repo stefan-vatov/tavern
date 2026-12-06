@@ -1424,7 +1424,10 @@ class TavernView extends ItemView {
 		const header = card.createDiv('tavern-skill-header');
 		setIcon(header.createSpan('tavern-global-icon'), 'inbox');
 		header.createSpan({ cls: 'tavern-skill-name', text: 'Inbox' });
-		this.renderProjectMeta(card, noteOpenTaskCount(this.library.inbox));
+		card.createDiv('tavern-skill-meta').createSpan({
+			cls: 'tavern-meta-item',
+			text: `${noteOpenTaskCount(this.library.inbox)} open`,
+		});
 		this.activateCard(
 			card,
 			{ key: 'card:inbox', selected: this.boardPage === 'inbox' },
@@ -1442,11 +1445,17 @@ class TavernView extends ItemView {
 	}
 
 	private renderProjectCard(containerEl: HTMLElement, project: ProjectSummary): void {
-		const card = containerEl.createDiv('tavern-skill-card');
+		const card = containerEl.createDiv('tavern-skill-card tavern-project-card');
 
 		const header = card.createDiv('tavern-skill-header');
-		header.createSpan({ cls: 'tavern-skill-name', text: project.title });
-		this.renderProjectMeta(card, noteOpenTaskCount(project));
+		const name = header.createSpan({ cls: 'tavern-skill-name', text: project.title });
+		const openTaskCount = noteOpenTaskCount(project);
+		// The count column shows the bare number; the card's name keeps its meaning.
+		const count = card.createSpan({ cls: 'tavern-project-count', text: String(openTaskCount) });
+		if (openTaskCount === 0) {
+			count.addClass('is-zero');
+		}
+		this.labels.label(card, [name, countLabel(openTaskCount, 'open task')]);
 		this.makeProjectCardDraggable(card, project);
 		this.registerInboxTaskDropTarget(card, project);
 
@@ -1462,11 +1471,6 @@ class TavernView extends ItemView {
 			this.sidebarOpen = false;
 			this.renderShell(animateDetail);
 		});
-	}
-
-	private renderProjectMeta(containerEl: HTMLElement, openTaskCount: number): void {
-		const meta = containerEl.createDiv('tavern-skill-meta');
-		meta.createSpan({ cls: 'tavern-meta-item', text: `${openTaskCount} open` });
 	}
 
 	private renderDetail(containerEl: HTMLElement): void {
