@@ -1,4 +1,4 @@
-import { dailyDateLabel, dailyEmptyLabel } from '../src/daily-date';
+import { dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel } from '../src/daily-date';
 
 describe('daily date labels', () => {
 	it('names the weekday, month, day and year of the log header', () => {
@@ -9,6 +9,12 @@ describe('daily date labels', () => {
 
 	it('follows the locale it is given', () => {
 		expect(dailyDateLabel('2026-12-06', 'en-GB')).toBe('Sunday, 6 December 2026');
+	});
+
+	it('abbreviates the weekday and month for a narrow log', () => {
+		expect(dailyDateShortLabel('2026-12-06', 'en-US')).toBe('Sun, Dec 6, 2026');
+		expect(dailyDateShortLabel('2026-09-30', 'en-US')).toBe('Wed, Sep 30, 2026');
+		expect(dailyDateShortLabel('2026-02-30', 'en-US')).toBe('2026-02-30');
 	});
 
 	it('names the missing day without its year in the empty state', () => {

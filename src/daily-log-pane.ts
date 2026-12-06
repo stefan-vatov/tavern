@@ -7,7 +7,7 @@ import type {
 	DailyLogSnapshot,
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
-import { dailyDateLabel, dailyEmptyLabel } from './daily-date';
+import { dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel } from './daily-date';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { headingCountLabels, headingTaskCounts } from './daily-heading-counts';
 import { filterTasks, type ProjectBoardTask } from './project-library';
@@ -221,10 +221,10 @@ class DailyLogPane extends Component {
 			'daily:next',
 		);
 		setIcon(next, 'chevron-right');
-		const label = nav.createSpan({
-			cls: 'tavern-daily-date-label',
-			text: dailyDateLabel(this.day),
-		});
+		// A narrow log swaps the long date for an abbreviated one rather than cutting it off.
+		const label = nav.createSpan('tavern-daily-date-label');
+		label.createSpan({ cls: 'tavern-daily-date-long', text: dailyDateLabel(this.day) });
+		label.createSpan({ cls: 'tavern-daily-date-short', text: dailyDateShortLabel(this.day) });
 		setTooltip(label, this.day);
 		const onToday = this.day === this.controller.today();
 		// Today keeps one slot on every day; on today it is the current date and does nothing.

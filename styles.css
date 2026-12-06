@@ -1743,6 +1743,35 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.tavern-daily-date-short {
+	display: none;
+}
+/* Rows follow their pane's own width, not the window's: a narrow pane gets an icon-only Queued
+   pill, two-line titles, an abbreviated log date and link markers without the project name. */
+@container (max-width: 420px) {
+	.tavern-container .tavern-project-task-pin.is-selected {
+		width: 24px;
+		padding: 0;
+	}
+	.tavern-queue-toggle-label {
+		display: none;
+	}
+	.tavern-project-task-text,
+	.tavern-focus-task-text {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+}
+/* The log's content column is narrower than its pane by the gutter, hence its own threshold. */
+@container (max-width: 360px) {
+	.tavern-daily-task-origin-name,
+	.tavern-daily-date-long {
+		display: none;
+	}
+	.tavern-daily-date-short {
+		display: inline;
+	}
+}
 .tavern-daily-task .tavern-task-link {
 	color: var(--tavern-link);
 	border-bottom: 1px solid color-mix(in srgb, var(--tavern-link) 45%, transparent);
@@ -1951,6 +1980,15 @@
 	}
 	.tavern-has-daily-log .tavern-sidebar-toggle {
 		display: grid;
+	}
+	/* With no sidebar beside it, the detail pane keeps room for the drag handles left of rows. */
+	.tavern-has-daily-log .tavern-detail-toolbar,
+	.tavern-has-daily-log > .tavern-focused-projects {
+		padding-left: 24px;
+	}
+	.tavern-has-daily-log .tavern-detail-body {
+		--tavern-detail-gutter: 24px;
+		padding-left: 24px;
 	}
 }
 @media (max-width: 1000px) and (prefers-reduced-motion: reduce) {

@@ -40,6 +40,19 @@ const dailyDateLabel = (day: string, locale?: string): string =>
 			}).format(date),
 	});
 
+/** The header's date in a narrow log: "Sun, Dec 6, 2026"; an unreadable day is shown as written. */
+const dailyDateShortLabel = (day: string, locale?: string): string =>
+	Option.match(dayDate(day), {
+		onNone: () => day,
+		onSome: (date) =>
+			new Intl.DateTimeFormat(locale, {
+				day: 'numeric',
+				month: 'short',
+				weekday: 'short',
+				year: 'numeric',
+			}).format(date),
+	});
+
 /** The empty state of a day without a note: "No log for Thursday, December 3." */
 const dailyEmptyLabel = (day: string, locale?: string): string =>
 	Option.match(dayDate(day), {
@@ -52,4 +65,4 @@ const dailyEmptyLabel = (day: string, locale?: string): string =>
 			}).format(date)}.`,
 	});
 
-export { dailyDateLabel, dailyEmptyLabel };
+export { dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel };

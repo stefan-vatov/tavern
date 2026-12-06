@@ -5471,7 +5471,8 @@ tavern: project
 			expect(today.attr['aria-disabled']).toBe('true');
 			expect(today.hasClass('is-today')).toBe(true);
 			const label = findByClass(root, 'tavern-daily-date-label')!;
-			expect(label.text).toContain('2026');
+			expect(findByClass(label, 'tavern-daily-date-long')!.text).toContain('2026');
+			expect(findByClass(label, 'tavern-daily-date-short')!.text).toContain('2026');
 			expect(label.attr['aria-label']).toBe('2026-10-24');
 			expect(findByClass(root, 'tavern-daily-date-chip')).toBeUndefined();
 			const reads = controller.read.mock.calls.length;
