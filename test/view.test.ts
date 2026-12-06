@@ -1339,6 +1339,47 @@ describe('tavern view', () => {
 		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('false');
 	});
 
+	it('should toggle the focused row in the focus queue with q', async () => {
+		const settings = {
+			boardTaskKeys: [] as string[],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const saveSettings = vi.fn();
+		const view = new TavernView({} as never, {
+			saveSettings,
+			settings,
+			vault: createVault({ '04_Projects/Blogging.md': OTHER_MARKDOWN }),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const row = queueToggle(root, false)!.parent!;
+		const text = findByClass(row, 'tavern-editable-task-text')!;
+		expect(text.attr['aria-keyshortcuts']).toBe('Q');
+		const press = (target: FakeElement, event: Record<string, unknown>) =>
+			row.dispatch('keydown', { isComposing: false, key: 'q', keyCode: 81, target, ...event });
+		press(text, { shiftKey: true });
+		press({ tagName: 'INPUT', type: 'text' } as unknown as FakeElement, {});
+		expect(saveSettings).not.toHaveBeenCalled();
+		const preventDefault = vi.fn();
+		press(text, { preventDefault });
+		expect(preventDefault).toHaveBeenCalled();
+		await vi.waitFor(() =>
+			expect(settings.boardTaskKeys).toEqual(['04_Projects/Blogging.md::backlog-1-draft-post']),
+		);
+		const remove = findByAriaLabel(root, 'Remove from focus queue')!;
+		expect(remove.attr['aria-keyshortcuts']).toBe('Q');
+		const queued = findByClass(root, 'tavern-focus-task')!;
+		queued.dispatch('keydown', {
+			isComposing: false,
+			key: 'Q',
+			keyCode: 81,
+			target: findByClass(queued, 'tavern-editable-task-text'),
+		});
+		await vi.waitFor(() => expect(settings.boardTaskKeys).toEqual([]));
+	});
+
 	it('should open sidebar cards from the keyboard and mark the current page', async () => {
 		const view = new TavernView({} as never, {
 			saveSettings: vi.fn(),

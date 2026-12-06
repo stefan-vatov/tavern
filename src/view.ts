@@ -1,5 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers */
-import { Cause, Effect, Exit, Option } from 'effect';
+import { Cause, Effect, Exit, Match, Option } from 'effect';
 import {
 	Component,
 	getLinkpath,
@@ -65,6 +65,7 @@ import { relativeTaskDepths, taskAncestors, taskBreadcrumb } from './task-nestin
 import { addTaskDeleteItems, markContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
 import { RowLabels } from './row-labels';
+import { rowShortcut, type RowShortcut } from './row-shortcuts';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
 import ProjectSuggestModal from './project-suggest-modal';
@@ -1299,7 +1300,9 @@ class TavernView extends ItemView {
 			text: taskBreadcrumb(`${task.projectTitle} / ${task.sectionName}`, this.parentText(task)),
 		});
 
-		this.renderTaskPin(row, { list: 'search', task, text });
+		this.bindRowShortcuts(row, {
+			toggleQueue: this.renderTaskPin(row, { list: 'search', task, text }),
+		});
 	}
 
 	private openTaskProject(task: ProjectBoardTask, pointer: boolean): void {
@@ -1972,7 +1975,9 @@ class TavernView extends ItemView {
 
 		// Inbox tasks are dispatched to projects; they never join the global queue.
 		if (!isInboxNote(project.note)) {
-			this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text });
+			this.bindRowShortcuts(taskEl, {
+				toggleQueue: this.renderTaskPin(taskEl, { list: 'project', task: boardTask, text }),
+			});
 		}
 		const reorder = taskEl.createSpan('tavern-project-task-reorder');
 		this.renderReorderButton(reorder, boardTask, 'up');
@@ -2012,7 +2017,9 @@ class TavernView extends ItemView {
 		this.labels.label(handle, ['Drag', text]);
 		content.createSpan({ cls: 'tavern-global-task-project', text: task.projectTitle });
 
-		this.renderTaskPin(row, { list: 'available', task, text });
+		this.bindRowShortcuts(row, {
+			toggleQueue: this.renderTaskPin(row, { list: 'available', task, text }),
+		});
 	}
 
 	private applyTaskNesting(containerEl: HTMLElement, depth: number): void {
@@ -2077,7 +2084,10 @@ class TavernView extends ItemView {
 		event.dataTransfer?.setData(DAILY_SOURCE_MIME, key);
 	}
 
-	/** The row's queue toggle: named "Queue <task>" and reporting its state through aria-pressed. */
+	/**
+	 * The row's queue toggle: named "Queue <task>", reporting its state through aria-pressed, and
+	 * returning its action so the row's `q` shortcut does the same.
+	 */
 	private renderTaskPin(
 		containerEl: HTMLElement,
 		{
@@ -2085,7 +2095,7 @@ class TavernView extends ItemView {
 			task,
 			text,
 		}: { list: TaskRowList; task: ProjectBoardTask | undefined; text: HTMLElement },
-	): void {
+	): () => Promise<void> {
 		const selected = this.isTaskSelected(task);
 		let label = 'Queue';
 		if (selected) {
@@ -2099,16 +2109,40 @@ class TavernView extends ItemView {
 			'queue',
 		);
 		this.labels.label(toggleButton, ['Queue', text]);
+		toggleButton.setAttribute('aria-keyshortcuts', 'Q');
 		if (selected) {
 			toggleButton.addClass('is-selected');
 		}
 		toggleButton.createSpan({ cls: 'tavern-queue-shortcut', text: 'Q' });
 		toggleButton.createSpan({ cls: 'tavern-queue-toggle-label', text: label });
+		const toggle = (): Promise<void> =>
+			this.keepRowInPlace({ list, row: containerEl, task }, () => this.toggleTaskSelection(task));
 		this.renderEvents.registerDomEvent(toggleButton, 'click', (event) => {
 			event.stopPropagation();
-			void this.keepRowInPlace({ list, row: containerEl, task }, () =>
-				this.toggleTaskSelection(task),
+			void toggle();
+		});
+		return toggle;
+	}
+
+	/**
+	 * Single-key shortcuts for the task row that has keyboard focus, announced on its text through
+	 * aria-keyshortcuts. A row without the matching action lets the key through.
+	 */
+	private bindRowShortcuts(row: HTMLElement, actions: { toggleQueue: () => Promise<void> }): void {
+		const action = (shortcut: RowShortcut): Option.Option<() => Promise<void>> =>
+			Match.value(shortcut).pipe(
+				Match.when('toggle-queue', () => Option.some(actions.toggleQueue)),
+				Match.exhaustive,
 			);
+		row
+			.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]
+			?.setAttribute('aria-keyshortcuts', 'Q');
+		this.renderEvents.registerDomEvent(row, 'keydown', (event) => {
+			Option.map(Option.flatMap(rowShortcut(event, event.target as HTMLElement), action), (run) => {
+				event.preventDefault();
+				event.stopPropagation();
+				void run();
+			});
 		});
 	}
 
@@ -2958,10 +2992,13 @@ class TavernView extends ItemView {
 				'queue',
 			);
 			setIcon(removeButton, 'x');
+			removeButton.setAttribute('aria-keyshortcuts', 'Q');
 			removeButton.createSpan({ cls: 'tavern-queue-toggle-label', text: 'Remove' });
+			const remove = (): Promise<void> => this.removeTaskSelection(task);
 			this.renderEvents.registerDomEvent(removeButton, 'click', () => {
-				void this.removeTaskSelection(task);
+				void remove();
 			});
+			this.bindRowShortcuts(row, { toggleQueue: remove });
 		}
 	}
 

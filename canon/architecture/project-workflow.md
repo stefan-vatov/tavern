@@ -12,6 +12,7 @@ validation:
   - test/detail-scroll.test.ts
   - test/task-nesting.test.ts
   - test/focus-order.test.ts
+  - test/row-shortcuts.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
@@ -118,6 +119,18 @@ keyboard focus, opens the inline editor; keyboard creation,
 saving, cancellation, and blank-row cleanup follow the
 [shared task-editing contract](task-editing.md). Markdown links in task text remain clickable. Clicking
 elsewhere on a search result continues to open its source project.
+
+Pressing Q (either case) while a project, available-task, focus-queue or
+search-result row, or a control inside it, has keyboard focus does exactly what
+that row's queue toggle or Remove button does: it adds the task's whole tree to
+the focus queue or removes it, and the row's queue toggle reports the result
+through its pressed state. Q does nothing when Shift, Ctrl, Alt or Meta is held,
+while text is being typed into any input, textarea or editable text (including
+the inline task editor), or during input-method composition, and in those cases
+the key is passed through untouched. Inbox rows, Captain's Log rows and drafts
+have no queue toggle, so Q does nothing on them. Keyboard focus after the toggle
+follows the keyboard-focus rules below. The row text and the queue control
+announce the shortcut to assistive technology.
 
 In task rows and visible project and daily-note text, Obsidian internal links
 display their label without wiki-link brackets. They use the active Obsidian
