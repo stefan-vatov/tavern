@@ -1310,7 +1310,8 @@ class TavernView extends ItemView {
 		const overlay = this.contentEl.createDiv('tavern-search-overlay');
 		this.searchOverlayEl = overlay;
 		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
+			// Escape in an open task menu closes only that menu; focus stays on the result row.
+			if (event.key === 'Escape' && !this.contextTarget.isOpen()) {
 				event.preventDefault();
 				event.stopImmediatePropagation();
 				event.stopPropagation();

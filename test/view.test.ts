@@ -1451,7 +1451,9 @@ describe('tavern view', () => {
 		for (const hide of menuHideCallbacks.splice(0)) {
 			hide();
 		}
-		expect(press({ key: 'q', keyCode: 81 })).toHaveBeenCalled();
+		// The key that closed the menu still belongs to it; the next key reaches the row.
+		expect(press({ key: 'q', keyCode: 81 })).not.toHaveBeenCalled();
+		await vi.waitFor(() => expect(press({ key: 'q', keyCode: 81 })).toHaveBeenCalled());
 		await vi.waitFor(() => expect(settings.boardTaskKeys).toHaveLength(1));
 	});
 

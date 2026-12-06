@@ -49,6 +49,8 @@ can pass through the sidebar. While open it is a modal dialog: the sidebar,
 board and Captain's Log behind it take neither keyboard focus nor pointer
 input. Escape or a click outside the panel dismisses it and returns focus to
 the sidebar search field; opening a result's project does not move focus there.
+Escape while a result's task menu is open closes only that menu, leaving the
+overlay open with focus on the result row.
 
 Keep the search input stable while typing, deleting, composing or receiving
 results. Echo its query immediately; do not await search or refocus/recreate the

@@ -46,6 +46,8 @@ const ONE_MENU = 1;
 class ContextTarget {
 	private identity: Option.Option<string> = Option.none();
 	private openMenus = NO_MENUS;
+	/** Set while the key event that closed a menu is still being dispatched. */
+	private closing = false;
 
 	constructor(
 		private readonly root: HTMLElement,
@@ -60,6 +62,7 @@ class ContextTarget {
 		this.openMenus += ONE_MENU;
 		menu.onHide(() => {
 			this.openMenus -= ONE_MENU;
+			this.holdClosingKey();
 			// A menu opened on another row in the meantime keeps its own mark.
 			let newer = this.identity;
 			if (newer === identity) {
@@ -78,9 +81,23 @@ class ContextTarget {
 		});
 	}
 
-	/** Whether a task menu is open, so row shortcuts leave its task alone. */
+	/**
+	 * Obsidian's keymap closes a menu before the key reaches the page, so the rest of that key's
+	 * dispatch still counts as the menu's own.
+	 */
+	private holdClosingKey(): void {
+		this.closing = true;
+		setTimeout(() => {
+			this.closing = false;
+		}, NO_MENUS);
+	}
+
+	/**
+	 * Whether a task menu is open, or closed during the key event still being dispatched, so row
+	 * shortcuts and dialog keys leave the page alone.
+	 */
 	isOpen(): boolean {
-		return this.openMenus > NO_MENUS;
+		return this.openMenus > NO_MENUS || this.closing;
 	}
 
 	reapply(): void {
