@@ -10,7 +10,12 @@ import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
-import { taskDropPlacement, taskNestingDepth } from './task-drag';
+import {
+	clearTaskDropLine,
+	showTaskDropLine,
+	taskDropPlacement,
+	taskNestingDepth,
+} from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
 import type { LabelPart } from './row-labels';
 
@@ -71,6 +76,8 @@ class DailyLogPane extends Component {
 	private readonly pendingTaskReferences = new Set<DailyTaskReference>();
 	private contextMenuTask: DailyTaskReference | undefined;
 	private draggedTask: DailyTaskReference | undefined;
+	/** The row drawing the current drop line, when it is not the row under the pointer. */
+	private dropLineRow: HTMLElement | undefined;
 	private draggedTaskPayload = '';
 	private readonly renderedTaskReferences = new Set<DailyTaskReference>();
 	private taskMutationQueue = Promise.resolve();
@@ -593,7 +600,10 @@ class DailyLogPane extends Component {
 			element.addClass('is-drop-target');
 			if (task?.id) {
 				this.clearPlacement(element);
-				element.addClass(`is-drop-${taskDropPlacement(element, event, DAILY_INDENT)}`);
+				this.dropLineRow = showTaskDropLine(
+					element,
+					taskDropPlacement(element, event, DAILY_INDENT),
+				);
 			}
 		});
 		events.registerDomEvent(element, 'dragleave', () => this.clearDrop(element));
@@ -615,9 +625,11 @@ class DailyLogPane extends Component {
 	}
 
 	private clearPlacement(element: HTMLElement): void {
-		element.removeClass('is-drop-before');
-		element.removeClass('is-drop-after');
-		element.removeClass('is-drop-child');
+		clearTaskDropLine(element);
+		if (this.dropLineRow) {
+			clearTaskDropLine(this.dropLineRow);
+		}
+		this.dropLineRow = undefined;
 	}
 
 	private clearDrop(element: HTMLElement): void {

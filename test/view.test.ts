@@ -5635,24 +5635,39 @@ tavern: project
 				);
 				const project = findByAriaLabel(root, 'Complete Child task')!.parent!;
 				const daily = findByAriaLabel(root, 'Mark Follow up complete')!.parent!;
-				for (const row of [project, daily]) {
+				// "After" lands below the row's whole tree, so the line sits under the tree's last row.
+				const grandchild = findByAriaLabel(root, 'Complete Grandchild task')!.parent!;
+				const projectTreeEnd =
+					[grandchild].find(
+						(candidate) =>
+							Number(candidate.style.getPropertyValue('--tavern-task-depth')) > Number(depth),
+					) ?? project;
+				for (const [row, treeEnd] of [
+					[project, projectTreeEnd],
+					[daily, daily],
+				] as const) {
 					expect(row.style.getPropertyValue('--tavern-task-depth')).toBe(depth);
 					for (const point of [
-						{ clientX: 140, clientY: 5, placement: 'before' },
-						{ clientX: 70, clientY: 15, placement: 'after' },
-						{ clientX: 140, clientY: 15, placement: 'child' },
-						{ clientX: 140, clientY: 9.95, placement: 'child' },
-						{ clientX: 140, clientY: 25, placement: 'after' },
+						{ clientX: 140, clientY: 5, placement: 'before', lineRow: row, dropDepth: '' },
+						{ clientX: 70, clientY: 15, placement: 'after', lineRow: treeEnd, dropDepth: depth },
+						{ clientX: 140, clientY: 15, placement: 'child', lineRow: row, dropDepth: '' },
+						{ clientX: 140, clientY: 9.95, placement: 'child', lineRow: row, dropDepth: '' },
+						{ clientX: 140, clientY: 25, placement: 'after', lineRow: treeEnd, dropDepth: depth },
 					]) {
 						row.dispatch('dragover', {
 							clientX: point.clientX,
 							clientY: point.clientY,
 							dataTransfer: { types: ['application/x-tavern-daily-task'] },
 						});
-						expect(row.classes.has(`is-drop-${point.placement}`)).toBe(true);
+						expect(point.lineRow.classes.has(`is-drop-${point.placement}`)).toBe(true);
+						expect(point.lineRow.style.getPropertyValue('--tavern-drop-depth')).toBe(
+							point.dropDepth,
+						);
 						row.dispatch('dragleave');
+						expect(point.lineRow.classes.has(`is-drop-${point.placement}`)).toBe(false);
 					}
 				}
+				expect(projectTreeEnd.style.getPropertyValue('--tavern-drop-depth')).toBe('');
 			},
 		);
 

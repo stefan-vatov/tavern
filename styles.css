@@ -451,6 +451,9 @@
 	outline: 1px solid var(--tavern-accent);
 	outline-offset: -1px;
 	background: var(--tavern-accent-tint);
+	transition:
+		outline-color 100ms ease-out,
+		background-color 100ms ease-out;
 }
 .tavern-skill-card.is-dragging-project {
 	opacity: 0.45;
@@ -914,6 +917,13 @@
 .tavern-container .tavern-task-drag-handle:active {
 	cursor: grabbing !important;
 }
+@media (hover: hover) and (pointer: fine) {
+	/* The grip answers the pointer, so it reads as something to grab. */
+	.tavern-container .tavern-task-drag-handle:hover {
+		background: var(--tavern-bg-hover);
+		color: var(--tavern-text);
+	}
+}
 .tavern-project-task:focus-within .tavern-task-drag-handle,
 .tavern-focus-task:focus-within .tavern-task-drag-handle {
 	opacity: 1;
@@ -998,24 +1008,57 @@
 	text-decoration-thickness: 1px;
 	text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
 }
-.tavern-project-task.is-drop-before,
-.tavern-focus-task.is-drop-before {
-	box-shadow: inset 0 2px var(--tavern-accent);
-	background: var(--tavern-accent-tint-strong);
-}
-.tavern-project-task.is-drop-after {
-	box-shadow: inset 0 -2px var(--tavern-accent);
-	background: var(--tavern-accent-tint-strong);
+/* One drop cue at a time: a 2px accent line in the gap where the task will land, starting with a
+   dot at the depth it will take. Only nesting as a child also fills the row, from the child indent. */
+.tavern-project-task,
+.tavern-focus-task {
+	--tavern-drop-depth: var(--tavern-task-depth);
+	--tavern-drop-start: calc(
+		8px + min(var(--tavern-drop-depth), var(--tavern-indent-levels)) * var(--tavern-indent)
+	);
 }
 .tavern-project-task.is-drop-child {
-	box-shadow:
-		inset 3px 0 var(--tavern-accent),
-		inset 0 -2px var(--tavern-accent);
-	background: var(--tavern-accent-tint-strong);
+	--tavern-drop-depth: calc(var(--tavern-task-depth) + 1);
+	background: linear-gradient(
+		to right,
+		transparent var(--tavern-drop-start),
+		var(--tavern-accent-tint-strong) var(--tavern-drop-start)
+	);
 }
-.tavern-project-section.is-drop-target {
-	outline: 1px solid var(--tavern-accent);
+:is(.tavern-project-task, .tavern-focus-task):is(.is-drop-before, .is-drop-after, .is-drop-child) {
+	/* Above the neighbouring rows, so the line shows across the divider. */
+	z-index: 1;
+}
+:is(.tavern-project-task, .tavern-focus-task):is(
+		.is-drop-before,
+		.is-drop-after,
+		.is-drop-child
+	)::after {
+	inset: auto 8px auto calc(var(--tavern-drop-start) - 3px);
+	height: 6px;
+	border-radius: 0;
+	background:
+		radial-gradient(circle at 3px 50%, var(--tavern-accent) 3px, transparent 3.5px) no-repeat,
+		linear-gradient(var(--tavern-accent), var(--tavern-accent)) 3px 50% / 100% 2px no-repeat;
+	box-shadow: none;
+	opacity: 1;
+	transition: none;
+}
+/* Centred on the divider above the row, or on the one below it. */
+:is(.tavern-project-task, .tavern-focus-task).is-drop-before::after {
+	top: -4px;
+}
+:is(.tavern-project-task, .tavern-focus-task):is(.is-drop-after, .is-drop-child)::after {
+	bottom: -3px;
+}
+/* Containers light up over 100ms and only while no row shows a line. */
+.tavern-project-section {
+	outline: 1px solid transparent;
 	outline-offset: 3px;
+	transition: outline-color 100ms ease-out;
+}
+.tavern-project-section.is-drop-target:not(:has(.is-drop-before, .is-drop-after, .is-drop-child)) {
+	outline-color: var(--tavern-accent);
 }
 .tavern-add-task {
 	/* A quiet capture row like Captain's Log's: "+" in the checkbox column, text on the task text. */
@@ -1150,10 +1193,12 @@
 	text-align: center;
 }
 /* A drop shows in the border and light tints, so the rows inside stay readable. */
-.tavern-focus-task.is-drop-before {
-	background: var(--tavern-accent-tint);
+.tavern-focus-queue {
+	transition:
+		border-color 100ms ease-out,
+		background-color 100ms ease-out;
 }
-.tavern-focus-queue.is-drop-target {
+.tavern-focus-queue.is-drop-target:not(:has(.is-drop-before)) {
 	border-color: var(--tavern-accent);
 	background:
 		linear-gradient(var(--tavern-accent-tint), var(--tavern-accent-tint)),
@@ -1506,6 +1551,10 @@
 	min-height: 36px;
 	padding: 4px 8px 4px calc(8px + min(var(--tavern-task-depth) * 16px, 128px));
 }
+.tavern-daily-task {
+	/* The log indents 16px per level, up to eight levels. */
+	--tavern-drop-start: calc(8px + min(var(--tavern-drop-depth) * 16px, 128px));
+}
 .tavern-daily-task.is-nested::before {
 	top: 0;
 	bottom: 0;
@@ -1587,10 +1636,26 @@
 	color: var(--tavern-text-muted);
 	font-size: var(--tavern-text-sm);
 }
+/* The frame and tint cover the content column only, not the drag-handle gutter beside it. */
+.tavern-daily-content {
+	background-clip: content-box;
+	background-origin: content-box;
+	transition: background-color 100ms ease-out;
+}
 .tavern-daily-content.is-drop-target {
-	outline: 1px solid var(--tavern-accent);
-	outline-offset: -1px;
-	background: var(--tavern-accent-tint);
+	background-color: var(--tavern-accent-tint);
+	background-image:
+		linear-gradient(var(--tavern-accent), var(--tavern-accent)),
+		linear-gradient(var(--tavern-accent), var(--tavern-accent)),
+		linear-gradient(var(--tavern-accent), var(--tavern-accent)),
+		linear-gradient(var(--tavern-accent), var(--tavern-accent));
+	background-position: top, bottom, left, right;
+	background-repeat: no-repeat;
+	background-size:
+		100% 1px,
+		100% 1px,
+		1px 100%,
+		1px 100%;
 }
 @media (max-width: 900px) {
 	.tavern-detail-toolbar,

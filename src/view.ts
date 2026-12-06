@@ -60,7 +60,16 @@ import {
 } from './project-vault';
 import { parseBoardPage, TAVERN_VIEW_TYPE, type TavernBoardPage } from './project-mode';
 import type { TavernSettings } from './settings-defaults';
-import { PROJECT_INDENT, taskDropPlacement, taskNestingDepth, type TaskIndent } from './task-drag';
+import {
+	clearDropCues,
+	clearTaskDropLine,
+	PROJECT_INDENT,
+	showTaskDropLine,
+	taskDropPlacement,
+	taskNestingDepth,
+	taskSubtreeEnd,
+	type TaskIndent,
+} from './task-drag';
 import {
 	hasSiblingToward,
 	queueMove,
@@ -202,6 +211,8 @@ class TavernView extends ItemView {
 	private dailyDay: string;
 	private dailyQuery = '';
 	private dragCleanup: (() => void) | null = null;
+	/** The row drawing the current drop line, when it is not the row under the pointer. */
+	private dropLineRow: HTMLElement | undefined;
 	private projectDragPath: string | undefined;
 	private projectMoveInFlight = false;
 	private errorMessage: string | null = null;
@@ -323,6 +334,13 @@ class TavernView extends ItemView {
 			new Notice(`Tavern: ${String(error)}`);
 		}
 		this.register(this.contentEl.onWindowMigrated(() => this.dragCleanup?.()));
+		// A cancelled drag or a drop outside a target can skip dragleave, so every cue clears when a drag ends.
+		const clearCues = () => {
+			clearDropCues(this.contentEl);
+			this.dropLineRow = undefined;
+		};
+		this.registerDomEvent(this.contentEl, 'dragend', clearCues);
+		this.registerDomEvent(this.contentEl, 'drop', clearCues, { capture: true });
 		this.renderShell();
 		await this.refreshProjects();
 	}
@@ -2353,7 +2371,7 @@ class TavernView extends ItemView {
 					value || 'Untitled task',
 					options.sourcePath ?? options.task?.projectPath ?? '',
 				),
-			getSubtreeEnd: () => this.taskSubtreeEnd(row, depth),
+			getSubtreeEnd: () => taskSubtreeEnd(row, depth),
 			createDraftRow: (after, nextDepth) => this.createTaskDraftRow(after, nextDepth),
 			onCommit: (plan) =>
 				this.commitTaskEdit(plan, async () => {
@@ -2371,19 +2389,6 @@ class TavernView extends ItemView {
 		}
 		this.renderEvents.register(() => editor.dispose());
 		return label;
-	}
-
-	private taskSubtreeEnd(row: HTMLElement, depth: number): HTMLElement {
-		let end = row;
-		let next = row.nextElementSibling as HTMLElement | null;
-		while (
-			(next?.hasClass('tavern-project-task') || next?.hasClass('tavern-focus-task')) &&
-			Number(next.style.getPropertyValue('--tavern-task-depth')) > depth
-		) {
-			end = next;
-			next = next.nextElementSibling as HTMLElement | null;
-		}
-		return end;
 	}
 
 	private createTaskDraftRow(
@@ -3325,16 +3330,19 @@ class TavernView extends ItemView {
 
 	private markTaskDropTarget(event: DragEvent, target: HTMLElement): void {
 		event.preventDefault();
-		target.removeClass('is-drop-before');
-		target.removeClass('is-drop-after');
-		target.removeClass('is-drop-child');
-		target.addClass(`is-drop-${taskDropPlacement(target, event, renderedIndent(target))}`);
+		this.clearTaskDropTarget(target);
+		this.dropLineRow = showTaskDropLine(
+			target,
+			taskDropPlacement(target, event, renderedIndent(target)),
+		);
 	}
 
 	private clearTaskDropTarget(target: HTMLElement): void {
-		target.removeClass('is-drop-before');
-		target.removeClass('is-drop-after');
-		target.removeClass('is-drop-child');
+		clearTaskDropLine(target);
+		if (this.dropLineRow) {
+			clearTaskDropLine(this.dropLineRow);
+		}
+		this.dropLineRow = undefined;
 	}
 
 	private markReorderTarget(event: DragEvent, target: HTMLElement): void {

@@ -40,5 +40,73 @@ const taskDropPlacement = (
 	return 'after';
 };
 
-export { PROJECT_INDENT, taskDropPlacement, taskNestingDepth };
+const isTaskRow = (element: Element | null | undefined): element is HTMLElement =>
+	element?.hasClass('tavern-project-task') === true ||
+	element?.hasClass('tavern-focus-task') === true;
+
+/** The last row of a task's visible tree: the row itself, or its deepest trailing descendant. */
+const taskSubtreeEnd = (row: HTMLElement, depth: number): HTMLElement => {
+	let end = row;
+	let next = row.nextElementSibling;
+	while (isTaskRow(next) && Number(next.style.getPropertyValue('--tavern-task-depth')) > depth) {
+		end = next;
+		next = next.nextElementSibling;
+	}
+	return end;
+};
+
+const DROP_PLACEMENTS: readonly ProjectTaskDropPlacement[] = ['before', 'after', 'child'];
+const DROP_DEPTH = '--tavern-drop-depth';
+const DRAG_CUES = ['is-drop-target', 'is-dragging-task', 'is-receiving-task'];
+
+/** Removes a row's drop line. */
+const clearTaskDropLine = (row: HTMLElement): void => {
+	for (const placement of DROP_PLACEMENTS) {
+		row.removeClass(`is-drop-${placement}`);
+	}
+	row.style.removeProperty(DROP_DEPTH);
+};
+
+/**
+ * Draws the drop line where the task will land and returns the row that draws it. "After" lands
+ * below the target's whole visible tree, so its line sits under the tree's last row at the
+ * target's depth.
+ */
+const showTaskDropLine = (
+	target: HTMLElement,
+	placement: ProjectTaskDropPlacement,
+): HTMLElement => {
+	let row = target;
+	if (placement === 'after') {
+		const depth = Number(target.style.getPropertyValue('--tavern-task-depth')) || ROOT_DEPTH;
+		row = taskSubtreeEnd(target, depth);
+		row.style.setProperty(DROP_DEPTH, String(depth));
+	}
+	row.addClass(`is-drop-${placement}`);
+	return row;
+};
+
+/** Clears every drop line, drop highlight and dragged-row mark inside a root. */
+const clearDropCues = (root: HTMLElement): void => {
+	for (const placement of DROP_PLACEMENTS) {
+		for (const row of Array.from(root.querySelectorAll<HTMLElement>(`.is-drop-${placement}`))) {
+			clearTaskDropLine(row);
+		}
+	}
+	for (const cue of DRAG_CUES) {
+		for (const element of Array.from(root.querySelectorAll<HTMLElement>(`.${cue}`))) {
+			element.removeClass(cue);
+		}
+	}
+};
+
+export {
+	clearDropCues,
+	clearTaskDropLine,
+	PROJECT_INDENT,
+	showTaskDropLine,
+	taskDropPlacement,
+	taskNestingDepth,
+	taskSubtreeEnd,
+};
 export type { TaskIndent };
