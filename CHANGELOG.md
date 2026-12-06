@@ -1,3 +1,27 @@
+# [1.18.0](https://github.com/stefan-vatov/tavern/compare/1.17.0...1.18.0) (2026-12-06)
+
+### Bug Fixes
+
+- **layout:** keep drag handles and section toggles inside the window at 720px ([fe2fe51](https://github.com/stefan-vatov/tavern/commit/fe2fe512a37d698bf133267ddb33c26476e31e2c))
+- **queue:** ignore the second click of a quick double click on remove ([a923be8](https://github.com/stefan-vatov/tavern/commit/a923be8f74374f375abd7101287c77e616d9cf25))
+- **queue:** offer removal only on top-level focus-queue rows ([df6b7e4](https://github.com/stefan-vatov/tavern/commit/df6b7e4bab4f813743749dffe8b8ec9821dee2eb))
+- **queue:** queue a parent's tree when one of its children is already queued ([7590661](https://github.com/stefan-vatov/tavern/commit/7590661a21b474b796c937f33708f1436d022fbd))
+- **rows:** ignore q and alt+arrow while a task menu is open ([8e5d859](https://github.com/stefan-vatov/tavern/commit/8e5d8598e3aecbbe71791187de2ff36ddc05de54))
+- **theme:** fall back to mixed accent text where relative colours are unsupported ([2f1b493](https://github.com/stefan-vatov/tavern/commit/2f1b493f70604bf037ab40bf73a01f76dd0aa16a))
+
+### Features
+
+- **editing:** open the inline editor on the resting text with the caret where clicked ([0e51694](https://github.com/stefan-vatov/tavern/commit/0e5169475a8c36628e82a5a8bc553c23cbd26bae))
+- **rows:** drag the whole row and leave a dashed slot behind ([87af856](https://github.com/stefan-vatov/tavern/commit/87af856c98677b6251f334b0a520094ff30b9bdb))
+- **rows:** draw one continuous nesting rail per ancestor level ([a2b5900](https://github.com/stefan-vatov/tavern/commit/a2b59006193d8b8b6a09caeadb03cb5554d907ef))
+- **rows:** drop the repeated project name on nested available tasks ([560b6b9](https://github.com/stefan-vatov/tavern/commit/560b6b9bad61ea27cd203f4c8e1f52004b7fda59))
+- **rows:** put the section count beside its title and keep headers sticky ([0982299](https://github.com/stefan-vatov/tavern/commit/0982299a2283990b1410f572c66b80460eba70d9))
+- **rows:** quiet icon queue control with a queued pill and icon-only remove ([8cf1980](https://github.com/stefan-vatov/tavern/commit/8cf1980072beb0c09f15b135153b98fd29463293))
+- **rows:** restyle project add-task fields as a quiet capture row ([50555b2](https://github.com/stefan-vatov/tavern/commit/50555b21a917f1d6f5f67ae847bac4fe429c536c))
+- **rows:** show one drop line where a dragged task will land ([0ea6fa8](https://github.com/stefan-vatov/tavern/commit/0ea6fa804e2b95c87148d65df21b650952bd874c))
+- **rows:** show reorder arrows only on keyboard focus and add move to the menu ([683095f](https://github.com/stefan-vatov/tavern/commit/683095fa5c9e12d42e42c992b99eec850659cb01))
+- **rows:** wrap long task text to three lines with controls on the first line ([bd463c3](https://github.com/stefan-vatov/tavern/commit/bd463c33d1f44f2c928078be0c7024979562e532))
+
 # [1.17.0](https://github.com/stefan-vatov/tavern/compare/1.16.1...1.17.0) (2026-12-06)
 
 ### Bug Fixes
