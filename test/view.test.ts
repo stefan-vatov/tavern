@@ -2466,7 +2466,14 @@ tavern: project
 		expect(view.getState()).toEqual(expect.objectContaining({ globalTaskQuery: '' }));
 
 		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const toolbar = findByClass(root, 'tavern-detail-toolbar')!;
+		expect(textValues(findByClass(toolbar, 'tavern-detail-meta-bar')!)).toEqual([
+			'1 open',
+			'Projects',
+			'04_Projects/Pi.md',
+		]);
 		const projectFilter = findByAriaLabel(root, 'Filter project tasks')!;
+		expect(toolbar.contains(projectFilter)).toBe(true);
 		projectFilter.value = 'zzz';
 		projectFilter.dispatch('input');
 		expect(textValues(root)).toContain('No tasks match “zzz”.');

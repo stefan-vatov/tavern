@@ -1611,7 +1611,7 @@ class TavernView extends ItemView {
 
 			const toolbar = containerEl.createDiv('tavern-detail-toolbar');
 			this.renderDetailToolbar(toolbar, project);
-			this.renderProjectLists(containerEl, project);
+			this.renderProjectLists(containerEl, toolbar, project);
 		} finally {
 			// Rebuilding replaces the scroller; restore its position before paint unless the page changed.
 			this.renderedDetailKey = pageKey;
@@ -1682,7 +1682,7 @@ class TavernView extends ItemView {
 		const meta = toolbar.createDiv('tavern-detail-meta-bar');
 		meta.createSpan({ cls: 'tavern-meta-item', text: `${noteOpenTaskCount(inbox)} open` });
 		meta.createSpan({ cls: 'tavern-meta-item', text: inbox.path });
-		this.renderProjectLists(containerEl, inbox);
+		this.renderProjectLists(containerEl, toolbar, inbox);
 	}
 
 	private renderRefreshButton(containerEl: HTMLElement): void {
@@ -1854,6 +1854,11 @@ class TavernView extends ItemView {
 			await this.refreshProjects();
 		});
 		this.renderRefreshButton(right);
+		// Every detail page shares one header: title, chips, a rule, then the filter.
+		const meta = toolbar.createDiv('tavern-detail-meta-bar');
+		meta.createSpan({ cls: 'tavern-meta-item', text: `${noteOpenTaskCount(project)} open` });
+		meta.createSpan({ cls: 'tavern-meta-item', text: project.folderName });
+		meta.createSpan({ cls: 'tavern-meta-item', text: project.path });
 	}
 
 	private renderSidebarToggle(containerEl: HTMLElement): void {
@@ -1874,19 +1879,21 @@ class TavernView extends ItemView {
 		});
 	}
 
-	private renderProjectLists(containerEl: HTMLElement, project: ProjectSummary): void {
-		const body = containerEl.createDiv('tavern-detail-body');
-		if (this.boardPage === 'global') {
-			this.renderFocusQueue(body);
-		}
+	private renderProjectLists(
+		containerEl: HTMLElement,
+		toolbar: HTMLElement,
+		project: ProjectSummary,
+	): void {
+		// The filter closes the header, at the same height on every page.
 		this.renderProjectFilter(
-			body,
+			toolbar,
 			() => {
 				list.empty();
 				this.renderProjectSections(list, project);
 			},
 			taskFilterCopy(project.note),
 		);
+		const body = containerEl.createDiv('tavern-detail-body');
 		const list = body.createDiv('tavern-project-lists');
 		this.renderProjectSections(list, project);
 	}

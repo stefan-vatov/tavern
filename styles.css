@@ -570,20 +570,34 @@
 	width: 14px;
 	height: 14px;
 }
+/* The chip row is as tall as the log's date row, so both rules and filters line up. It stays on
+   one line; long folder and path chips end in an ellipsis instead of wrapping. */
 .tavern-detail-meta-bar {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
+	align-items: center;
 	gap: 8px;
+	/* A 24px row, plus the padding and rule below it (border-box). */
+	min-height: calc(24px + 12px + 1px);
 	margin-top: 12px;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
 	border-bottom: 1px solid var(--tavern-border);
 }
+.tavern-detail-meta-bar .tavern-meta-item {
+	display: block;
+	min-width: 4ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.tavern-detail-meta-bar .tavern-meta-item:first-child {
+	flex-shrink: 0;
+}
 .tavern-project-filter {
 	position: relative;
 	margin: 0 0 12px;
 }
-.tavern-global-task-filter {
+.tavern-detail-toolbar .tavern-project-filter {
 	margin: 0;
 }
 .tavern-detail-body {
