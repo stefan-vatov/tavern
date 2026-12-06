@@ -588,11 +588,12 @@
 .tavern-detail-body {
 	/* The side padding, which a stuck section header covers so rows never show beside it. */
 	--tavern-detail-gutter: 28px;
+	--tavern-detail-gutter-end: var(--tavern-detail-gutter);
 	container-type: inline-size;
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	padding: 16px var(--tavern-detail-gutter) 48px;
+	padding: 16px var(--tavern-detail-gutter-end) 48px var(--tavern-detail-gutter);
 	/* Keyboard focus scrolls rows clear of a stuck section header. */
 	scroll-padding-top: 40px;
 	scrollbar-width: thin;
@@ -658,7 +659,8 @@
 @container scroll-state(stuck: top) {
 	.tavern-project-section-header::before {
 		z-index: -1;
-		inset: calc(-1 * var(--tavern-sticky-cover)) calc(-1 * var(--tavern-detail-gutter, 0px)) 0;
+		inset: calc(-1 * var(--tavern-sticky-cover)) calc(-1 * var(--tavern-detail-gutter-end, 0px)) 0
+			calc(-1 * var(--tavern-detail-gutter, 0px));
 		background: var(--tavern-bg);
 	}
 	.tavern-project-section-header::after {
@@ -1709,14 +1711,16 @@
 		min-height: 420px;
 		overflow: visible;
 	}
+	/* The left side keeps room for the drag handles and section toggles that hang left of rows. */
 	.tavern-has-daily-log .tavern-detail-toolbar {
-		padding: 16px 12px 0;
+		padding: 16px 12px 0 24px;
 	}
 	.tavern-has-daily-log .tavern-detail-body {
-		--tavern-detail-gutter: 12px;
+		--tavern-detail-gutter: 24px;
+		--tavern-detail-gutter-end: 12px;
 		flex: none;
 		overflow: visible;
-		padding: 16px 12px 32px;
+		padding: 16px 12px 32px 24px;
 	}
 	/* The whole view scrolls here, with no top padding, so a stuck header keeps a small gap. */
 	.tavern-has-daily-log .tavern-project-section-header {
@@ -1726,7 +1730,7 @@
 	.tavern-daily-panel {
 		height: auto;
 		min-height: 520px;
-		padding: 16px 12px 32px;
+		padding: 16px 12px 32px 24px;
 		border-top: 1px solid var(--tavern-border);
 		border-left: 0;
 		overflow: visible;
