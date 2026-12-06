@@ -163,7 +163,7 @@ class DailyLogPane extends Component {
 			text: '→',
 			attr: { 'aria-label': 'Next day' },
 		});
-		const today = nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' });
+		// The bulk move sits before Today so Today keeps the same slot on every day.
 		if (this.day !== this.controller.today()) {
 			this.moveButton = nav.createEl('button', {
 				cls: 'tavern-daily-move-unresolved',
@@ -177,6 +177,7 @@ class DailyLogPane extends Component {
 					void this.mutate(() => this.controller.moveUnresolvedToToday(this.day), [], this.header),
 			);
 		}
+		const today = nav.createEl('button', { cls: 'tavern-daily-today', text: 'Today' });
 		this.updateMoveButton();
 		this.registerDomEvent(previous, 'click', () => void this.selectDay(shiftDay(this.day, -1)));
 		this.registerDomEvent(next, 'click', () => void this.selectDay(shiftDay(this.day, 1)));
