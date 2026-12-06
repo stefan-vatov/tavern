@@ -3345,6 +3345,23 @@ tavern: project
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Pi.md::backlog-1-build-board']);
 	});
 
+	it('offers no queue item in the context menu of a done task', async () => {
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault({ '04_Projects/Pi.md': PROJECT_MARKDOWN }),
+		});
+
+		await view.setState({ mode: 'note', selectedPath: '04_Projects/Pi.md' }, { history: false });
+		const done = allElements(rootElements.at(-1) as FakeElement).find(
+			(element) => element.classes.has('tavern-project-task') && element.classes.has('is-done'),
+		);
+		done!.dispatch('contextmenu', { preventDefault: vi.fn(), stopPropagation: vi.fn() });
+		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
+		expect(menuItems.map((item) => item.title)).not.toContain('Add to focus queue');
+		expect(menuItems[0]?.title).toBe('To Captain’s Log');
+	});
+
 	it('should remove an existing task from the focus queue from the context menu', async () => {
 		const saveSettings = vi.fn();
 		const settings = {

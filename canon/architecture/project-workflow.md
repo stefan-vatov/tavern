@@ -146,7 +146,8 @@ the inline task editor), during input-method composition, or while a task
 context menu is open, and in those cases the key is passed through untouched. Inbox rows, done (checked) project rows,
 nested focus-queue rows, Captain's Log rows and drafts have no queue toggle or
 Remove button, and a task queued through a queued ancestor has an inert one, so
-Q does nothing on them. Keyboard focus after the toggle
+Q does nothing on them; the context menus of inbox and done rows offer no queue
+item either. Keyboard focus after the toggle
 follows the keyboard-focus rules below. The row text and the queue control
 announce the shortcut to assistive technology.
 

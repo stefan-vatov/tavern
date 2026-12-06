@@ -2818,7 +2818,8 @@ class TavernView extends ItemView {
 		const inQueuedTree =
 			(list === 'focus' && Boolean(this.taskRow(list, current)?.hasClass('is-nested'))) ||
 			Option.isSome(this.queuedAncestorOf(current));
-		if (!inInbox && !inQueuedTree) {
+		// A done task has no queue toggle either, so its menu offers no queue item.
+		if (!inInbox && !inQueuedTree && !current.checked) {
 			this.addQueueMenuItem(menu, current);
 		}
 		menu.addItem((item) => {
