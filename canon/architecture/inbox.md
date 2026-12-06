@@ -39,8 +39,9 @@ queue controls and the queue menu items are absent from their context menu.
 
 ## Viewing and editing
 
-**Inbox** sits below the global queue card in the sidebar and shows the open task
-count. Selecting it shows the inbox in the detail pane with Captain's Log beside
+**Inbox** sits below the global queue card in the sidebar. Its card shows the
+number of open inbox tasks still to be sorted ("N to sort"), or "Empty" when the
+inbox has no open tasks. Selecting it shows the inbox in the detail pane with Captain's Log beside
 it, closing the narrow-window navigation overlay. Inbox tasks follow the shared
 [task-editing](task-editing.md) contract and the project rules for completion,
 reordering, nesting, and drag handles, within the inbox note. Their context menu
