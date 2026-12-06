@@ -5588,22 +5588,23 @@ tavern: project
 			expect(findByClass(label, 'tavern-daily-date-long')!.text).toContain('2026');
 			expect(findByClass(label, 'tavern-daily-date-short')!.text).toContain('2026');
 			expect(label.attr['aria-label']).toBe('2026-10-24');
+			expect(label.attr.datetime).toBe('2026-10-24');
+			expect(accessibleName(label)).toContain('2026');
+			expect(accessibleName(label)).not.toBe('2026-10-24');
 			expect(findByClass(root, 'tavern-daily-date-chip')).toBeUndefined();
 			const reads = controller.read.mock.calls.length;
 			today.dispatch('click');
 			await Promise.resolve();
 			expect(controller.read).toHaveBeenCalledTimes(reads);
 			findByAriaLabel(root, 'Previous day')!.dispatch('click');
-			await vi.waitFor(() =>
-				expect(findByAriaLabel(root, 'Move unresolved tasks to today')).toBeDefined(),
-			);
+			await vi.waitFor(() => expect(findByText(root, 'Move unresolved to today')).toBeDefined());
 			const pastToday = findByText(root, 'Today')!;
 			expect(pastToday.attr['aria-current']).toBeUndefined();
 			expect(pastToday.hasClass('is-today')).toBe(false);
 			const order = allElements(root);
-			expect(
-				order.indexOf(findByAriaLabel(root, 'Move unresolved tasks to today')!),
-			).toBeGreaterThan(order.indexOf(pastToday));
+			expect(order.indexOf(findByText(root, 'Move unresolved to today')!)).toBeGreaterThan(
+				order.indexOf(pastToday),
+			);
 		});
 
 		it('makes the navigation drawer modal while it is open', async () => {
@@ -5640,16 +5641,13 @@ tavern: project
 			const view = dailyView(controller);
 			await view.onOpen();
 			const root = rootElements.at(-1)!;
-			expect(findByAriaLabel(root, 'Move unresolved tasks to today')).toBeUndefined();
+			expect(findByText(root, 'Move unresolved to today')).toBeUndefined();
 			findByAriaLabel(root, 'Previous day')!.dispatch('click');
-			await vi.waitFor(() =>
-				expect(findByAriaLabel(root, 'Move unresolved tasks to today')).toBeDefined(),
-			);
+			await vi.waitFor(() => expect(findByText(root, 'Move unresolved to today')).toBeDefined());
 			expect(
-				(findByAriaLabel(root, 'Move unresolved tasks to today') as unknown as { hidden: boolean })
-					.hidden,
+				(findByText(root, 'Move unresolved to today') as unknown as { hidden: boolean }).hidden,
 			).toBe(false);
-			findByAriaLabel(root, 'Move unresolved tasks to today')!.dispatch('click');
+			findByText(root, 'Move unresolved to today')!.dispatch('click');
 			await vi.waitFor(() =>
 				expect(controller.moveUnresolvedToToday).toHaveBeenCalledExactlyOnceWith('2026-10-23'),
 			);
@@ -5665,7 +5663,7 @@ tavern: project
 			await vi.waitFor(() =>
 				expect(
 					(
-						findByAriaLabel(root, 'Move unresolved tasks to today') as unknown as {
+						findByText(root, 'Move unresolved to today') as unknown as {
 							hidden: boolean;
 						}
 					).hidden,

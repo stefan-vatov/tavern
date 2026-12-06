@@ -224,9 +224,17 @@ class DailyLogPane extends Component {
 		);
 		setIcon(next, 'chevron-right');
 		// A narrow log swaps the long date for an abbreviated one rather than cutting it off.
-		const label = nav.createSpan('tavern-daily-date-label');
-		label.createSpan({ cls: 'tavern-daily-date-long', text: dailyDateLabel(this.day) });
+		const label = nav.createEl('time', {
+			cls: 'tavern-daily-date-label',
+			attr: { datetime: this.day },
+		});
+		const long = label.createSpan({
+			cls: 'tavern-daily-date-long',
+			text: dailyDateLabel(this.day),
+		});
 		label.createSpan({ cls: 'tavern-daily-date-short', text: dailyDateShortLabel(this.day) });
+		// The name is the long date, even when the short one shows; the tooltip shows the ISO date.
+		this.options.labelControl(label, [long]);
 		setTooltip(label, this.day);
 		const onToday = this.day === this.controller.today();
 		// Today keeps one slot on every day; on today it is the current date and does nothing.
@@ -246,7 +254,8 @@ class DailyLogPane extends Component {
 				this.actions.createEl('button', {
 					cls: 'tavern-daily-move-unresolved',
 					text: 'Move unresolved to today',
-					attr: { 'aria-label': 'Move unresolved tasks to today', [FOCUS_HOME]: 'daily:today' },
+					// Named by its visible text, with no echo tooltip.
+					attr: { [FOCUS_HOME]: 'daily:today' },
 				}),
 				'daily:move',
 			);
