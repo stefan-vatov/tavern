@@ -9,6 +9,7 @@ import type {
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
 import { dailyDateLabel, dailyEmptyLabel } from './daily-date';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
+import { headingCountLabels, headingTaskCounts } from './daily-heading-counts';
 import { filterTasks, type ProjectBoardTask } from './project-library';
 import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus } from './focus-retention';
@@ -54,6 +55,8 @@ type DailyDropTarget = { task: DailyTaskReference; placement: DailyLogDropTarget
 const DAILY_TASK_MIME = 'application/x-tavern-daily-task';
 const DAILY_SOURCE_MIME = 'application/x-tavern-daily-source';
 const DAILY_INDENT = { maxDepth: 8, step: 17 };
+/** The heading level of a daily note's work lists, such as Plan. */
+const PLAN_LEVEL = 3;
 
 /** Tags a control with what it does, so keyboard focus can find it again after a rebuild. */
 const focusable = <Element extends HTMLElement>(element: Element, key: string): Element => {
@@ -78,6 +81,8 @@ class DailyLogPane extends Component {
 		{ row: HTMLElement; checkbox: HTMLInputElement; label: HTMLElement }
 	>();
 	private readonly pendingTaskReferences = new Set<DailyTaskReference>();
+	/** The count chip of each rendered Plan-level heading, by the heading's line. */
+	private readonly headingChips = new Map<number, { shown: HTMLElement; spoken: HTMLElement }>();
 	private contextMenuTask: DailyTaskReference | undefined;
 	private draggedTask: DailyTaskReference | undefined;
 	/** The row drawing the current drop line, when it is not the row under the pointer. */
@@ -317,6 +322,7 @@ class DailyLogPane extends Component {
 			for (const task of this.note?.tasks ?? []) {
 				this.updateTaskChecked(task);
 			}
+			this.updateHeadingCounts(items ?? []);
 			return;
 		}
 		this.renderedLayout = layout;
@@ -329,6 +335,7 @@ class DailyLogPane extends Component {
 
 	private renderContentItems(items: DailyNote['items'] | undefined): void {
 		this.taskRows.clear();
+		this.headingChips.clear();
 		this.renderedTaskReferences.clear();
 		this.removeChild(this.contentEvents);
 		this.contentEvents = this.addChild(new Component());
@@ -368,15 +375,27 @@ class DailyLogPane extends Component {
 		const firstSection = items!
 			.filter((item) => item.type === 'heading')
 			.find((item) => item.level === 2);
+		const counts = headingTaskCounts(items!);
 		for (const item of items!) {
 			if (item.type === 'heading') {
 				const heading = this.itemsEl.createEl(`h${item.level}` as 'h2', {
 					cls: `tavern-daily-heading is-level-${item.level}`,
 				});
+				const headingText = heading.createSpan('tavern-daily-heading-text');
 				if (item.text.includes('[[')) {
-					this.options.renderText(heading, item.text, this.notePath);
+					this.options.renderText(headingText, item.text, this.notePath);
 				} else {
-					heading.setText(item.text);
+					headingText.setText(item.text);
+				}
+				// Plan-level headings show how much of their work is done.
+				const count = counts.get(item.lineIndex);
+				if (item.level === PLAN_LEVEL && count && count.total > 0) {
+					const labels = headingCountLabels(count);
+					const chip = heading.createSpan('tavern-daily-heading-count');
+					this.headingChips.set(item.lineIndex, {
+						shown: chip.createSpan({ text: labels.shown, attr: { 'aria-hidden': 'true' } }),
+						spoken: chip.createSpan({ cls: 'tavern-visually-hidden', text: labels.spoken }),
+					});
 				}
 			} else if (item.type === 'task') {
 				if (visible.has(item.task.id)) {
@@ -610,6 +629,18 @@ class DailyLogPane extends Component {
 				if (currentId) {
 					this.taskRows.set(currentId, row);
 				}
+			}
+		}
+	}
+
+	/** Checking a task changes only the done counts, which update without a rebuild. */
+	private updateHeadingCounts(items: DailyNote['items']): void {
+		for (const [line, count] of headingTaskCounts(items)) {
+			const chip = this.headingChips.get(line);
+			if (chip) {
+				const labels = headingCountLabels(count);
+				chip.shown.setText(labels.shown);
+				chip.spoken.setText(labels.spoken);
 			}
 		}
 	}

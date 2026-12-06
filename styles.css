@@ -1413,15 +1413,23 @@
 	}
 }
 
+/* The log scrolls to the window edge: its list carries the side gutter and the bottom space, so
+   the scrollbar sits on the pane edge like the detail pane's. */
 .tavern-daily-panel {
+	--tavern-log-gutter: 28px;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 	height: 100%;
-	padding: 20px 28px 48px;
+	padding: 20px 0 0 var(--tavern-log-gutter);
 	border-left: 1px solid var(--tavern-border);
 	overflow: hidden;
+}
+.tavern-daily-header,
+.tavern-daily-filter,
+.tavern-daily-actions {
+	margin-right: var(--tavern-log-gutter);
 }
 .tavern-daily-header {
 	container: tavern-daily-header / inline-size;
@@ -1544,10 +1552,12 @@
 	flex: 1;
 	min-height: 0;
 	margin-left: -18px;
-	padding: 4px 0 0 18px;
+	padding: 8px var(--tavern-log-gutter) 48px 18px;
 	overflow-y: auto;
 	scrollbar-width: thin;
 	scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-bg);
+	/* Rows soften as they scroll under the filter instead of being cut off. */
+	mask-image: linear-gradient(to bottom, transparent, currentColor 8px);
 }
 .tavern-daily-heading {
 	margin: 0 0 8px;
@@ -1564,12 +1574,51 @@
 .tavern-daily-heading:first-child {
 	margin-top: 0;
 }
+/* Plan-level headings stay pinned while their tasks scroll, with a done/total count. */
 .tavern-daily-heading.is-level-3 {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	container-type: scroll-state;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	margin-bottom: 8px;
 	color: var(--tavern-accent-text);
 	font-size: var(--tavern-text-lg);
 	font-weight: 600;
 	letter-spacing: -0.01em;
+}
+.tavern-daily-heading-text {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.tavern-daily-heading-count {
+	flex-shrink: 0;
+	margin-left: auto;
+	padding: 4px 8px;
+	border-radius: var(--tavern-radius-pill);
+	background: var(--tavern-bg-hover);
+	color: var(--tavern-text-muted);
+	font-size: var(--tavern-text-xs);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+	letter-spacing: normal;
+	line-height: 1;
+}
+.tavern-daily-heading.is-level-3::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+}
+/* Once stuck, the heading covers the list's top padding and the drag-handle gutter beside it. */
+@container scroll-state(stuck: top) {
+	.tavern-daily-heading.is-level-3::before {
+		inset: -8px calc(-1 * var(--tavern-log-gutter, 28px)) -4px -18px;
+		background: var(--tavern-bg);
+		box-shadow: 0 1px 0 var(--tavern-divider);
+	}
 }
 .tavern-daily-text {
 	margin: 0 0 8px;
@@ -1731,10 +1780,12 @@
 }
 @media (max-width: 900px) {
 	.tavern-detail-toolbar,
-	.tavern-detail-body,
-	.tavern-daily-panel {
+	.tavern-detail-body {
 		padding-left: 16px;
 		padding-right: 16px;
+	}
+	.tavern-daily-panel {
+		--tavern-log-gutter: 16px;
 	}
 	.tavern-detail-body {
 		--tavern-detail-gutter: 16px;
@@ -1783,9 +1834,10 @@
 		top: 12px;
 	}
 	.tavern-daily-panel {
+		--tavern-log-gutter: 12px;
 		height: auto;
 		min-height: 520px;
-		padding: 16px 12px 32px 24px;
+		padding: 16px 0 32px 24px;
 		border-top: 1px solid var(--tavern-border);
 		border-left: 0;
 		overflow: visible;
@@ -1793,6 +1845,7 @@
 	.tavern-daily-content {
 		flex: none;
 		overflow: visible;
+		mask-image: none;
 	}
 	.tavern-has-daily-log .tavern-global-task-section {
 		margin-top: 24px;

@@ -5702,6 +5702,29 @@ tavern: project
 			expect(findByClass(root, 'tavern-focus-task')).toBeUndefined();
 		});
 
+		it('counts done tasks under Plan-level headings and updates the count when one is checked', async () => {
+			let markdown = '## General\n### Plan\n- [x] A ^a\n- [ ] B ^b\n  - [ ] C ^c\n### Empty\n';
+			const controller = createDailyController();
+			controller.read.mockImplementation(async (day: string) => ({
+				day,
+				path: `logs/${day}.md`,
+				note: parseDailyNote(markdown),
+			}));
+			const view = dailyView(controller);
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-heading-count')).toBeDefined());
+			const chips = allElements(root).filter((element) =>
+				element.hasClass('tavern-daily-heading-count'),
+			);
+			expect(chips).toHaveLength(1);
+			expect(textValues(chips[0]!)).toEqual(['1/3', '1 of 3 done']);
+			markdown = markdown.replace('- [ ] B', '- [x] B');
+			await view.refreshProjects();
+			await vi.waitFor(() => expect(textValues(chips[0]!)).toEqual(['2/3', '2 of 3 done']));
+			expect(findByClass(root, 'tavern-daily-heading-count')).toBe(chips[0]);
+		});
+
 		it('says when the log filter matches nothing and clears it into the focused field', async () => {
 			const controller = createDailyController();
 			const view = dailyView(controller);
