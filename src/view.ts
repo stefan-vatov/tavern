@@ -843,10 +843,7 @@ class TavernView extends ItemView {
 			return;
 		}
 		const button = focusable(
-			containerEl.createEl('button', {
-				cls: 'tavern-new-project',
-				attr: { 'aria-label': 'New project' },
-			}),
+			containerEl.createEl('button', { cls: 'tavern-new-project' }),
 			'new-project',
 		);
 		setIcon(button.createSpan('tavern-new-project-icon'), 'plus');
@@ -951,17 +948,19 @@ class TavernView extends ItemView {
 			const header = focusable(
 				sectionEl.createEl('button', {
 					cls: 'tavern-sidebar-section-header',
-					attr: {
-						'aria-expanded': String(!collapsed),
-						'aria-label': `Toggle ${section.title} projects`,
-					},
+					attr: { 'aria-expanded': String(!collapsed) },
 				}),
 				`section:${section.title}`,
 			);
 			this.renderEvents.registerDomEvent(header, 'click', () => {
 				this.toggleSidebarSection(section.title);
 			});
-			header.createSpan({ cls: 'tavern-sidebar-section-title', text: section.title });
+			const sectionTitle = header.createSpan({
+				cls: 'tavern-sidebar-section-title',
+				text: section.title,
+			});
+			// Named by its visible title, so hovering it shows no tooltip; aria-expanded gives the state.
+			this.labels.label(header, [sectionTitle, 'projects']);
 			header.createSpan({
 				cls: 'tavern-sidebar-section-count',
 				text: section.projects.length.toString(),

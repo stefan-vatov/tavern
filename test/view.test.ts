@@ -1047,6 +1047,9 @@ describe('tavern view', () => {
 			throw new Error('active sidebar section was not rendered');
 		}
 
+		// Named by its visible title: no aria-label, so hovering shows no echo tooltip.
+		expect(activeHeaderTitle.parent.attr['aria-label']).toBeUndefined();
+		expect(accessibleName(activeHeaderTitle.parent)).toBe('Active projects');
 		activeHeaderTitle.parent.dispatch('click');
 
 		const collapsedSection = findByText(root, 'Active')?.parent?.parent;
