@@ -11,7 +11,11 @@ import {
 	setTooltip,
 	type WorkspaceLeaf,
 } from 'obsidian';
-import { addTaskToFocusQueue, createProjectBoardModel } from './project-board-model';
+import {
+	addTaskToFocusQueue,
+	createProjectBoardModel,
+	toggleTaskTree,
+} from './project-board-model';
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
@@ -3230,16 +3234,12 @@ class TavernView extends ItemView {
 			return;
 		}
 
-		if (keys.some((key) => this.deps.settings.boardTaskKeys.includes(key))) {
-			this.deps.settings.boardTaskKeys = this.deps.settings.boardTaskKeys.filter(
-				(key) => !keys.includes(key),
-			);
-		} else {
-			this.deps.settings.boardTaskKeys = keys.reduce(
-				(boardTaskKeys, key) => addTaskToFocusQueue(boardTaskKeys, key),
-				this.deps.settings.boardTaskKeys,
-			);
-		}
+		// The toggle follows the task's own pressed state, so a parent with a queued child is queued.
+		this.deps.settings.boardTaskKeys = toggleTaskTree(
+			this.deps.settings.boardTaskKeys,
+			taskSelectionKey(task),
+			keys,
+		);
 		await this.deps.saveSettings();
 		this.renderShell();
 	}

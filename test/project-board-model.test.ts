@@ -1,7 +1,11 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Effect } from 'effect';
 import { buildProjectLibrary, projectTasks, taskSelectionKey } from '../src/project-library';
-import { addTaskToFocusQueue, createProjectBoardModel } from '../src/project-board-model';
+import {
+	addTaskToFocusQueue,
+	createProjectBoardModel,
+	toggleTaskTree,
+} from '../src/project-board-model';
 
 const PROJECT_MARKDOWN = `---
 Title: Pi
@@ -59,6 +63,24 @@ describe('project board model', () => {
 		expect(addTaskToFocusQueue(['a'], 'a')).toEqual(['a']);
 		expect(addTaskToFocusQueue(['a'], 'b')).toEqual(['a', 'b']);
 		expect(addTaskToFocusQueue(['a'], '')).toEqual(['a']);
+	});
+
+	describe('toggling a task tree', () => {
+		it('queues the whole tree when the task itself is not queued', () => {
+			expect(toggleTaskTree(['x'], 'p', ['p', 'c'])).toEqual(['x', 'p', 'c']);
+		});
+
+		it('queues a parent whose child is already queued instead of unqueuing the child', () => {
+			expect(toggleTaskTree(['c', 'x'], 'p', ['p', 'c'])).toEqual(['c', 'x', 'p']);
+		});
+
+		it('takes the whole tree out when the task itself is queued', () => {
+			expect(toggleTaskTree(['p', 'x', 'c'], 'p', ['p', 'c'])).toEqual(['x']);
+		});
+
+		it('takes only the task tree out, leaving a queued parent alone', () => {
+			expect(toggleTaskTree(['p', 'c', 'g'], 'c', ['c', 'g'])).toEqual(['p']);
+		});
 	});
 
 	it('keeps completed descendants out of the focus queue when their parent is selected', () => {

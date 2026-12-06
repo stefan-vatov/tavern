@@ -54,4 +54,20 @@ const selectedProject = (
 	library.projects.find((project) => project.path === selectedPath) ??
 	library.projects[FIRST_PROJECT_INDEX];
 
-export { addTaskToFocusQueue, createProjectBoardModel };
+/**
+ * Toggles a task's tree in the focus queue by the task's own state: a queued task takes its whole
+ * tree out; otherwise the whole tree goes in, even when some of it is already queued.
+ */
+const toggleTaskTree = (
+	boardTaskKeys: string[],
+	key: string,
+	treeKeys: readonly string[],
+): string[] => {
+	if (boardTaskKeys.includes(key)) {
+		return boardTaskKeys.filter((boardKey) => !treeKeys.includes(boardKey));
+	}
+
+	return treeKeys.reduce(addTaskToFocusQueue, boardTaskKeys);
+};
+
+export { addTaskToFocusQueue, createProjectBoardModel, toggleTaskTree };
