@@ -50,6 +50,7 @@ import { taskDropPlacement, taskNestingDepth } from './task-drag';
 import addTaskDeleteItems from './task-context-menu';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 import showTaskEditRecovery from './task-edit-recovery';
+import ProjectSuggestModal from './project-suggest-modal';
 import { createTaskTextEditor, type TaskTextEditor } from './task-text-editor';
 import {
 	createTaskSearchClient,
@@ -2132,6 +2133,19 @@ class TavernView extends ItemView {
 		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
 		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
 		if (project && isInboxNote(project.note)) {
+			menu.addItem((item) => {
+				item
+					.setTitle('Move to project…')
+					.setIcon('folder-input')
+					.setDisabled(
+						this.library.projects.length === 0 || !this.deps.dailyLogs?.moveTaskToProjectBacklog,
+					)
+					.onClick(() => {
+						new ProjectSuggestModal(this.app, this.library.projects, (destination) => {
+							void this.moveInboxTaskToProject(target, destination.path);
+						}).open();
+					});
+			});
 			menu.showAtMouseEvent(event);
 			return;
 		}
@@ -2174,6 +2188,35 @@ class TavernView extends ItemView {
 				this.remapTaskReferences(target.projectPath, mapping);
 			},
 			{ prefix: "Tavern could not send the task to Captain's Log" },
+		);
+	}
+
+	/** Dispatches an inbox task, with its whole tree, into a project's Backlog. */
+	private moveInboxTaskToProject(
+		target: { projectPath: string; id: string },
+		projectPath: string,
+	): Promise<void> {
+		return this.queueProjectMutation(
+			[target],
+			() =>
+				Effect.runPromise(
+					Effect.fromNullable(this.findBoardTask(target.projectPath, target.id)).pipe(
+						Effect.mapError(() => new Error('The inbox task is no longer available.')),
+						Effect.flatMap((task) =>
+							Effect.fromNullable(
+								this.deps.dailyLogs?.moveTaskToProjectBacklog?.(task, projectPath),
+							).pipe(Effect.mapError(() => new Error('Moving tasks to projects is unavailable.'))),
+						),
+						Effect.flatMap((move) =>
+							Effect.tryPromise({
+								catch: (error) => new Error(errorMessage(error)),
+								try: () => move,
+							}),
+						),
+						Effect.map((mapping) => this.remapTaskReferences(target.projectPath, mapping)),
+					),
+				),
+			{ prefix: 'Tavern could not move the task to the project' },
 		);
 	}
 

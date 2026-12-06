@@ -72,6 +72,11 @@ interface DailyLogController {
 		taskId: string,
 		projectPath: string,
 	): Promise<Map<string, string>>;
+	/** Moves the whole top-level tree of a task note's task into another project's Backlog. */
+	moveTaskToProjectBacklog?(
+		task: ProjectBoardTask,
+		projectPath: string,
+	): Promise<Map<string, string>>;
 	editTask(day: string, taskId: string, text: string): Promise<Map<string, string> | void>;
 	setTaskChecked(
 		day: string,

@@ -519,6 +519,7 @@ vi.mock('obsidian', () => ({
 			showMenuMock(event);
 		}
 	},
+	FuzzySuggestModal: class {},
 	Modal: class {
 		private readonly root = new FakeElement('dialog');
 		readonly titleEl = this.root.createEl('h2', {});

@@ -180,6 +180,16 @@ class DailyLogService implements DailyLogController {
 		);
 	}
 
+	moveTaskToProjectBacklog(
+		task: ProjectBoardTask,
+		projectPath: string,
+	): Promise<Map<string, string>> {
+		const reference = projectReference(task);
+		return this.enqueue(() =>
+			this.operation(reference, (engine) => engine.returnToBacklog(reference, projectPath)),
+		);
+	}
+
 	moveProjectTask(task: ProjectBoardTask, sectionName: string): Promise<Map<string, string>> {
 		const reference = projectReference(task);
 		return this.enqueue(() =>
