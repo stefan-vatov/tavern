@@ -13,6 +13,7 @@ import {
 import { addTaskToFocusQueue, createProjectBoardModel } from './project-board-model';
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
+import countLabel from './plural';
 import { detailPageKey, restoredScrollTop } from './detail-scroll';
 import { projectTaskHasChildren } from './project-actions';
 import {
@@ -1160,7 +1161,7 @@ class TavernView extends ItemView {
 		this.clearSearchRows();
 		this.searchResults.setAttribute(
 			'aria-label',
-			`${result.total} matching open tasks. Showing ${tasks.length}.`,
+			`${countLabel(result.total, 'matching open task')}. Showing ${tasks.length}.`,
 		);
 		this.searchPresentationKey = key;
 		const previous = this.renderEvents;
@@ -1535,8 +1536,8 @@ class TavernView extends ItemView {
 		this.renderRefreshButton(right);
 
 		const meta = toolbar.createDiv('tavern-detail-meta-bar');
-		meta.createSpan({ cls: 'tavern-meta-item', text: `${projectCount} projects` });
-		meta.createSpan({ cls: 'tavern-meta-item', text: `${openTaskCount} open tasks` });
+		meta.createSpan({ cls: 'tavern-meta-item', text: countLabel(projectCount, 'project') });
+		meta.createSpan({ cls: 'tavern-meta-item', text: countLabel(openTaskCount, 'open task') });
 		meta.createSpan({
 			cls: 'tavern-meta-item',
 			text: this.deps.settings.projectFolders.join(', '),
@@ -2657,7 +2658,7 @@ class TavernView extends ItemView {
 		}
 		setIcon(heading.createSpan('tavern-focus-queue-chevron'), focusIcon);
 		heading.createSpan({ cls: 'tavern-focus-queue-title', text: 'Focus queue' });
-		header.createSpan({ cls: 'tavern-meta-item', text: `${selectedTasks.length} tasks` });
+		header.createSpan({ cls: 'tavern-meta-item', text: countLabel(selectedTasks.length, 'task') });
 		this.renderEvents.registerDomEvent(header, 'click', () => {
 			this.focusQueueCollapsed = !this.focusQueueCollapsed;
 			this.renderShell();
