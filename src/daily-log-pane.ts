@@ -7,7 +7,12 @@ import type {
 	DailyLogSnapshot,
 } from './daily-log-controller';
 import { shiftDay, type DailyNote, type DailyTask } from './daily-note';
-import { dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel } from './daily-date';
+import {
+	dailyDateCompactLabel,
+	dailyDateLabel,
+	dailyDateShortLabel,
+	dailyEmptyLabel,
+} from './daily-date';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { headingCountLabels, headingTaskCounts } from './daily-heading-counts';
 import { filterTasks, type ProjectBoardTask } from './project-library';
@@ -233,6 +238,7 @@ class DailyLogPane extends Component {
 			text: dailyDateLabel(this.day),
 		});
 		label.createSpan({ cls: 'tavern-daily-date-short', text: dailyDateShortLabel(this.day) });
+		label.createSpan({ cls: 'tavern-daily-date-compact', text: dailyDateCompactLabel(this.day) });
 		// The name is the long date, even when the short one shows; the tooltip shows the ISO date.
 		this.options.labelControl(label, [long]);
 		setTooltip(label, this.day);

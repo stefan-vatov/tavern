@@ -53,6 +53,16 @@ const dailyDateShortLabel = (day: string, locale?: string): string =>
 			}).format(date),
 	});
 
+/** The header's date in the narrowest log, without its year: "Sun, Dec 6". */
+const dailyDateCompactLabel = (day: string, locale?: string): string =>
+	Option.match(dayDate(day), {
+		onNone: () => day,
+		onSome: (date) =>
+			new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', weekday: 'short' }).format(
+				date,
+			),
+	});
+
 /** The empty state of a day without a note: "No log for Thursday, December 3." */
 const dailyEmptyLabel = (day: string, locale?: string): string =>
 	Option.match(dayDate(day), {
@@ -65,4 +75,4 @@ const dailyEmptyLabel = (day: string, locale?: string): string =>
 			}).format(date)}.`,
 	});
 
-export { dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel };
+export { dailyDateCompactLabel, dailyDateLabel, dailyDateShortLabel, dailyEmptyLabel };

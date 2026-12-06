@@ -1793,7 +1793,8 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.tavern-daily-date-short {
+.tavern-daily-date-short,
+.tavern-daily-date-compact {
 	display: none;
 }
 /* Rows follow their pane's own width, not the window's: a narrow pane gets an icon-only Queued
@@ -1819,6 +1820,15 @@
 		display: none;
 	}
 	.tavern-daily-date-short {
+		display: inline;
+	}
+}
+/* At the log's narrowest the header drops the year, which the date's name and tooltip keep. */
+@container tavern-daily-header (max-width: 260px) {
+	.tavern-daily-date-label .tavern-daily-date-short {
+		display: none;
+	}
+	.tavern-daily-date-compact {
 		display: inline;
 	}
 }
