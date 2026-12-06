@@ -188,4 +188,4 @@ export {
 	taskAncestors,
 	taskBreadcrumb,
 };
-export type { QueueBlock, QueueDrop };
+export type { QueueDrop };
