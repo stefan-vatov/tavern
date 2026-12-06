@@ -85,6 +85,12 @@ class EditorElement {
 		return event;
 	}
 
+	selection: [number, number] | undefined;
+
+	setSelectionRange(start: number, end: number): void {
+		this.selection = [start, end];
+	}
+
 	focus(): void {
 		const previous = this.ownerDocument.activeElement;
 		this.ownerDocument.activeElement = this;
@@ -173,6 +179,49 @@ function fixture({
 		editingChanges,
 	};
 }
+
+describe('placing the caret from a click', () => {
+	const clickLabel = (text: string, shown: string, lookup: (node: unknown) => object) => {
+		const node = { nodeType: 3, data: shown };
+		const document = { activeElement: null as EditorElement | null, ...lookup(node) };
+		const row = new EditorElement('div', document);
+		const label = row.createEl('span');
+		Object.assign(label, { nodeType: 1, childNodes: [node] });
+		createTaskTextEditor({
+			containerEl: label as unknown as HTMLElement,
+			rowEl: row as unknown as HTMLElement,
+			text,
+			renderText: (container, value) => {
+				(container as unknown as EditorElement).text = value;
+			},
+			createDraftRow: () => {
+				throw new Error('no drafts here');
+			},
+			onCommit: vi.fn(async () => {}),
+		});
+		label.dispatch('click', { clientX: 40, clientY: 10 });
+		return document.activeElement!;
+	};
+
+	it('puts the caret where a plain-text label was clicked', () => {
+		const position = (node: unknown) => ({
+			caretPositionFromPoint: () => ({ offsetNode: node, offset: 6 }),
+		});
+		expect(clickLabel('Renew domain', 'Renew domain', position).selection).toEqual([6, 6]);
+		const range = (node: unknown) => ({
+			caretRangeFromPoint: () => ({ startContainer: node, startOffset: 3 }),
+		});
+		expect(clickLabel('Renew domain', 'Renew domain', range).selection).toEqual([3, 3]);
+	});
+
+	it('keeps the caret at the end when the label is not the plain text or no caret is found', () => {
+		const position = (node: unknown) => ({
+			caretPositionFromPoint: () => ({ offsetNode: node, offset: 2 }),
+		});
+		expect(clickLabel('Read [[Studio]]', 'Read Studio', position).selection).toBeUndefined();
+		expect(clickLabel('Renew domain', 'Renew domain', () => ({})).selection).toBeUndefined();
+	});
+});
 
 describe('inline task editing session', () => {
 	it('captures arbitrary sibling and nested chains until plain Enter accepts the session', async () => {

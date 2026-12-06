@@ -825,17 +825,22 @@
 	overflow: visible;
 }
 .tavern-container .tavern-task-edit-input {
-	width: 100%;
+	/* The field sits exactly on the resting text: its padding and border hang outside the line,
+	   so the words keep their place and nothing below moves. */
+	display: block;
+	width: calc(100% + 12px);
 	min-width: 0;
-	height: 26px;
-	padding: 4px 8px;
+	height: calc(1lh + 6px);
+	margin: -3px -6px;
+	padding: 2px 5px;
 	border: 1px solid var(--tavern-border);
 	border-radius: var(--tavern-radius-input);
 	outline: none;
 	box-shadow: none;
 	background: var(--tavern-field);
 	color: var(--tavern-text);
-	font-size: var(--tavern-text-md);
+	font: inherit;
+	letter-spacing: inherit;
 }
 .tavern-container .tavern-task-drag-handle {
 	position: absolute;

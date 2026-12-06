@@ -1,5 +1,45 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
+import { Option } from 'effect';
+import { caretOffsetInText } from './caret-offset';
 import type { TaskEditPlan, TaskEditTree } from './task-edit';
+
+const TEXT_NODE = 3;
+
+/** A label's text nodes in document order. */
+const textNodes = (node: Node): Text[] => {
+	if (node.nodeType === TEXT_NODE) {
+		return [node as Text];
+	}
+	return Array.from(node.childNodes).flatMap(textNodes);
+};
+
+type CaretLookup = Partial<Pick<Document, 'caretPositionFromPoint' | 'caretRangeFromPoint'>>;
+
+/** The DOM caret under a point, from whichever lookup the engine offers. */
+const caretAtPoint = (
+	doc: CaretLookup,
+	{ clientX, clientY }: MouseEvent,
+): Option.Option<{ node: Node; offset: number }> =>
+	Option.fromNullable(doc.caretPositionFromPoint?.(clientX, clientY)).pipe(
+		Option.map((position) => ({ node: position.offsetNode, offset: position.offset })),
+		Option.orElse(() =>
+			Option.map(Option.fromNullable(doc.caretRangeFromPoint?.(clientX, clientY)), (range) => ({
+				node: range.startContainer,
+				offset: range.startOffset,
+			})),
+		),
+	);
+
+/** Where a click on a plain-text label lands in the task's text, so the caret can go there. */
+const clickedCaret = (label: HTMLElement, text: string, event: MouseEvent): Option.Option<number> =>
+	Option.flatMap(caretAtPoint(label.ownerDocument, event), (caret) => {
+		const nodes = textNodes(label);
+		return caretOffsetInText(
+			text,
+			nodes.map((node) => node.data),
+			{ node: nodes.findIndex((node) => node === caret.node), offset: caret.offset },
+		);
+	});
 
 interface TaskEditorRow {
 	rowEl: HTMLElement;
@@ -364,7 +404,10 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 		listen(options.containerEl, 'click', (event) => {
 			event.preventDefault();
 			event.stopPropagation();
+			// Read the caret before the label turns into the field; links and the like fall back to the end.
+			const caret = clickedCaret(options.containerEl, options.text, event);
 			open();
+			Option.map(caret, (offset) => root?.input.setSelectionRange(offset, offset));
 		});
 		listen(options.containerEl, 'keydown', (event) => {
 			// Task text is a button: Enter or Space opens the editor.
