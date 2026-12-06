@@ -2209,10 +2209,6 @@ class TavernView extends ItemView {
 		}: { list: TaskRowList; task: ProjectBoardTask | undefined; text: HTMLElement },
 	): () => Promise<void> {
 		const selected = this.isTaskSelected(task);
-		let label = 'Queue';
-		if (selected) {
-			label = 'Queued';
-		}
 		const toggleButton = focusable(
 			containerEl.createEl('button', {
 				cls: 'tavern-project-task-pin tavern-queue-toggle',
@@ -2222,11 +2218,16 @@ class TavernView extends ItemView {
 		);
 		this.labels.label(toggleButton, ['Queue', text]);
 		toggleButton.setAttribute('aria-keyshortcuts', 'Q');
+		// A quiet icon offers queueing; a queued task shows a labelled pill that stays visible.
 		if (selected) {
 			toggleButton.addClass('is-selected');
+			setIcon(toggleButton.createSpan('tavern-queue-toggle-icon'), 'list-checks');
+			toggleButton.createSpan({ cls: 'tavern-queue-toggle-label', text: 'Queued' });
+			setTooltip(toggleButton, 'Remove from focus queue (Q)');
+		} else {
+			setIcon(toggleButton.createSpan('tavern-queue-toggle-icon'), 'list-plus');
+			setTooltip(toggleButton, 'Add to focus queue (Q)');
 		}
-		toggleButton.createSpan({ cls: 'tavern-queue-shortcut', text: 'Q' });
-		toggleButton.createSpan({ cls: 'tavern-queue-toggle-label', text: label });
 		const toggle = (): Promise<void> =>
 			this.keepRowInPlace({ list, row: containerEl, task }, () => this.toggleTaskSelection(task));
 		this.renderEvents.registerDomEvent(toggleButton, 'click', (event) => {
@@ -2589,7 +2590,7 @@ class TavernView extends ItemView {
 			menu.addItem((item) => {
 				item
 					.setTitle('Remove from focus queue')
-					.setIcon('pin-off')
+					.setIcon('list-minus')
 					.onClick(() => {
 						void this.removeTaskSelection(task);
 					});
@@ -2599,7 +2600,7 @@ class TavernView extends ItemView {
 		menu.addItem((item) => {
 			item
 				.setTitle('Add to focus queue')
-				.setIcon('pin')
+				.setIcon('list-plus')
 				.onClick(() => {
 					void this.addTaskSelection(task);
 				});
@@ -3126,13 +3127,14 @@ class TavernView extends ItemView {
 			const removeButton = focusable(
 				row.createEl('button', {
 					cls: 'tavern-project-task-pin tavern-queue-toggle tavern-queue-toggle-remove',
-					attr: { 'aria-label': 'Remove from focus queue' },
 				}),
 				'queue',
 			);
-			setIcon(removeButton, 'x');
+			setIcon(removeButton.createSpan('tavern-queue-toggle-icon'), 'x');
 			removeButton.setAttribute('aria-keyshortcuts', 'Q');
-			removeButton.createSpan({ cls: 'tavern-queue-toggle-label', text: 'Remove' });
+			// Named without the shortcut; the tooltip (Obsidian's aria-label) also shows the key.
+			this.labels.label(removeButton, ['Remove from focus queue']);
+			setTooltip(removeButton, 'Remove from focus queue (Q)');
 			const remove = (): Promise<void> => this.removeTaskSelection(task);
 			this.renderEvents.registerDomEvent(removeButton, 'click', () => {
 				void remove();

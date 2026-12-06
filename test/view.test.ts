@@ -1802,8 +1802,9 @@ tavern: project
 		}
 
 		expect(textValues(overlay)).toEqual(
-			expect.arrayContaining(['Draft post', 'Blogging / Backlog', 'Queue']),
+			expect.arrayContaining(['Draft post', 'Blogging / Backlog']),
 		);
+		expect(queueToggle(overlay, false)?.attr['aria-label']).toBe('Add to focus queue (Q)');
 		expect(findByAriaLabel(overlay, 'Complete Draft post')).toBeDefined();
 		expect(queueToggle(overlay, false)).toBeDefined();
 		const globalTaskRow = findByClass(overlay, 'tavern-search-task');
@@ -3136,7 +3137,9 @@ tavern: project
 			throw new Error('pin button was not rendered');
 		}
 
-		expect(textValues(pinButton)).toContain('Queue');
+		// Not queued: an icon with a tooltip naming the action and its shortcut, no visible label.
+		expect(textValues(pinButton)).not.toContain('Queued');
+		expect(pinButton.attr['aria-label']).toBe('Add to focus queue (Q)');
 		pinButton.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 		expect(settings.boardTaskKeys).toEqual(['04_Projects/Blogging.md::backlog-1-draft-post']);
@@ -3147,6 +3150,7 @@ tavern: project
 			throw new Error('queued pin button was not rendered');
 		}
 		expect(textValues(pinButton)).toContain('Queued');
+		expect(pinButton.attr['aria-label']).toBe('Remove from focus queue (Q)');
 		pinButton?.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
 		expect(settings.boardTaskKeys).toEqual([]);

@@ -857,31 +857,41 @@
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	height: auto;
-	padding: 4px 8px;
-	border: 1px solid var(--tavern-border-strong);
+	gap: 4px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid transparent;
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
-	color: var(--tavern-text-muted);
+	color: var(--tavern-text-subtle);
 	font-size: var(--tavern-text-xs);
-	font-weight: 400;
+	font-weight: 500;
 	line-height: 1;
-}
-.tavern-container .tavern-project-task-pin:hover,
-.tavern-container .tavern-project-task-pin.is-selected {
-	border-color: color-mix(in srgb, var(--tavern-accent) 55%, transparent);
-	background: var(--tavern-accent-tint);
-	color: var(--tavern-text);
 }
 .tavern-container .tavern-project-task-pin svg {
+	width: 14px;
+	height: 14px;
+}
+/* Hover is a neutral fill; only a queued task takes the accent. */
+.tavern-container .tavern-project-task-pin:hover {
+	background: var(--tavern-bg-hover);
+	color: var(--tavern-text);
+}
+.tavern-container .tavern-project-task-pin.is-selected {
+	width: auto;
+	padding: 0 8px 0 6px;
+	border-color: var(--tavern-accent);
+	border-radius: var(--tavern-radius-pill);
+	background: var(--tavern-accent-tint-strong);
+	color: var(--tavern-text);
+}
+.tavern-container .tavern-project-task-pin.is-selected:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+}
+.tavern-container .tavern-project-task-pin.is-selected svg {
 	width: 12px;
 	height: 12px;
-}
-.tavern-queue-shortcut {
-	color: var(--tavern-text-muted);
-	font-size: var(--tavern-text-xs);
-	line-height: 1;
 }
 .tavern-project-task-reorder {
 	/* Always the last column, so rows without a queue toggle keep their arrows aligned. */
@@ -1173,6 +1183,13 @@
 	transition: none;
 }
 @media (hover: hover) and (pointer: fine) {
+	/* The queue offer is quiet at rest and brightens with its row; a queued pill stays strong. */
+	.tavern-container .tavern-queue-toggle:not(.is-selected) {
+		opacity: 0.45;
+	}
+	:is(.tavern-project-task, .tavern-focus-task):is(:hover, :focus-within) .tavern-queue-toggle {
+		opacity: 1;
+	}
 	.tavern-skill-card::after,
 	.tavern-daily-add-task::after,
 	.tavern-project-task::after,
