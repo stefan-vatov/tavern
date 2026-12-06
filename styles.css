@@ -7,6 +7,8 @@
 	--tavern-text-muted: #89919a;
 	--tavern-text-faint: #7e8790;
 	--tavern-accent: #607eaa;
+	/* One keyboard focus ring for every control; ≈7.4:1 on the board background. */
+	--tavern-focus-ring: #8fb0de;
 	--tavern-indent: 20px;
 	--tavern-indent-levels: 5;
 	--tavern-motion-fast: 120ms;
@@ -59,10 +61,20 @@
 		opacity var(--tavern-motion-fast) ease;
 }
 .tavern-container button:focus-visible,
+.tavern-container input[type='checkbox']:focus-visible,
+.tavern-container [role='button']:focus-visible,
 .tavern-editable-task-text:focus-visible {
-	outline: 1px solid #7698c9;
+	outline: 2px solid var(--tavern-focus-ring);
 	outline-offset: 2px;
 	transition: none;
+}
+/* Full-width controls draw the ring inside so scroll containers never clip it. */
+.tavern-container .tavern-skill-card:focus-visible,
+.tavern-container .tavern-focus-queue-header:focus-visible {
+	outline-offset: -2px;
+}
+.tavern-container .tavern-editable-task-text:focus-visible {
+	outline-offset: 3px;
 }
 .tavern-container svg {
 	display: block;
