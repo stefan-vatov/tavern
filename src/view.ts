@@ -13,6 +13,7 @@ import {
 import { addTaskToFocusQueue, createProjectBoardModel } from './project-board-model';
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
+import { detailPageKey, restoredScrollTop } from './detail-scroll';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -76,6 +77,10 @@ const LIST_RESIZE = {
 	min: 200,
 };
 const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
+const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
+	Option.fromNullable(
+		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
+	);
 const DONE_SECTION_NAME = 'Done';
 const TASK_ID_MIME = 'text/plain';
 const QUEUE_KEY_MIME = 'application/x-tavern-queue-key';
@@ -188,6 +193,7 @@ class TavernView extends ItemView {
 	private taskReferencePruneScheduled = false;
 	private dailyDragSource: { key: string; task: ProjectBoardTask } | undefined;
 	private unsubscribeTaskReferences: (() => void) | undefined;
+	private renderedDetailKey = '';
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -1306,6 +1312,11 @@ class TavernView extends ItemView {
 		)?.input;
 		const focusedFilter = this.detailFilterInput;
 		const filterFocused = focusedFilter?.ownerDocument.activeElement === focusedFilter;
+		const savedScroll = Option.map(detailBody(containerEl), (body) => ({
+			key: this.renderedDetailKey,
+			top: body.scrollTop,
+		}));
+		const pageKey = detailPageKey(this.boardPage, project?.path);
 		try {
 			containerEl.empty();
 			containerEl.addClass('tavern-detail');
@@ -1336,6 +1347,11 @@ class TavernView extends ItemView {
 			this.renderDetailToolbar(toolbar, project);
 			this.renderProjectLists(containerEl, project);
 		} finally {
+			// Rebuilding replaces the scroller; restore its position before paint unless the page changed.
+			this.renderedDetailKey = pageKey;
+			Option.map(detailBody(containerEl), (body) => {
+				body.scrollTop = restoredScrollTop(savedScroll, pageKey);
+			});
 			for (const [key, capture] of this.projectCaptures) {
 				if (!containerEl.contains(capture.form)) {
 					this.projectCaptures.delete(key);

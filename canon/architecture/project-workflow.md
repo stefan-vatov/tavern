@@ -9,6 +9,7 @@ validation:
   - test/view.test.ts
   - test/project-focus.test.ts
   - test/project-move.test.ts
+  - test/detail-scroll.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
   - ../standards.md
@@ -109,6 +110,12 @@ display their label without wiki-link brackets. They use the active Obsidian
 theme's resolved or unresolved link styling and open through Obsidian using
 the source note's path. Link aliases and subpaths remain usable. Editing keeps
 the original Markdown unchanged unless the user edits it.
+
+## Detail pane stability
+
+Rebuilding the detail pane after an action or a background refresh keeps its
+scroll position while the same page stays open. Opening a different page (the
+global queue, the inbox, or another project) starts at the top.
 
 ## Motion feedback
 

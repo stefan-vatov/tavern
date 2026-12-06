@@ -1,0 +1,19 @@
+import { Option } from 'effect';
+
+const PAGE_TOP = 0;
+
+/** A detail pane scroll position and the page it belongs to. */
+type DetailScroll = { key: string; top: number };
+
+/** Identifies a detail page: the board page plus the note it shows, if any. */
+const detailPageKey = (page: string, path: string | undefined): string =>
+	JSON.stringify([page, path ?? '']);
+
+/** A rebuilt pane keeps its saved position on the same page and starts at the top after navigating. */
+const restoredScrollTop = (saved: Option.Option<DetailScroll>, key: string): number =>
+	saved.pipe(
+		Option.filter((scroll) => scroll.key === key),
+		Option.match({ onNone: () => PAGE_TOP, onSome: (scroll) => scroll.top }),
+	);
+
+export { detailPageKey, restoredScrollTop };
