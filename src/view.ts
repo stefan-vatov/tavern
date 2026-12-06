@@ -79,6 +79,7 @@ type ResizeConfig = {
 type TavernViewDeps = {
 	migrateProjects?: () => Promise<unknown>;
 	createProject?: () => Promise<string>;
+	ensureInbox?: () => Effect.Effect<void, { message: string }>;
 	moveProject?: (sourcePath: string, folder: string) => Effect.Effect<string, { message: string }>;
 	taskSearch?: TaskSearchClient;
 	dailyLogs?: DailyLogController;
@@ -122,6 +123,7 @@ class TavernView extends ItemView {
 	private library: ProjectLibrary = EMPTY_LIBRARY;
 	private loading = true;
 	private focusedFieldMigrated = false;
+	private inboxError: string | null = null;
 	private availableTasksCollapsed: boolean;
 	private boardPage: TavernBoardPage = 'global';
 	private globalTaskQuery = '';
@@ -328,6 +330,14 @@ class TavernView extends ItemView {
 			this.focusedFieldMigrated = true;
 			await this.deps.migrateProjects?.();
 		}
+
+		this.inboxError = Exit.match(
+			await Effect.runPromiseExit(this.deps.ensureInbox?.() ?? Effect.void),
+			{
+				onFailure: (cause) => failureMessage(cause),
+				onSuccess: () => null,
+			},
+		);
 
 		const exit = await Effect.runPromiseExit(
 			loadVaultProjectLibrary(
@@ -2690,6 +2700,12 @@ const errorMessage = (error: unknown): string => {
 	}
 	return String(error);
 };
+
+const failureMessage = (cause: Cause.Cause<{ message: string }>): string =>
+	Option.match(Cause.failureOption(cause), {
+		onNone: () => 'Unknown error',
+		onSome: (error) => error.message,
+	});
 
 type InlineMarkdownSegment =
 	| {

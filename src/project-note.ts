@@ -1,5 +1,6 @@
 /* eslint-disable eslint/func-names, eslint/func-style, eslint/init-declarations, eslint/max-statements, eslint/new-cap, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
 import { Data, Effect } from 'effect';
+import { TAVERN_INBOX_FRONTMATTER } from './inbox';
 
 const TAVERN_PROJECT_PROPERTY = 'tavern';
 const TAVERN_PROJECT_FRONTMATTER = 'project';
@@ -66,9 +67,9 @@ function parseProjectNote(markdown: string): Effect.Effect<ProjectNote, ProjectN
 		const lines = markdown.split(/\r?\n/);
 		const { bodyStartIndex, frontmatter, frontmatterLines } = parseFrontmatter(lines);
 
-		if (!isTavernProjectFrontmatter(frontmatter)) {
+		if (!isTavernTaskNoteFrontmatter(frontmatter)) {
 			return yield* new ProjectNoteParseError({
-				message: `Expected ${TAVERN_PROJECT_PROPERTY}: ${TAVERN_PROJECT_FRONTMATTER} frontmatter.`,
+				message: `Expected ${TAVERN_PROJECT_PROPERTY}: ${TAVERN_PROJECT_FRONTMATTER} or ${TAVERN_PROJECT_PROPERTY}: ${TAVERN_INBOX_FRONTMATTER} frontmatter.`,
 			});
 		}
 
@@ -93,6 +94,14 @@ function parseProjectNote(markdown: string): Effect.Effect<ProjectNote, ProjectN
 
 function isTavernProjectFrontmatter(frontmatter: Record<string, unknown>): boolean {
 	return frontmatter[TAVERN_PROJECT_PROPERTY] === TAVERN_PROJECT_FRONTMATTER;
+}
+
+/** Project notes and the inbox share one task-note structure. */
+function isTavernTaskNoteFrontmatter(frontmatter: Record<string, unknown>): boolean {
+	return (
+		isTavernProjectFrontmatter(frontmatter) ||
+		frontmatter[TAVERN_PROJECT_PROPERTY] === TAVERN_INBOX_FRONTMATTER
+	);
 }
 
 function moveTaskToSection(

@@ -1,5 +1,6 @@
 /* eslint-disable eslint/func-style, eslint/no-magic-numbers, eslint/no-ternary */
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
+import { inboxPath, isInboxNote } from './inbox';
 import { isFocusedValue } from './project-focus';
 import { indentWidth, parseProjectNote, type ProjectNote, type ProjectTask } from './project-note';
 
@@ -14,6 +15,8 @@ type ProjectLibraryInput = {
 };
 
 type ProjectLibrary = {
+	/** The inbox note at the root of the first project folder, when it exists and parses. */
+	inbox?: ProjectSummary;
 	projects: ProjectSummary[];
 };
 
@@ -48,13 +51,39 @@ const parseProjectSource = (file: ProjectSourceFile): Effect.Effect<ProjectSumma
 const sortedProjects = (projects: (ProjectSummary | undefined)[]): ProjectSummary[] =>
 	projects
 		.filter((project): project is ProjectSummary => project !== undefined)
+		.filter((project) => !isInboxNote(project.note))
 		.sort((left, right) => left.title.localeCompare(right.title));
+
+/** Inbox notes never count as projects; only the one at the inbox path is the inbox. */
+const findInbox = (
+	summaries: (ProjectSummary | undefined)[],
+	folders: string[],
+): ProjectSummary | undefined =>
+	Option.match(inboxPath(folders), {
+		onNone: () => undefined,
+		onSome: (path) =>
+			summaries.find(
+				(summary) =>
+					summary !== undefined &&
+					isInboxNote(summary.note) &&
+					normalizePath(summary.path) === path,
+			),
+	});
 
 const buildProjectLibrary = (input: ProjectLibraryInput): Effect.Effect<ProjectLibrary, never> =>
 	Effect.forEach(
 		input.files.filter((file) => isInsideAnyFolder(file.path, input.folders)),
 		parseProjectSource,
-	).pipe(Effect.map((projects) => ({ projects: sortedProjects(projects) })));
+	).pipe(Effect.map((summaries) => libraryOf(summaries, input.folders)));
+
+const libraryOf = (
+	summaries: (ProjectSummary | undefined)[],
+	folders: string[],
+): ProjectLibrary => {
+	const inbox = findInbox(summaries, folders);
+	const projects = sortedProjects(summaries);
+	return inbox ? { inbox, projects } : { projects };
+};
 
 const createProjectLibraryBuilder = (): typeof buildProjectLibrary => {
 	let cache = new Map<string, { markdown: string; project: ProjectSummary }>();
@@ -80,15 +109,16 @@ const createProjectLibraryBuilder = (): typeof buildProjectLibrary => {
 					);
 				},
 			).pipe(
-				Effect.map((projects) => {
+				Effect.map((summaries) => {
 					cache = nextCache;
-					const sorted = sortedProjects(projects);
+					const next = libraryOf(summaries, input.folders);
 					if (
 						!library ||
-						sorted.length !== library.projects.length ||
-						sorted.some((project, index) => project !== library?.projects[index])
+						next.inbox !== library.inbox ||
+						next.projects.length !== library.projects.length ||
+						next.projects.some((project, index) => project !== library?.projects[index])
 					) {
-						library = { projects: sorted };
+						library = next;
 					}
 					return library;
 				}),

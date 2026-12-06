@@ -20,6 +20,7 @@ import {
 	type ProjectLibrary,
 	type ProjectSourceFile,
 } from './project-library';
+import { isInboxNote } from './inbox';
 import { hasFocusedField, withFocusedField } from './project-focus';
 import {
 	parseProjectNote,
@@ -118,7 +119,9 @@ const migrateVaultFocusedField = (vault: ProjectVault, folders: string[]): Effec
 				if (hasFocusedField(markdown)) {
 					return 0;
 				}
-				yield* parseProjectNote(markdown);
+				if (isInboxNote(yield* parseProjectNote(markdown))) {
+					return 0;
+				}
 				yield* Effect.tryPromise({
 					catch: () =>
 						new ProjectVaultError({ message: 'Unable to write project file.', path: file.path }),

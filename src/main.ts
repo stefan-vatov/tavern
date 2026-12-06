@@ -2,6 +2,7 @@ import { Notice, Platform, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { DailyLogService } from './daily-log-service';
 import { createDailyNoteFromTemplate } from './daily-note-creator';
 import { Effect } from 'effect';
+import { ensureInbox } from './inbox-creator';
 import { createProjectFromTemplate } from './project-note-creator';
 import { moveProjectToFolder } from './project-mover';
 import { DailyLogStore, type DailyLogVault } from './daily-log-store';
@@ -74,6 +75,7 @@ class TavernPlugin extends Plugin {
 								DEFAULT_SETTINGS.projectFolders[FIRST_LEAF_INDEX]!,
 						),
 					dailyLogs: this.dailyLogs,
+					ensureInbox: () => ensureInbox(this.app, this.settings.projectFolders),
 					moveProject: (sourcePath, folder) => moveProjectToFolder(this.app, sourcePath, folder),
 					migrateProjects: () =>
 						Effect.runPromise(
