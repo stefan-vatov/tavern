@@ -1135,13 +1135,25 @@
 	bottom: -3px;
 }
 /* Containers light up over 100ms and only while no row shows a line. */
+/* The outline is drawn just inside the section, above its rows, so it lines up with the row edges
+   instead of poking past them. */
 .tavern-project-section {
-	outline: 1px solid transparent;
-	outline-offset: 3px;
-	transition: outline-color 100ms ease-out;
+	position: relative;
 }
-.tavern-project-section.is-drop-target:not(:has(.is-drop-before, .is-drop-after, .is-drop-child)) {
-	outline-color: var(--tavern-accent);
+.tavern-project-section::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	/* Level with stuck headers: above its own header, below the next section's. */
+	z-index: 2;
+	border: 1px solid transparent;
+	pointer-events: none;
+	transition: border-color 100ms ease-out;
+}
+.tavern-project-section.is-drop-target:not(
+		:has(.is-drop-before, .is-drop-after, .is-drop-child)
+	)::after {
+	border-color: var(--tavern-accent);
 }
 .tavern-add-task {
 	/* A quiet capture row like Captain's Log's: "+" in the checkbox column, text on the task text. */
