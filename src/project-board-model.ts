@@ -63,6 +63,24 @@ const queueTaskTree = (boardTaskKeys: string[], treeKeys: readonly string[]): st
 };
 
 /**
+ * Places a task's tree as one block right before the first queued key of `beforeKeys`, or last
+ * when none of them is queued. Parts of the tree that were queued elsewhere move with it.
+ */
+const placeTaskTree = (
+	boardTaskKeys: string[],
+	treeKeys: readonly string[],
+	beforeKeys: readonly string[],
+): string[] => {
+	const tree = [...new Set(treeKeys)].filter((key) => key.length > EMPTY_LENGTH);
+	const rest = boardTaskKeys.filter((key) => !tree.includes(key));
+	const index = rest.findIndex((key) => beforeKeys.includes(key));
+	if (index < EMPTY_LENGTH) {
+		return [...rest, ...tree];
+	}
+	return [...rest.slice(EMPTY_LENGTH, index), ...tree, ...rest.slice(index)];
+};
+
+/**
  * Toggles a task's tree in the focus queue by the task's own state: a queued task takes its whole
  * tree out; otherwise the whole tree goes in as one block, absorbing any part already queued.
  */
@@ -78,4 +96,4 @@ const toggleTaskTree = (
 	return queueTaskTree(boardTaskKeys, treeKeys);
 };
 
-export { createProjectBoardModel, queueTaskTree, toggleTaskTree };
+export { createProjectBoardModel, placeTaskTree, queueTaskTree, toggleTaskTree };

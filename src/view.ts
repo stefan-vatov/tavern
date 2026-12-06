@@ -11,7 +11,12 @@ import {
 	setTooltip,
 	type WorkspaceLeaf,
 } from 'obsidian';
-import { createProjectBoardModel, queueTaskTree, toggleTaskTree } from './project-board-model';
+import {
+	createProjectBoardModel,
+	placeTaskTree,
+	queueTaskTree,
+	toggleTaskTree,
+} from './project-board-model';
 import type { DailyLogController } from './daily-log-controller';
 import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
@@ -76,8 +81,10 @@ import {
 } from './task-drag';
 import {
 	hasSiblingToward,
+	queueDropTarget,
 	queuedAncestor,
 	queueMove,
+	type QueueDrop,
 	relativeTaskDepths,
 	taskAncestors,
 	taskBreadcrumb,
@@ -237,6 +244,8 @@ class TavernView extends ItemView {
 	private dragCleanup: (() => void) | null = null;
 	/** The row drawing the current drop line, when it is not the row under the pointer. */
 	private dropLineRow: HTMLElement | undefined;
+	/** The focus-queue row being dragged, by its index in the queue as rendered. */
+	private queueDragIndex: Option.Option<number> = Option.none();
 	private projectDragPath: string | undefined;
 	private projectMoveInFlight = false;
 	private errorMessage: string | null = null;
@@ -3367,10 +3376,12 @@ class TavernView extends ItemView {
 			depth: depths[index] ?? 0,
 			key: taskSelectionKey(task),
 		}));
+		const rowEls: HTMLElement[] = [];
 		for (const [index, task] of selectedTasks.entries()) {
 			// A row nests only under a queued ancestor shown above it; otherwise it names its parent.
 			const depth = depths[index] ?? 0;
 			const row = body.createDiv('tavern-focus-task');
+			rowEls.push(row);
 			row.setAttribute('data-tavern-row', taskRowId('focus', task));
 			row.setAttribute(FOCUS_HOME, 'fq-header');
 			this.rowTasks.set(row, { list: 'focus', task });
@@ -3384,19 +3395,42 @@ class TavernView extends ItemView {
 			}
 			const handle = this.renderTaskDragHandle(row, (event) => {
 				event.dataTransfer?.setData(QUEUE_KEY_MIME, taskSelectionKey(task));
+				this.queueDragIndex = Option.some(index);
 				this.setDailySource(event, task);
 			});
+			this.renderEvents.registerDomEvent(handle, 'dragend', () => {
+				this.queueDragIndex = Option.none();
+			});
+			// The cue shows where the tree will land: before or after the top-level block under the pointer.
+			const dropTarget = (event: DragEvent): Option.Option<QueueDrop> => {
+				const rect = row.getBoundingClientRect();
+				return queueDropTarget(depths, index, event.clientY - rect.top < rect.height / 2);
+			};
 			this.renderEvents.registerDomEvent(row, 'dragover', (event) => {
-				this.markReorderTarget(event, row);
+				event.preventDefault();
+				this.clearQueueDropLine(rowEls);
+				Option.map(
+					Option.filter(dropTarget(event), (drop) =>
+						Option.match(this.queueDragIndex, {
+							onNone: () => true,
+							// Dropping a block onto itself changes nothing, so it shows no line.
+							onSome: (dragged) => dragged < drop.block.start || dragged >= drop.block.end,
+						}),
+					),
+					(drop) => this.showQueueDropLine(rowEls, drop),
+				);
 			});
 			this.renderEvents.registerDomEvent(row, 'dragleave', () => {
-				this.clearReorderTarget(row);
+				this.clearQueueDropLine(rowEls);
 			});
 			this.renderEvents.registerDomEvent(row, 'drop', (event) => {
 				event.preventDefault();
-				this.clearReorderTarget(row);
-				const sourceKey = event.dataTransfer?.getData(QUEUE_KEY_MIME) ?? '';
-				void this.reorderTaskSelection(sourceKey, taskSelectionKey(task));
+				event.stopPropagation();
+				this.clearQueueDropLine(rowEls);
+				Option.map(dropTarget(event), (drop) => {
+					const before = queueRows.slice(drop.before.start, drop.before.end).map(({ key }) => key);
+					void this.placeDroppedTask(event, before);
+				});
 			});
 			const checkbox = focusable(row.createEl('input', { type: 'checkbox' }), 'check');
 			checkbox.checked = task.checked;
@@ -3592,13 +3626,47 @@ class TavernView extends ItemView {
 		this.dropLineRow = undefined;
 	}
 
-	private markReorderTarget(event: DragEvent, target: HTMLElement): void {
-		event.preventDefault();
-		target.addClass('is-drop-before');
+	/** Draws the focus queue's drop line: above the target block, or under its last row. */
+	private showQueueDropLine(rows: readonly HTMLElement[], drop: QueueDrop): void {
+		Option.map(Option.fromNullable(rows[drop.block.start]), (first) => {
+			this.dropLineRow = showTaskDropLine(first, drop.placement);
+		});
 	}
 
-	private clearReorderTarget(target: HTMLElement): void {
-		target.removeClass('is-drop-before');
+	private clearQueueDropLine(rows: readonly HTMLElement[]): void {
+		for (const row of rows) {
+			clearTaskDropLine(row);
+		}
+		this.dropLineRow = undefined;
+	}
+
+	/**
+	 * Places a task dropped on a focus-queue row before the given rows' block, or last: a queue row
+	 * moves with its queued tree, and any other task joins the queue there with its whole tree.
+	 */
+	private async placeDroppedTask(event: DragEvent, before: readonly string[]): Promise<void> {
+		const queueKey = event.dataTransfer?.getData(QUEUE_KEY_MIME) ?? '';
+		const current = this.deps.settings.boardTaskKeys;
+		const tree = Option.match(
+			Option.liftPredicate(queueKey, (key) => key.length > 0),
+			{
+				onNone: () => this.taskTreeSelectionKeys(this.taskFromDrop(event)),
+				onSome: (key) =>
+					this.taskTreeSelectionKeys(this.taskFromSelectionKey(key)).filter((treeKey) =>
+						current.includes(treeKey),
+					),
+			},
+		);
+		if (tree.length === 0 || tree.some((key) => before.includes(key))) {
+			return;
+		}
+		const next = placeTaskTree(current, tree, before);
+		if (next.length === current.length && next.every((key, index) => key === current[index])) {
+			return;
+		}
+		this.deps.settings.boardTaskKeys = next;
+		await this.deps.saveSettings();
+		this.renderShell();
 	}
 
 	private boardModel() {

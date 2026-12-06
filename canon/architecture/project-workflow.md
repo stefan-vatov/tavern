@@ -113,6 +113,13 @@ results, such a task's queue toggle reports it as queued (including a child
 added to the note after its ancestor was queued) but does nothing, and its
 context menu has no queue item.
 
+A task dropped on a focus-queue row lands before or after the top-level block
+(a top-level row with its nested rows) that holds that row: the upper half of a
+top-level row means before its block, anywhere else in the block means after
+it, and the drop line is drawn at exactly that place. A dragged queue row moves
+with its queued tree; any other task joins the queue there with its whole tree.
+Dropping a block onto itself changes nothing.
+
 Indentation in the focus queue and in search results describes only structure
 that is visible in that list. A queued task is indented beneath a queued source
 ancestor shown directly above it; otherwise it sits at the top level and its

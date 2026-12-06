@@ -102,6 +102,57 @@ const queueMove = (
 	}));
 };
 
+/** A run of focus-queue rows by index, from `start` up to but not including `end`. */
+type QueueBlock = { end: number; start: number };
+
+/** Where a drop over a focus-queue row lands, and the rows the dropped tree will precede. */
+type QueueDrop = {
+	/** The top-level block that holds the hovered row. */
+	block: QueueBlock;
+	/** The block the tree is placed before; empty (start = end) when it goes last. */
+	before: QueueBlock;
+	placement: 'after' | 'before';
+};
+
+const blockAt = (depths: readonly number[], index: number): QueueBlock => {
+	let start = index;
+	while (start > 0 && (depths[start] ?? 0) > 0) {
+		start -= 1;
+	}
+	let end = index + 1;
+	while (end < depths.length && (depths[end] ?? 0) > 0) {
+		end += 1;
+	}
+	return { end, start };
+};
+
+/**
+ * A drop over a focus-queue row: only top-level rows move, carrying their queued tree, so a drop
+ * lands before or after the top-level block that holds the hovered row. The upper half of a
+ * top-level row means before its block; anywhere else in the block means after it.
+ */
+const queueDropTarget = (
+	depths: readonly number[],
+	hovered: number,
+	upperHalf: boolean,
+): Option.Option<QueueDrop> => {
+	if (hovered < 0 || hovered >= depths.length) {
+		return Option.none();
+	}
+	const block = blockAt(depths, hovered);
+	if (depths[hovered] === 0 && upperHalf) {
+		return Option.some({ before: block, block, placement: 'before' });
+	}
+	const before = Option.match(
+		Option.liftPredicate(block.end, (end) => end < depths.length),
+		{
+			onNone: () => ({ end: block.end, start: block.end }),
+			onSome: (next) => blockAt(depths, next),
+		},
+	);
+	return Option.some({ before, block, placement: 'after' });
+};
+
 /**
  * Whether a task has a sibling to move past in `direction`: the nearest task that way at the same
  * indentation in the same note section, reached before any shallower task (its parent's boundary).
@@ -130,9 +181,11 @@ const hasSiblingToward = (
 
 export {
 	hasSiblingToward,
+	queueDropTarget,
 	queuedAncestor,
 	queueMove,
 	relativeTaskDepths,
 	taskAncestors,
 	taskBreadcrumb,
 };
+export type { QueueBlock, QueueDrop };

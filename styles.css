@@ -1275,7 +1275,7 @@
 		border-color 100ms ease-out,
 		background-color 100ms ease-out;
 }
-.tavern-focus-queue.is-drop-target:not(:has(.is-drop-before)) {
+.tavern-focus-queue.is-drop-target:not(:has(.is-drop-before, .is-drop-after)) {
 	border-color: var(--tavern-accent);
 	background:
 		linear-gradient(var(--tavern-accent-tint), var(--tavern-accent-tint)),

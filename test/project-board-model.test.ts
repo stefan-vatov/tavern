@@ -1,7 +1,12 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Effect } from 'effect';
 import { buildProjectLibrary, projectTasks, taskSelectionKey } from '../src/project-library';
-import { createProjectBoardModel, queueTaskTree, toggleTaskTree } from '../src/project-board-model';
+import {
+	createProjectBoardModel,
+	placeTaskTree,
+	queueTaskTree,
+	toggleTaskTree,
+} from '../src/project-board-model';
 
 const PROJECT_MARKDOWN = `---
 Title: Pi
@@ -93,6 +98,24 @@ describe('project board model', () => {
 		it('leaves a fully queued tree unchanged and ignores empty or repeated keys', () => {
 			expect(queueTaskTree(['p', 'c', 'x'], ['p', 'c'])).toEqual(['p', 'c', 'x']);
 			expect(queueTaskTree(['x'], ['p', '', 'p'])).toEqual(['x', 'p']);
+		});
+	});
+
+	describe('placing a task tree', () => {
+		it('moves the tree before the first queued key of the target block', () => {
+			expect(placeTaskTree(['a', 'b', 'p', 'c', 'x'], ['p', 'c'], ['a', 'b'])).toEqual([
+				'p',
+				'c',
+				'a',
+				'b',
+				'x',
+			]);
+			expect(placeTaskTree(['a', 'b', 'x'], ['n'], ['missing', 'x'])).toEqual(['a', 'b', 'n', 'x']);
+		});
+
+		it('puts the tree last when the target block is empty or not queued', () => {
+			expect(placeTaskTree(['p', 'c', 'x'], ['p', 'c'], [])).toEqual(['x', 'p', 'c']);
+			expect(placeTaskTree(['x'], ['n', '', 'n'], ['missing'])).toEqual(['x', 'n']);
 		});
 	});
 

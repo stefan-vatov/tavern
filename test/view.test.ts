@@ -10,6 +10,7 @@ import { DailyLogService } from '../src/daily-log-service';
 import { DailyLogStore } from '../src/daily-log-store';
 import type { DailyLogController, DailyLogSnapshot } from '../src/daily-log-controller';
 import { TAVERN_VIEW_TYPE } from '../src/project-mode';
+import { TASK_QUEUE_KEY_MIME } from '../src/inbox';
 import type { ProjectVaultFile } from '../src/project-vault';
 import type { TaskSearchClient, SearchRequest, SearchResult } from '../src/task-search-service';
 import type { SearchTask } from '../src/task-search-index';
@@ -4107,7 +4108,9 @@ tavern: project
 				setData: (type: string, value: string) => dragData.set(type, value),
 			},
 		});
+		// The upper half of a top-level row lands before its block.
 		focusRows[0]?.dispatch('drop', {
+			clientY: 5,
 			dataTransfer: { getData: (type: string) => dragData.get(type) ?? '' },
 			preventDefault: vi.fn(),
 		});
@@ -4154,6 +4157,7 @@ tavern: project
 			},
 		});
 		nextRow.dispatch('drop', {
+			clientY: 5,
 			dataTransfer: { getData: (type: string) => dragData.get(type) ?? '' },
 			preventDefault: vi.fn(),
 		});
@@ -4194,11 +4198,59 @@ tavern: project
 			throw new Error('focus queue row was not rendered');
 		}
 
-		targetRow.dispatch('dragover', { preventDefault: vi.fn() });
+		targetRow.dispatch('dragover', { clientY: 5, preventDefault: vi.fn() });
 		expect(targetRow.classes.has('is-drop-before')).toBe(true);
 
-		targetRow.dispatch('dragleave');
+		// The lower half lands after the row's block, so the line moves under it.
+		targetRow.dispatch('dragover', { clientY: 25, preventDefault: vi.fn() });
 		expect(targetRow.classes.has('is-drop-before')).toBe(false);
+		expect(targetRow.classes.has('is-drop-after')).toBe(true);
+
+		targetRow.dispatch('dragleave');
+		expect(targetRow.classes.has('is-drop-after')).toBe(false);
+	});
+
+	it('places a task dropped on a queue row where the line shows, after the whole block of a nested row', async () => {
+		const saveSettings = vi.fn();
+		const settings = {
+			boardTaskKeys: [
+				'04_Projects/Pi.md::backlog-1-parent-task',
+				'04_Projects/Pi.md::backlog-2-child-task',
+				'04_Projects/Pi.md::backlog-3-grandchild-task',
+				'04_Projects/Pi.md::backlog-4-next-task',
+			],
+			projectFolders: ['04_Projects'],
+			tavernName: 'Tavern',
+		};
+		const view = new TavernView({} as never, {
+			saveSettings,
+			settings,
+			vault: createVault({
+				'04_Projects/Pi.md': NESTED_MARKDOWN,
+				'04_Projects/Blogging.md': OTHER_MARKDOWN,
+			}),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		const queueRow = (text: string) =>
+			allElements(root).find(
+				(element) => element.classes.has('tavern-focus-task') && textValues(element).includes(text),
+			)!;
+		const data = new Map([[TASK_QUEUE_KEY_MIME, '04_Projects/Blogging.md::backlog-1-draft-post']]);
+		const transfer = { getData: (type: string) => data.get(type) ?? '' };
+		// Even the upper half of a nested row means after its top-level block.
+		queueRow('Child task').dispatch('dragover', { clientY: 5, dataTransfer: transfer });
+		expect(queueRow('Grandchild task').classes.has('is-drop-after')).toBe(true);
+		queueRow('Child task').dispatch('drop', { clientY: 5, dataTransfer: transfer });
+		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
+		expect(settings.boardTaskKeys).toEqual([
+			'04_Projects/Pi.md::backlog-1-parent-task',
+			'04_Projects/Pi.md::backlog-2-child-task',
+			'04_Projects/Pi.md::backlog-3-grandchild-task',
+			'04_Projects/Blogging.md::backlog-1-draft-post',
+			'04_Projects/Pi.md::backlog-4-next-task',
+		]);
 	});
 
 	it('should ignore invalid focus queue drops', async () => {

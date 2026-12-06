@@ -3,6 +3,7 @@ import { Option } from 'effect';
 import { taskSelectionKey, type ProjectBoardTask } from '../src/project-library';
 import {
 	hasSiblingToward,
+	queueDropTarget,
 	queuedAncestor,
 	queueMove,
 	relativeTaskDepths,
@@ -121,6 +122,64 @@ describe('queueMove', () => {
 		expect(queueMove(rows, 'c', 'down')).toStrictEqual(Option.none());
 		expect(queueMove(rows, 'a1', 'up')).toStrictEqual(Option.none());
 		expect(queueMove(rows, 'z', 'down')).toStrictEqual(Option.none());
+	});
+});
+
+describe('queueDropTarget', () => {
+	// Rows: A, A1, A2 (nested), B, C, C1.
+	const depths = [0, 1, 2, 0, 0, 1];
+
+	it('lands before a top-level block from the upper half of its first row', () => {
+		expect(queueDropTarget(depths, 3, true)).toEqual(
+			Option.some({
+				before: { end: 4, start: 3 },
+				block: { end: 4, start: 3 },
+				placement: 'before',
+			}),
+		);
+		expect(queueDropTarget(depths, 0, true)).toEqual(
+			Option.some({
+				before: { end: 3, start: 0 },
+				block: { end: 3, start: 0 },
+				placement: 'before',
+			}),
+		);
+	});
+
+	it('lands after the whole block from a lower half or any nested row', () => {
+		expect(queueDropTarget(depths, 0, false)).toEqual(
+			Option.some({
+				before: { end: 4, start: 3 },
+				block: { end: 3, start: 0 },
+				placement: 'after',
+			}),
+		);
+		expect(queueDropTarget(depths, 2, true)).toEqual(
+			Option.some({
+				before: { end: 4, start: 3 },
+				block: { end: 3, start: 0 },
+				placement: 'after',
+			}),
+		);
+		expect(queueDropTarget(depths, 3, false)).toEqual(
+			Option.some({
+				before: { end: 6, start: 4 },
+				block: { end: 4, start: 3 },
+				placement: 'after',
+			}),
+		);
+	});
+
+	it('goes last after the final block and ignores rows that are not there', () => {
+		expect(queueDropTarget(depths, 5, true)).toEqual(
+			Option.some({
+				before: { end: 6, start: 6 },
+				block: { end: 6, start: 4 },
+				placement: 'after',
+			}),
+		);
+		expect(queueDropTarget(depths, 6, true)).toEqual(Option.none());
+		expect(queueDropTarget(depths, -1, true)).toEqual(Option.none());
 	});
 });
 
