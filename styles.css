@@ -506,7 +506,11 @@
 	color: var(--tavern-text-subtle);
 }
 .tavern-project-section {
-	margin-top: 12px;
+	/* Sections sit clearly further apart than the rows inside them. */
+	margin-top: 28px;
+}
+.tavern-project-section:first-child {
+	margin-top: 8px;
 }
 .tavern-global-task-section {
 	margin-top: 34px;
@@ -516,7 +520,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 0 0 7px;
+	padding: 0 0 8px;
 }
 .tavern-project-section-heading {
 	position: relative;
@@ -830,7 +834,7 @@
 	grid-template-columns: minmax(0, 1fr) 28px;
 	gap: 6px;
 	align-items: center;
-	margin-top: 12px;
+	margin-top: 8px;
 	padding: 0 8px;
 }
 .tavern-container .tavern-add-task-input {
