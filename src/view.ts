@@ -136,7 +136,7 @@ const scrollingAncestor = (element: HTMLElement): Option.Option<HTMLElement> => 
 };
 /**
  * The element that scrolls the detail pane: its body in the two-pane layout, or the stacked
- * layout's scrolling container, which also holds Captain's Log.
+ * layout's scrolling container, which also holds Captain’s Log.
  */
 const detailScroller = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.map(detailBody(containerEl), (body) =>
@@ -726,7 +726,7 @@ class TavernView extends ItemView {
 
 	private renderListItems(itemsEl: HTMLElement): void {
 		if (this.loading) {
-			itemsEl.createDiv({ cls: 'tavern-list-empty', text: 'Loading projects...' });
+			itemsEl.createDiv({ cls: 'tavern-list-empty', text: 'Loading projects…' });
 			return;
 		}
 
@@ -926,7 +926,7 @@ class TavernView extends ItemView {
 			searchContainer.createEl('input', {
 				attr: { 'aria-label': 'Search tasks' },
 				cls: 'tavern-search-input',
-				placeholder: 'Search tasks...',
+				placeholder: 'Search tasks…',
 				type: 'text',
 				value: this.query,
 			}),
@@ -1122,7 +1122,7 @@ class TavernView extends ItemView {
 			panel.createEl('input', {
 				attr: { 'aria-label': 'Search Tavern tasks' },
 				cls: 'tavern-search-input tavern-search-overlay-input',
-				placeholder: 'Search tasks...',
+				placeholder: 'Search tasks…',
 				type: 'text',
 				value: this.query,
 			}),
@@ -1654,7 +1654,7 @@ class TavernView extends ItemView {
 		const input = filterEl.createEl('input', {
 			attr: { 'aria-label': 'Filter global tasks' },
 			cls: 'tavern-search-input tavern-project-filter-input',
-			placeholder: 'Filter global tasks...',
+			placeholder: 'Filter global tasks…',
 			type: 'text',
 			value: this.globalTaskQuery,
 		});
@@ -1866,7 +1866,7 @@ class TavernView extends ItemView {
 			form.createEl('input', {
 				attr: { 'aria-label': `Add task to ${sectionName}` },
 				cls: 'tavern-add-task-input',
-				placeholder: `Add task to ${sectionName}...`,
+				placeholder: `Add task to ${sectionName}…`,
 				type: 'text',
 			}),
 			`add:${sectionName}`,
@@ -2488,7 +2488,7 @@ class TavernView extends ItemView {
 				if (error instanceof Error) {
 					({ message } = error);
 				}
-				new Notice(`Tavern could not read Captain's Log: ${message}`);
+				new Notice(`Tavern could not read Captain’s Log: ${message}`);
 			}
 		}
 		if (this.closed || this.contextMenuTask !== target || this.dailyDay !== day || !target.id) {
@@ -2506,7 +2506,7 @@ class TavernView extends ItemView {
 		}
 		menu.addItem((item) => {
 			item
-				.setTitle("To Captain's Log")
+				.setTitle('To Captain’s Log')
 				.setIcon('notebook-pen')
 				.setDisabled(!logExists)
 				.onClick(() => void this.sendTaskToLog(target, day));
@@ -2571,7 +2571,7 @@ class TavernView extends ItemView {
 			async () => {
 				if (!day || this.dailyDay !== day) {
 					throw new Error(
-						"The selected day changed. Reopen the task menu to use To Captain's Log.",
+						'The selected day changed. Reopen the task menu to use To Captain’s Log.',
 					);
 				}
 				const task = this.findBoardTask(target.projectPath, target.id);
@@ -2581,7 +2581,7 @@ class TavernView extends ItemView {
 				const mapping = await this.deps.dailyLogs.sendProjectTaskToLog(day, task);
 				this.remapTaskReferences(target.projectPath, mapping);
 			},
-			{ prefix: "Tavern could not send the task to Captain's Log" },
+			{ prefix: 'Tavern could not send the task to Captain’s Log' },
 		);
 	}
 

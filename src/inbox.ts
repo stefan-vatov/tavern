@@ -56,11 +56,11 @@ type TaskFilterCopy = { label: string; placeholder: string };
 
 const PROJECT_FILTER_COPY: TaskFilterCopy = {
 	label: 'Filter project tasks',
-	placeholder: 'Filter this project...',
+	placeholder: 'Filter this project…',
 };
 const INBOX_FILTER_COPY: TaskFilterCopy = {
 	label: 'Filter inbox tasks',
-	placeholder: 'Filter the inbox...',
+	placeholder: 'Filter the inbox…',
 };
 
 const taskFilterCopy = (note: Pick<ProjectNote, 'frontmatter'>): TaskFilterCopy => {

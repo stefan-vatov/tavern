@@ -134,11 +134,11 @@ describe('inbox page copy', () => {
 	it('labels the task filter for the inbox or a project', () => {
 		expect(taskFilterCopy({ frontmatter: { tavern: 'inbox' } })).toEqual({
 			label: 'Filter inbox tasks',
-			placeholder: 'Filter the inbox...',
+			placeholder: 'Filter the inbox…',
 		});
 		expect(taskFilterCopy({ frontmatter: { tavern: 'project' } })).toEqual({
 			label: 'Filter project tasks',
-			placeholder: 'Filter this project...',
+			placeholder: 'Filter this project…',
 		});
 	});
 });

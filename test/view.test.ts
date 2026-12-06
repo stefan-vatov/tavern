@@ -2205,7 +2205,7 @@ tavern: project
 		expect(showMenuMock).toHaveBeenCalledTimes(1);
 		expect(menuItems.map((item) => item.title)).toEqual([
 			'Add to focus queue',
-			"To Captain's Log",
+			'To Captain’s Log',
 			'---',
 			'Delete item',
 		]);
@@ -3321,7 +3321,7 @@ tavern: project
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
 				'Remove from focus queue',
-				"To Captain's Log",
+				'To Captain’s Log',
 				'---',
 				'Delete item',
 			]);
@@ -3343,7 +3343,7 @@ tavern: project
 			await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 			expect(menuItems.map((item) => item.title)).toEqual([
 				'Remove from focus queue',
-				"To Captain's Log",
+				'To Captain’s Log',
 				'---',
 				'Delete item',
 				'Delete tree',
@@ -4753,7 +4753,7 @@ tavern: project
 				await vi.waitFor(() => expect(controller.read).toHaveBeenCalledWith('2026-10-23'));
 				findByAriaLabel(root, 'Complete Child task')!.parent!.dispatch('contextmenu');
 				await vi.waitFor(() => expect(showMenuMock).toHaveBeenCalled());
-				const action = menuItems.find((item) => item.title === "To Captain's Log");
+				const action = menuItems.find((item) => item.title === 'To Captain’s Log');
 				expect(action).toBeDefined();
 				expect(action!.disabled).toBe(false);
 				action!.callback!();
@@ -4784,14 +4784,14 @@ tavern: project
 				}
 				findByAriaLabel(root, 'Complete Build board')!.parent!.dispatch('contextmenu');
 				await vi.waitFor(() => expect(showMenuMock).toHaveBeenCalled());
-				expect(menuItems.find((item) => item.title === "To Captain's Log")?.disabled).toBe(true);
+				expect(menuItems.find((item) => item.title === 'To Captain’s Log')?.disabled).toBe(true);
 				expect(menuItems.find((item) => item.title === 'Delete item')).toBeDefined();
 				expect(controller.sendProjectTaskToLog).not.toHaveBeenCalled();
 				expect(controller.create).not.toHaveBeenCalled();
 				if (state === 'unreadable') {
 					const { Notice } = await import('obsidian');
 					expect(Notice).toHaveBeenCalledWith(
-						"Tavern could not read Captain's Log: Daily read failed.",
+						'Tavern could not read Captain’s Log: Daily read failed.',
 					);
 				}
 				await view.onClose();
@@ -4809,13 +4809,13 @@ tavern: project
 			const root = rootElements.at(-1)!;
 			findByAriaLabel(root, 'Complete Build board')!.parent!.dispatch('contextmenu');
 			await vi.waitFor(() => expect(showMenuMock).toHaveBeenCalled());
-			const action = menuItems.find((item) => item.title === "To Captain's Log")!;
+			const action = menuItems.find((item) => item.title === 'To Captain’s Log')!;
 			findByAriaLabel(root, 'Previous day')!.dispatch('click');
 			await vi.waitFor(() => expect(controller.read).toHaveBeenCalledWith('2026-10-23'));
 			action.callback!();
 			await vi.waitFor(() =>
 				expect(Notice).toHaveBeenCalledWith(
-					"Tavern could not send the task to Captain's Log: The selected day changed. Reopen the task menu to use To Captain's Log.",
+					'Tavern could not send the task to Captain’s Log: The selected day changed. Reopen the task menu to use To Captain’s Log.',
 				),
 			);
 			expect(controller.sendProjectTaskToLog).not.toHaveBeenCalled();
