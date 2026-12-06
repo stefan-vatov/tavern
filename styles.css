@@ -39,6 +39,12 @@
 	--tavern-radius-m: var(--radius-m);
 	--tavern-radius-input: var(--input-radius);
 	--tavern-radius-pill: 999px;
+	/* Five type sizes, from Obsidian's interface scale where it has one. */
+	--tavern-text-xs: 11px;
+	--tavern-text-sm: var(--font-ui-smaller);
+	--tavern-text-md: var(--font-ui-small);
+	--tavern-text-lg: var(--font-ui-medium);
+	--tavern-text-xl: var(--font-ui-large);
 	--tavern-indent: 20px;
 	--tavern-indent-levels: 5;
 	--tavern-motion-fast: 120ms;
@@ -76,7 +82,7 @@
 	background: var(--tavern-bg);
 	color: var(--tavern-text);
 	font-family: var(--font-interface);
-	font-size: 13px;
+	font-size: var(--tavern-text-md);
 	letter-spacing: normal;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
@@ -197,9 +203,9 @@
 	margin: 0;
 	line-height: inherit;
 	color: var(--tavern-text);
-	font-size: 19px;
+	font-size: var(--tavern-text-lg);
 	font-weight: 700;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.01em;
 }
 .tavern-search {
 	position: relative;
@@ -217,7 +223,7 @@
 	outline: none;
 	background: var(--tavern-field);
 	color: var(--tavern-text);
-	font-size: 12px;
+	font-size: var(--tavern-text-md);
 	box-shadow: none;
 	transition:
 		border-color 120ms ease,
@@ -256,8 +262,8 @@
 }
 .tavern-skill-name {
 	color: var(--tavern-text);
-	font-size: 13px;
-	font-weight: 600;
+	font-size: var(--tavern-text-md);
+	font-weight: 500;
 	line-height: 1.25;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -279,7 +285,7 @@
 	border-radius: var(--tavern-radius-pill);
 	background: var(--tavern-bg-hover);
 	color: var(--tavern-text-muted);
-	font-size: 11px;
+	font-size: var(--tavern-text-xs);
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
 }
@@ -306,7 +312,7 @@
 }
 .tavern-global-card .tavern-skill-name {
 	color: var(--tavern-text);
-	font-weight: 700;
+	font-weight: 600;
 }
 .tavern-global-card .tavern-skill-meta {
 	margin-top: 7px;
@@ -356,7 +362,7 @@
 	color: var(--tavern-text);
 }
 .tavern-sidebar-section-title {
-	font-size: 10px;
+	font-size: var(--tavern-text-xs);
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -369,7 +375,7 @@
 	border-radius: var(--tavern-radius-pill);
 	background: var(--tavern-bg-hover);
 	color: var(--tavern-text-muted);
-	font-size: 9px;
+	font-size: var(--tavern-text-xs);
 	font-variant-numeric: tabular-nums;
 	line-height: 13px;
 }
@@ -385,7 +391,7 @@
 	padding: 24px 10px;
 	text-align: center;
 	color: var(--tavern-text-subtle);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 }
 
 .tavern-detail-toolbar {
@@ -415,9 +421,9 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--tavern-text);
-	font-size: 20px;
-	font-weight: 700;
-	letter-spacing: -0.02em;
+	font-size: var(--tavern-text-xl);
+	font-weight: 600;
+	letter-spacing: -0.015em;
 	line-height: 1.5;
 }
 .tavern-toolbar-right {
@@ -518,7 +524,7 @@
 }
 .tavern-project-section-title {
 	color: var(--tavern-text-subtle);
-	font-size: 11px;
+	font-size: var(--tavern-text-xs);
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -528,7 +534,7 @@
 	border-radius: var(--tavern-radius-pill);
 	background: var(--tavern-bg-hover);
 	color: var(--tavern-text-muted);
-	font-size: 10px;
+	font-size: var(--tavern-text-xs);
 	font-variant-numeric: tabular-nums;
 	line-height: 15px;
 }
@@ -642,8 +648,8 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--tavern-text);
-	font-size: 13px;
-	font-weight: 600;
+	font-size: var(--tavern-text-md);
+	font-weight: 400;
 	line-height: 1.3;
 }
 .tavern-global-task-project,
@@ -654,7 +660,7 @@
 	margin-top: 1px;
 	white-space: nowrap;
 	color: var(--tavern-text-subtle);
-	font-size: 11px;
+	font-size: var(--tavern-text-xs);
 	line-height: 12px;
 }
 .tavern-editable-task-text {
@@ -695,7 +701,7 @@
 	box-shadow: none;
 	background: var(--tavern-field);
 	color: var(--tavern-text);
-	font-size: 13px;
+	font-size: var(--tavern-text-md);
 }
 .tavern-container .tavern-task-drag-handle {
 	position: absolute;
@@ -739,7 +745,7 @@
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
-	font-size: 11px;
+	font-size: var(--tavern-text-xs);
 	font-weight: 400;
 	line-height: 1;
 }
@@ -755,7 +761,7 @@
 }
 .tavern-queue-shortcut {
 	color: var(--tavern-text-muted);
-	font-size: 10px;
+	font-size: var(--tavern-text-xs);
 	line-height: 1;
 }
 .tavern-project-task-reorder {
@@ -828,7 +834,7 @@
 	border-radius: var(--tavern-radius-input);
 	background: var(--tavern-field);
 	color: var(--tavern-text);
-	font-size: 12px;
+	font-size: var(--tavern-text-md);
 	box-shadow: none;
 }
 /* Own the focus style: Obsidian's input:focus halo otherwise outranks these fields.
@@ -852,7 +858,7 @@
 .tavern-markdown-line {
 	margin: 0 8px 6px;
 	color: var(--tavern-text-muted);
-	font-size: 12px;
+	font-size: var(--tavern-text-md);
 	line-height: 1.5;
 }
 
@@ -911,7 +917,7 @@
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-subtle);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 	text-align: center;
 }
 .tavern-focus-queue.is-drop-target {
@@ -1130,7 +1136,7 @@
 	gap: 0 8px;
 	margin-top: 13px;
 	color: var(--tavern-text-subtle);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 }
 .tavern-daily-date-label {
 	min-width: 18ch;
@@ -1156,7 +1162,7 @@
 	border: 1px solid var(--tavern-border-strong);
 	border-radius: var(--tavern-radius-s);
 	color: var(--tavern-text-muted);
-	font-size: 11px;
+	font-size: var(--tavern-text-sm);
 }
 .tavern-container .tavern-daily-move-unresolved {
 	height: auto;
@@ -1166,7 +1172,7 @@
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
-	font-size: 11px;
+	font-size: var(--tavern-text-sm);
 }
 .tavern-container .tavern-daily-move-unresolved:not([hidden]) + .tavern-daily-today {
 	margin-left: 0;
@@ -1225,7 +1231,7 @@
 .tavern-daily-heading {
 	margin: 0 0 10px;
 	color: var(--tavern-text-subtle);
-	font-size: 11px;
+	font-size: var(--tavern-text-xs);
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	line-height: 1.5;
@@ -1240,8 +1246,8 @@
 .tavern-daily-heading.is-level-3 {
 	margin-bottom: 7px;
 	color: var(--tavern-accent-text);
-	font-size: 16px;
-	font-weight: 700;
+	font-size: var(--tavern-text-lg);
+	font-weight: 600;
 	letter-spacing: -0.01em;
 }
 .tavern-daily-text {
@@ -1299,7 +1305,7 @@
 	flex: 0 0 var(--checkbox-size);
 	color: var(--tavern-text-faint);
 	text-align: center;
-	font-size: 15px;
+	font-size: var(--tavern-text-lg);
 }
 .tavern-daily-add-task:focus-within {
 	background: var(--tavern-bg-hover);
@@ -1312,7 +1318,7 @@
 	outline: none;
 	background: transparent;
 	color: var(--tavern-text);
-	font-size: 13px;
+	font-size: var(--tavern-text-md);
 	box-shadow: none;
 }
 .tavern-daily-add-task .tavern-add-task-input::placeholder {
@@ -1322,7 +1328,7 @@
 .tavern-daily-error {
 	padding: 24px 7px;
 	color: var(--tavern-text-subtle);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 }
 .tavern-daily-error {
 	color: var(--tavern-error);
@@ -1335,7 +1341,7 @@
 	border-radius: var(--tavern-radius-s);
 	background: transparent;
 	color: var(--tavern-text-muted);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 }
 .tavern-daily-content.is-drop-target {
 	outline: 1px solid var(--tavern-accent);
@@ -1443,7 +1449,7 @@
 		0 14px 0 2px var(--tavern-rail-bg),
 		0 -20px 16px -6px var(--tavern-rail-bg);
 	color: var(--tavern-text-muted);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 	cursor: pointer;
 }
 .tavern-container .tavern-new-project:hover {
@@ -1466,7 +1472,7 @@
 }
 .tavern-focused-label {
 	color: var(--tavern-text-subtle);
-	font-size: 10px;
+	font-size: var(--tavern-text-xs);
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -1478,7 +1484,7 @@
 	border-radius: var(--tavern-radius-pill);
 	background: transparent;
 	color: var(--tavern-text-muted);
-	font-size: 12px;
+	font-size: var(--tavern-text-sm);
 	cursor: pointer;
 }
 .tavern-container .tavern-focused-chip:hover {
