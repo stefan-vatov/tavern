@@ -119,6 +119,29 @@ const detailBody = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.fromNullable(
 		Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-detail-body'))[0],
 	);
+/** Whether the element scrolls its own content; an unstyled element (no window) counts as scrolling. */
+const scrollsItself = (element: HTMLElement): boolean =>
+	Option.fromNullable(element.ownerDocument.defaultView).pipe(
+		Option.map((view) => view.getComputedStyle(element).overflowY),
+		Option.match({
+			onNone: () => true,
+			onSome: (overflow) => overflow === 'auto' || overflow === 'scroll',
+		}),
+	);
+const scrollingAncestor = (element: HTMLElement): Option.Option<HTMLElement> => {
+	if (scrollsItself(element)) {
+		return Option.some(element);
+	}
+	return Option.flatMap(Option.fromNullable(element.parentElement), scrollingAncestor);
+};
+/**
+ * The element that scrolls the detail pane: its body in the two-pane layout, or the stacked
+ * layout's scrolling container, which also holds Captain's Log.
+ */
+const detailScroller = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
+	Option.map(detailBody(containerEl), (body) =>
+		Option.getOrElse(scrollingAncestor(body), () => body),
+	);
 const DONE_SECTION_NAME = 'Done';
 const TASK_ID_MIME = 'text/plain';
 const QUEUE_KEY_MIME = 'application/x-tavern-queue-key';
@@ -1444,9 +1467,9 @@ class TavernView extends ItemView {
 		)?.input;
 		const focusedFilter = this.detailFilterInput;
 		const filterFocused = focusedFilter?.ownerDocument.activeElement === focusedFilter;
-		const savedScroll = Option.map(detailBody(containerEl), (body) => ({
+		const savedScroll = Option.map(detailScroller(containerEl), (scroller) => ({
 			key: this.renderedDetailKey,
-			top: body.scrollTop,
+			top: scroller.scrollTop,
 		}));
 		const pageKey = detailPageKey(this.boardPage, project?.path);
 		const focus = captureFocus(containerEl, this.rowFocusIdentity);
@@ -1482,13 +1505,13 @@ class TavernView extends ItemView {
 		} finally {
 			// Rebuilding replaces the scroller; restore its position before paint unless the page changed.
 			this.renderedDetailKey = pageKey;
-			Option.map(detailBody(containerEl), (body) => {
-				body.scrollTop = restoredScrollTop(savedScroll, pageKey);
+			Option.map(detailScroller(containerEl), (scroller) => {
+				scroller.scrollTop = restoredScrollTop(savedScroll, pageKey);
 				// A row whose own control triggered this rebuild returns to where the pointer left it.
 				Option.map(this.rowAnchor, (anchor) =>
 					Option.map(Option.fromNullable(this.taskRow(anchor.list, anchor.task)), (row) => {
-						body.scrollTop = anchoredScrollTop(
-							body.scrollTop,
+						scroller.scrollTop = anchoredScrollTop(
+							scroller.scrollTop,
 							anchor.top,
 							row.getBoundingClientRect().top,
 						);

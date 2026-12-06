@@ -308,6 +308,9 @@ class FakeElement {
 
 class FakeDocument {
 	activeElement: FakeElement | null = null;
+	/** Absent unless a test models computed styles. */
+	defaultView: { getComputedStyle: (element: FakeElement) => Record<string, unknown> } | null =
+		null;
 	get body(): FakeElement {
 		return new FakeElement('body');
 	}
@@ -1337,6 +1340,34 @@ describe('tavern view', () => {
 		);
 		findByAriaLabel(root, 'Toggle available tasks')!.dispatch('click');
 		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('false');
+	});
+
+	it('should scroll the stacked layout container to the top when the page changes', async () => {
+		fakeDocument.defaultView = {
+			getComputedStyle: (element) => ({
+				getPropertyValue: () => '',
+				overflowY: ['visible', 'auto'][Number(element.classes.has('tavern-container'))],
+			}),
+		};
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault({ '04_Projects/Blogging.md': OTHER_MARKDOWN }),
+		});
+
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement & { scrollTop: number };
+		const body = findByClass(root, 'tavern-detail-body') as FakeElement & { scrollTop: number };
+		root.scrollTop = 500;
+		body.scrollTop = 0;
+		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		expect(root.scrollTop).toBe(500);
+		await view.setState(
+			{ mode: 'note', selectedPath: '04_Projects/Blogging.md' },
+			{ history: false },
+		);
+		expect(root.scrollTop).toBe(0);
+		fakeDocument.defaultView = null;
 	});
 
 	it('should toggle the focused row in the focus queue with q', async () => {
