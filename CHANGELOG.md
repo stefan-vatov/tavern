@@ -1,3 +1,12 @@
+## [1.16.1](https://github.com/stefan-vatov/tavern/compare/1.16.0...1.16.1) (2026-12-06)
+
+### Bug Fixes
+
+- **a11y:** ring links inside task text when they have keyboard focus ([caf1be4](https://github.com/stefan-vatov/tavern/commit/caf1be4f8f4371dc13612570ee1b381e5ce924de))
+- **queue:** keep queued rows readable while a task is dragged over the queue ([b03023c](https://github.com/stefan-vatov/tavern/commit/b03023c0e25a0ba0c4de1d5fd98795e3a03d9d3b))
+- **theme:** darken the focus star enough to read in light themes ([9d7ff3d](https://github.com/stefan-vatov/tavern/commit/9d7ff3d97f5c004dc96f4b89f4c927946064412b))
+- **theme:** keep accent text legible for any accent colour ([2103c61](https://github.com/stefan-vatov/tavern/commit/2103c61cf7f576f106ae8d4de9351919bef3c2ce))
+
 # [1.16.0](https://github.com/stefan-vatov/tavern/compare/1.15.0...1.16.0) (2026-12-06)
 
 ### Bug Fixes
