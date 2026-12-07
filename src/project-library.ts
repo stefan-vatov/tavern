@@ -225,12 +225,15 @@ const selectedProjectTasks = (
 		.filter((task): task is ProjectBoardTask => task !== undefined);
 };
 
+/** The key that names a task across notes: its note's path and its id there. */
+const selectionKey = (projectPath: string, id: string): string => `${projectPath}::${id}`;
+
 const taskSelectionKey = (task: ProjectBoardTask | undefined): string => {
 	if (!task) {
 		return '';
 	}
 
-	return `${task.projectPath}::${task.id}`;
+	return selectionKey(task.projectPath, task.id);
 };
 
 const taskTreeKeys = (tasks: ProjectBoardTask[], task: ProjectBoardTask): string[] => {
@@ -404,6 +407,7 @@ export {
 	projectTasks,
 	selectedProjectTasks,
 	taskNotes,
+	selectionKey,
 	taskSelectionKey,
 	taskTreeKeys,
 };

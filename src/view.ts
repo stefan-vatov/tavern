@@ -27,7 +27,7 @@ import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject } from '
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
 import { LANDED_MS, LANDING_WINDOW_MS, landingElapsed, WRITE_FAILED_MS } from './landing';
 import { COMPLETE_HOLD_MS, rowLeave } from './completion-motion';
-import { SWAP_MS, type SwapGlide, swapGlides } from './reorder-motion';
+import { renameTops, SWAP_MS, type SwapGlide, swapGlides } from './reorder-motion';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -36,6 +36,7 @@ import {
 	isInboxPath,
 	noteOpenTaskCount,
 	projectTasks,
+	selectionKey,
 	taskNotes,
 	taskSelectionKey,
 	taskTreeKeys,
@@ -123,8 +124,10 @@ const LOG_MIN_WIDTH = 300;
 const EMPTY_LIBRARY: ProjectLibrary = { projects: [] };
 /** The lists a task row can appear in; one task can show in several at once. */
 type TaskRowList = 'available' | 'focus' | 'project' | 'search';
+/** A rendered row's id: its list and the selection key of the task it shows. */
+const rowId = (list: TaskRowList, key: string): string => JSON.stringify([list, key]);
 const taskRowId = (list: TaskRowList, task: ProjectBoardTask | undefined): string =>
-	JSON.stringify([list, taskSelectionKey(task)]);
+	rowId(list, taskSelectionKey(task));
 /** A numeric custom property as the row renders it, or the fallback outside a styled window. */
 const rowStyleNumber = (row: HTMLElement, property: string, fallback: number): number =>
 	Option.fromNullable(row.ownerDocument.defaultView).pipe(
@@ -3606,6 +3609,21 @@ class TavernView extends ItemView {
 				target.id = mapping?.get(target.id) ?? target.id;
 			}
 		}
+		// A reorder's remembered row tops follow the moved rows to their new ids, so the swap can
+		// still find where each row was.
+		Option.map(
+			Option.all([
+				this.rowAnchor,
+				Option.liftPredicate(mapping, (map): map is Map<string, string> => map instanceof Map),
+			]),
+			([{ list, tops }, renamed]) => {
+				const next = renameTops(tops, renamed, (id) => rowId(list, selectionKey(path, id)));
+				tops.clear();
+				for (const [key, top] of next) {
+					tops.set(key, top);
+				}
+			},
+		);
 	}
 
 	private pruneTaskReferences(): void {

@@ -35,4 +35,41 @@ const swapGlides = (
 	});
 };
 
-export { SWAP_MS, type SwapGlide, swapGlides };
+/**
+ * Row tops recorded before a write, keyed again by the ids the write gave those rows. A task id
+ * can name its line, so a reorder renames the rows it moves; `renamed` maps each task id before
+ * the write to its id after it (empty for a task the write removed), and `keyOf` turns a task id
+ * into its row key. Rows the write did not rename keep their key; removed rows are left out.
+ */
+const renameTops = (
+	tops: ReadonlyMap<string, number>,
+	renamed: ReadonlyMap<string, string>,
+	keyOf: (id: string) => string,
+): Map<string, number> => {
+	const keys = new Map(
+		[...renamed].map(
+			([before, after]) =>
+				[
+					keyOf(before),
+					Option.map(
+						Option.liftPredicate(after, (id) => id !== ''),
+						keyOf,
+					),
+				] as const,
+		),
+	);
+	return new Map(
+		[...tops].flatMap(([key, top]) =>
+			Option.match(Option.fromNullable(keys.get(key)), {
+				onNone: () => [[key, top] as const],
+				onSome: (next) =>
+					Option.match(next, {
+						onNone: () => [],
+						onSome: (nextKey) => [[nextKey, top] as const],
+					}),
+			}),
+		),
+	);
+};
+
+export { renameTops, SWAP_MS, type SwapGlide, swapGlides };
