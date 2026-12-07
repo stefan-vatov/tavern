@@ -94,7 +94,7 @@ import {
 	taskAncestors,
 	taskBreadcrumb,
 } from './task-nesting';
-import { addTaskDeleteItems, ContextTarget } from './task-context-menu';
+import { addTaskDeleteItems, CONTEXT_TARGET, ContextTarget } from './task-context-menu';
 import { captureFocus, FOCUS_HOME, FOCUS_KEY, restoreFocus, revealFocus } from './focus-retention';
 import { type LabelPart, RowLabels } from './row-labels';
 import { type CardCount, inboxCardCount, queueCardCounts } from './sidebar-counts';
@@ -1984,6 +1984,13 @@ class TavernView extends ItemView {
 		}));
 		const pageKey = detailPageKey(this.boardPage, project?.path);
 		const focus = captureFocus(containerEl, this.rowFocusIdentity);
+		// The row an open task menu acts on stays under the menu through a background rebuild.
+		const menuRowTop = Option.fromNullable(
+			containerEl.querySelectorAll<HTMLElement>(`.${CONTEXT_TARGET}`)[0],
+		).pipe(
+			Option.filter(() => this.contextTarget.isOpen() && pageKey === this.renderedDetailKey),
+			Option.map((row) => row.getBoundingClientRect().top),
+		);
 		try {
 			containerEl.empty();
 			containerEl.addClass('tavern-detail');
@@ -2039,8 +2046,22 @@ class TavernView extends ItemView {
 			// scrolled out from under a stuck header if it landed there.
 			restoreFocus(containerEl, focus, this.rowFocusIdentity);
 			Option.map(detailScroller(containerEl), (scroller) => revealFocus(containerEl, scroller));
-			// An open task menu keeps its row marked through the rebuild.
+			// An open task menu keeps its row marked, and in place, through the rebuild.
 			this.contextTarget.reapply();
+			Option.map(
+				Option.all([
+					menuRowTop,
+					detailScroller(containerEl),
+					Option.fromNullable(containerEl.querySelectorAll<HTMLElement>(`.${CONTEXT_TARGET}`)[0]),
+				]),
+				([top, scroller, row]) => {
+					scroller.scrollTop = anchoredScrollTop(
+						scroller.scrollTop,
+						top,
+						row.getBoundingClientRect().top,
+					);
+				},
+			);
 			for (const [key, capture] of this.projectCaptures) {
 				if (!containerEl.contains(capture.form)) {
 					this.projectCaptures.delete(key);

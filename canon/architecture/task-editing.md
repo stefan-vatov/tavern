@@ -74,7 +74,8 @@ filter or queue selection hides them. Neither action removes adjacent siblings,
 headings, or unrelated note content.
 
 The deletion actions come last in the menu, after a separator, and use the
-warning style. The row a task menu acts on stays marked while the menu is open.
+warning style. The row a task menu acts on stays marked while the menu is open,
+and a background rebuild meanwhile keeps that row where it was under the menu.
 
 Deleting a queued item changes its source project note. The separate action to
 remove an item from the focus queue continues to change queue selection only.

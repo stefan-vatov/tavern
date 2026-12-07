@@ -112,4 +112,4 @@ class ContextTarget {
 	}
 }
 
-export { addTaskDeleteItems, ContextTarget };
+export { addTaskDeleteItems, CONTEXT_TARGET, ContextTarget };
