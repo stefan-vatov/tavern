@@ -78,8 +78,8 @@ missing. Links to Captain's Log copies follow the task.
 
 ## Fast task editing
 
-Click a task's text to edit it. The same shortcuts work in projects, queues,
-search results, and the daily log:
+Click a task's text to edit it. The same shortcuts work in projects, the Global queue, the
+Focus queue, search results, and the daily log:
 
 - **Ctrl+Enter** creates a sibling underneath and focuses it.
 - **Shift+Enter** creates a nested subitem and focuses it.
@@ -93,8 +93,8 @@ one task and keep typing the next. A failed save keeps your text for retry.
 Leaving an inline editor saves your work. Blank inline rows disappear when they lose focus;
 if a cleared parent has subitems, they move up one level. New blank drafts stay
 in the interface until they have text, so abandoned entries leave no empty task
-lines in the note. Right-click a task in Captain's Log, a project, or a queue
-to **Delete item** while keeping its children, or choose **Delete tree** to
+lines in the note. Right-click a task in Captain's Log, a project, the Global queue, or the
+Focus queue to **Delete item** while keeping its children, or choose **Delete tree** to
 remove the whole group. The tree option appears when the task has subitems,
 even if a filter hides them. For linked tasks, both actions also delete the
 corresponding source and copies. Delete item preserves and promotes children;
@@ -110,7 +110,7 @@ without adding movement.
 
 ## Daily Log
 
-The split view keeps the selected queue or project beside **Captain's Log**.
+The split view keeps the Global queue or the selected project beside **Captain's Log**.
 The log hides the daily note's **Notes** section, keeping its Markdown intact.
 Opening Tavern loads today's log using your local date, even if you last viewed
 another day. Use the date controls to browse other days or return to **Today**.
@@ -150,8 +150,8 @@ remains; Tavern does not automatically retry transfers into existing notes.
 You can search, edit, check, add, reorder, and nest tasks in the log. Dragging within the log works like the project side: drop near a row's top
 or bottom edge to reorder, or over its middle to the right to make a subitem.
 Moving a parent carries its whole group. Tasks written directly in a daily note
-can be checked and unchecked without belonging to a project or queue. Checking a task keeps the log and unfinished
-entries in place while the queues update.
+can be checked and unchecked without belonging to a project or the Focus queue. Checking a task keeps the log and unfinished
+entries in place while the Global queue and the Focus queue update.
 
 Right-click a daily task and choose **To Backlog** to return its whole tree to
 the project shown in the opposite pane. Clicking a child returns the parent
@@ -170,7 +170,7 @@ selected day's log first; the option is disabled until that note exists.
 
 Drag a task's handle from the Global queue's available tasks or the Focus queue into the daily log to copy
 it, including its nested tasks. Drag a parent to copy its whole group; nested
-queue tasks cannot be dragged into the log separately. The source stays in its project. Tavern adds
+Focus queue tasks cannot be dragged into the log separately. The source stays in its project. Tavern adds
 standard Obsidian block IDs, such as `^tavern-a1b2`, to the linked task lines and
 saves their relationships in plugin settings. Checking or unchecking either
 copy updates the corresponding task in the other note, including changes made
@@ -184,8 +184,8 @@ linked note, Tavern creates its counterpart there. Tasks outside those linked
 units keep their own content.
 
 Completing a linked task moves its project source to `Done` and removes it from
-the open queues. Unchecking reopens it in its current project section; it does
-not restore a previous focus-queue selection. Keep the block IDs when editing
+the Global queue and the Focus queue. Unchecking reopens it in its current project section; it does
+not restore its previous place in the Focus queue. Keep the block IDs when editing
 linked tasks. If a note or ID is missing or duplicated, Tavern reports the
 problem instead of matching a task by its text.
 
