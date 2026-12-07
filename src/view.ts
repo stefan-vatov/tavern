@@ -498,7 +498,7 @@ class TavernView extends ItemView {
 		this.captureEditors.clear();
 		this.projectCaptures.clear();
 		this.popTaskEditingScope();
-		this.popRestingTextScope();
+		this.dropRestingTextScope();
 		if (this.dailyPane) {
 			this.removeChild(this.dailyPane);
 			this.dailyPane = undefined;
@@ -3079,24 +3079,25 @@ class TavernView extends ItemView {
 	 * handler leaves the key unhandled, so the text's keydown still decides what Enter does.
 	 */
 	private pushRestingTextScope(editor: TaskTextEditor): void {
-		this.popRestingTextScope();
+		this.dropRestingTextScope();
 		const scope = new Scope(this.overlayScope ?? this.app.scope);
 		scope.register(null, 'Enter', () => true);
 		this.app.keymap.pushScope(scope);
 		this.restingTextScope = { editor, scope };
 	}
 
-	/** Drops the resting text scope, or only `editor`'s when one is given. */
-	private popRestingTextScope(editor?: TaskTextEditor): void {
-		Option.map(
-			Option.fromNullable(this.restingTextScope).pipe(
-				Option.filter((resting) => editor === undefined || resting.editor === editor),
-			),
-			({ scope }) => {
-				this.app.keymap.popScope(scope);
-				this.restingTextScope = null;
-			},
-		);
+	/** Drops `editor`'s resting text scope; another editor's stays. */
+	private popRestingTextScope(editor: TaskTextEditor): void {
+		if (this.restingTextScope?.editor === editor) {
+			this.dropRestingTextScope();
+		}
+	}
+
+	private dropRestingTextScope(): void {
+		Option.map(Option.fromNullable(this.restingTextScope), ({ scope }) => {
+			this.app.keymap.popScope(scope);
+			this.restingTextScope = null;
+		});
 	}
 
 	private popTaskEditingScope(): void {
