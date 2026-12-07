@@ -1,3 +1,16 @@
+# [1.21.0](https://github.com/stefan-vatov/tavern/compare/1.20.1...1.21.0) (2026-12-07)
+
+### Bug Fixes
+
+- **theme:** mix light-theme task links toward the text colour to reach 4.5:1 ([82be4aa](https://github.com/stefan-vatov/tavern/commit/82be4aa5aba242a2cab231acba1d0c9e7655279b))
+- **theme:** raise placeholders, done rows and zero counts to 4.5:1 ([98c3a32](https://github.com/stefan-vatov/tavern/commit/98c3a32a6f7db8b6d39419b13d23551ecceb08a0))
+
+### Features
+
+- **editor:** wrap long tasks in a growing field that keeps them on one line ([fbb38e7](https://github.com/stefan-vatov/tavern/commit/fbb38e73bd3bc41d4bbc33135a4535445a3d6377))
+- **layout:** remember the sidebar and log widths across reopens ([89f94de](https://github.com/stefan-vatov/tavern/commit/89f94de50eec2c10d20c19818270be613f6d291f))
+- **search:** open a result's project with enter and focus its task there ([35ccdf9](https://github.com/stefan-vatov/tavern/commit/35ccdf93623e4c9e34544f07921c2393873df8e7))
+
 ## [1.20.1](https://github.com/stefan-vatov/tavern/compare/1.20.0...1.20.1) (2026-12-07)
 
 ### Bug Fixes
