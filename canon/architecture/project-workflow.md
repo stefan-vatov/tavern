@@ -232,5 +232,7 @@ strikes it through at once and holds it until the write finishes (at least a
 quarter second); the row then collapses while the rows below close the gap, or
 under reduced motion fades out. Other rows stay usable meanwhile, a failed
 write leaves the row in place, and Captain's Log keeps completed rows struck
-through where they are. Search and text filtering update immediately. When reduced motion
+through where they are. A reordered row that scrolling cannot keep in place,
+as at the top of the pane, glides with the row it swapped with for about 160 ms
+(no glide under reduced motion). Search and text filtering update immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.

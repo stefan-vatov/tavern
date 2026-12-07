@@ -27,6 +27,7 @@ import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject } from '
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
 import { LANDED_MS, LANDING_WINDOW_MS, landingElapsed, WRITE_FAILED_MS } from './landing';
 import { COMPLETE_HOLD_MS, rowLeave } from './completion-motion';
+import { SWAP_MS, type SwapGlide, swapGlides } from './reorder-motion';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -355,8 +356,14 @@ class TavernView extends ItemView {
 	private dailyDragSource: { key: string; task: ProjectBoardTask } | undefined;
 	private unsubscribeTaskReferences: (() => void) | undefined;
 	private renderedDetailKey = '';
-	private rowAnchor: Option.Option<{ list: TaskRowList; task: ProjectBoardTask; top: number }> =
-		Option.none();
+	private rowAnchor: Option.Option<{
+		list: TaskRowList;
+		task: ProjectBoardTask;
+		top: number;
+		tops: Map<string, number>;
+	}> = Option.none();
+	/** The rows of a reorder swap that are gliding into place, and when they started. */
+	private swapGlide: Option.Option<{ glides: SwapGlide[]; startedAt: number }> = Option.none();
 	/** The task each rendered row shows. */
 	private rowTasks = new WeakMap<HTMLElement, { list: TaskRowList; task: ProjectBoardTask }>();
 	/** A row as keyboard focus recognises it: its list, note, section and task text. */
@@ -2017,8 +2024,10 @@ class TavernView extends ItemView {
 							anchor.top,
 							row.getBoundingClientRect().top,
 						);
+						this.glideSwap(anchor.list, taskRowId(anchor.list, anchor.task), anchor.tops);
 					}),
 				);
+				this.continueSwapGlide();
 			});
 			// The pane is a region named by its page title.
 			containerEl.setAttribute('role', 'region');
@@ -2583,7 +2592,7 @@ class TavernView extends ItemView {
 		this.renderReorderButton(reorder, boardTask, 'down');
 		this.bindRowShortcuts(taskEl, {
 			move: Option.some((direction) =>
-				this.keepRowInPlace({ list: 'project', row: taskEl, task: boardTask }, () =>
+				this.keepRowInPlace({ list: 'project', row: taskEl, swap: true, task: boardTask }, () =>
 					this.reorderTask(boardTask, direction),
 				),
 			),
@@ -3140,7 +3149,8 @@ class TavernView extends ItemView {
 						const move = (): Promise<void> => this.reorderTask(task, direction);
 						void Option.match(Option.fromNullable(this.taskRow('project', task)), {
 							onNone: move,
-							onSome: (row) => this.keepRowInPlace({ list: 'project', row, task }, move),
+							onSome: (row) =>
+								this.keepRowInPlace({ list: 'project', row, swap: true, task }, move),
 						});
 					});
 			});
@@ -3227,13 +3237,78 @@ class TavernView extends ItemView {
 		this.renderEvents.registerDomEvent(button, 'click', (event) => {
 			event.stopPropagation();
 			void this.keepRowInPlace(
-				{ list: 'project', row: containerEl.parentElement!, task },
+				{ list: 'project', row: containerEl.parentElement!, swap: true, task },
 				async () => {
 					await this.reorderTask(task, direction);
 					// The rebuild dropped focus; return it to the same control on the moved row.
 					this.focusReorderButton(task, direction);
 				},
 			);
+		});
+	}
+
+	/** The viewport top of each rendered row in a list, by row id. */
+	private rowTops(list: TaskRowList): Map<string, number> {
+		const prefix = JSON.stringify([list]).slice(0, -1);
+		return new Map(
+			taskRowsIn(this.contentEl).flatMap((row) =>
+				Option.match(
+					Option.fromNullable(row.getAttribute('data-tavern-row')).pipe(
+						Option.filter((id) => id.startsWith(prefix)),
+					),
+					{
+						onNone: () => [],
+						onSome: (id) => [[id, row.getBoundingClientRect().top] as const],
+					},
+				),
+			),
+		);
+	}
+
+	/**
+	 * When scrolling could not return a reordered row to its old place, as at the top of a pane
+	 * that cannot scroll further, the swapped rows glide from where they were instead of jumping.
+	 * Reduced motion keeps the jump.
+	 */
+	private glideSwap(list: TaskRowList, moved: string, before: Map<string, number>): void {
+		const view = this.contentEl.ownerDocument.defaultView;
+		if (
+			before.size === 0 ||
+			(view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true)
+		) {
+			return;
+		}
+		const glides = swapGlides(moved, before, this.rowTops(list));
+		// The swap glides once; later rebuilds from the same write only continue it.
+		if (glides.length > 0) {
+			before.clear();
+			this.swapGlide = Option.some({ glides, startedAt: Date.now() });
+		}
+	}
+
+	/** Runs the current swap glide on this render's rows, continuing where the last render left it. */
+	private continueSwapGlide(): void {
+		this.swapGlide = Option.filter(
+			this.swapGlide,
+			({ startedAt }) => Date.now() - startedAt < SWAP_MS,
+		);
+		Option.map(this.swapGlide, ({ glides, startedAt }) => {
+			const rows = new Map(
+				taskRowsIn(this.contentEl).map((row) => [row.getAttribute('data-tavern-row') ?? '', row]),
+			);
+			for (const { key, offset } of glides) {
+				Option.map(
+					Option.fromNullable(rows.get(key)).pipe(
+						Option.filter((row) => typeof row.animate === 'function'),
+					),
+					(row) =>
+						row.animate([{ translate: `0 ${offset}px` }, { translate: '0 0' }], {
+							delay: startedAt - Date.now(),
+							duration: SWAP_MS,
+							easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+						}),
+				);
+			}
 		});
 	}
 
@@ -3245,14 +3320,21 @@ class TavernView extends ItemView {
 		{
 			list,
 			row,
+			swap = false,
 			task,
-		}: { list: TaskRowList; row: HTMLElement; task: ProjectBoardTask | undefined },
+		}: { list: TaskRowList; row: HTMLElement; swap?: boolean; task: ProjectBoardTask | undefined },
 		action: () => Promise<void>,
 	): Promise<void> {
 		const anchor = Option.map(Option.fromNullable(task), (anchored) => ({
 			list,
 			task: anchored,
 			top: row.getBoundingClientRect().top,
+			// A reorder remembers where its list's rows sat, so the swap can glide when scrolling
+			// cannot keep the row in place.
+			tops: Match.value(swap).pipe(
+				Match.when(true, () => this.rowTops(list)),
+				Match.orElse(() => new Map<string, number>()),
+			),
 		}));
 		this.rowAnchor = anchor;
 		await action();
@@ -3792,7 +3874,7 @@ class TavernView extends ItemView {
 						Option.match(queueMove(queueRows, taskSelectionKey(task), direction), {
 							onNone: () => Promise.resolve(),
 							onSome: ({ source, target }) =>
-								this.keepRowInPlace({ list: 'focus', row, task }, () =>
+								this.keepRowInPlace({ list: 'focus', row, swap: true, task }, () =>
 									this.reorderTaskSelection(source, target),
 								),
 						}),
