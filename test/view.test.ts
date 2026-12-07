@@ -5085,6 +5085,9 @@ tavern: project
 		await view.onOpen();
 		const root = rootElements.at(-1) as FakeElement;
 		const handle = findByClass(root, 'tavern-log-resize-handle')!;
+		// The divider states its value from the start, before it is ever focused.
+		expect(handle.attr['aria-valuenow']).toBe('240');
+		expect(handle.attr['aria-valuemax']).toBe('300');
 		findByClass(root, 'tavern-panel-detail')!.offsetWidth = 700;
 		findByClass(root, 'tavern-daily-panel')!.offsetWidth = 500;
 		expect(root.hasClass('has-log-width')).toBe(false);

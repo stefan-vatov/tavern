@@ -4207,6 +4207,17 @@ class TavernView extends ItemView {
 			);
 		};
 
+		// The value is there from the start and follows the pane as the window or layout resizes it.
+		showValue();
+		Option.map(
+			Option.fromNullable(container.ownerDocument.defaultView?.ResizeObserver),
+			(Observer) => {
+				const observer = new Observer(showValue);
+				observer.observe(panel);
+				observer.observe(container);
+				this.register(() => observer.disconnect());
+			},
+		);
 		this.renderEvents.registerDomEvent(handle, 'focus', showValue);
 		this.renderEvents.registerDomEvent(handle, 'keydown', (event: KeyboardEvent) => {
 			Option.map(keyTravel(event.key), (pointerTravel) => {
