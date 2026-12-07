@@ -171,7 +171,31 @@
 		background-color var(--tavern-motion-fast) ease,
 		border-color var(--tavern-motion-fast) ease,
 		color var(--tavern-motion-fast) ease,
-		opacity var(--tavern-motion-fast) ease;
+		opacity var(--tavern-motion-fast) ease,
+		scale var(--tavern-motion-fast) var(--tavern-ease-out);
+}
+/* Compact buttons answer a press at once: a 60ms press to 97%, a 120ms release, and no movement
+   under reduced motion. Rows, cards and other full-width surfaces keep their fill instead, where
+   scaling would read as a wobble. */
+@media (prefers-reduced-motion: no-preference) {
+	.tavern-container
+		:is(
+			.tavern-project-task-pin,
+			.tavern-project-task-reorder-btn,
+			.tavern-add-task-button,
+			.tavern-toolbar-btn,
+			.tavern-daily-today,
+			.tavern-daily-move-unresolved,
+			.tavern-daily-date-step,
+			.tavern-daily-create,
+			.tavern-new-project,
+			.tavern-focused-chip,
+			.tavern-sidebar-toggle,
+			.tavern-jump-log
+		):active:not(:disabled, [aria-disabled='true']) {
+		scale: 0.97;
+		transition-duration: 60ms;
+	}
 }
 .tavern-container button:focus-visible,
 .tavern-container input[type='checkbox']:focus-visible,
@@ -1439,10 +1463,17 @@
 	.tavern-add-task::after,
 	.tavern-project-task::after,
 	.tavern-focus-task::after,
-	.tavern-container .tavern-toolbar-btn,
 	.tavern-container .tavern-project-section-toggle,
 	.tavern-container .tavern-task-drag-handle {
 		transition: opacity var(--tavern-motion-fast) var(--tavern-ease-out);
+	}
+	.tavern-container .tavern-toolbar-btn {
+		transition:
+			background-color var(--tavern-motion-fast) ease,
+			border-color var(--tavern-motion-fast) ease,
+			color var(--tavern-motion-fast) ease,
+			opacity var(--tavern-motion-fast) var(--tavern-ease-out),
+			scale var(--tavern-motion-fast) var(--tavern-ease-out);
 	}
 	.tavern-skill-card:hover:not(.is-selected, :focus-visible)::after,
 	.tavern-daily-add-task:hover:not(:focus-within)::after,
