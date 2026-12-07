@@ -23,7 +23,13 @@ import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
-import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject } from './notice-text';
+import {
+	errorMessage,
+	failureNotice,
+	noteFailureNotice,
+	TASK_WRITE_NEXT_STEP,
+	taskSubject,
+} from './notice-text';
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
 import { LANDED_MS, LANDING_WINDOW_MS, landingElapsed, WRITE_FAILED_MS } from './landing';
 import { COMPLETE_HOLD_MS, rowLeave } from './completion-motion';
@@ -399,7 +405,7 @@ class TavernView extends ItemView {
 
 	/** A failure notice under the configured app name, with the reason and a next step. */
 	private notifyFailure(failed: string, reason: Option.Option<string>, nextStep: string): void {
-		new Notice(failureNotice(this.deps.settings.tavernName)(failed, reason, nextStep));
+		new Notice(noteFailureNotice(this.deps.settings.tavernName)(failed, reason, nextStep));
 	}
 
 	getDisplayText(): string {

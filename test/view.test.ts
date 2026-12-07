@@ -5607,14 +5607,15 @@ tavern: project
 			await vi.waitFor(() => expect(findByText(root, 'Create log')).toBeDefined());
 			findByText(root, 'Create log')!.dispatch('click');
 			const notices = vi.mocked(Notice).mock.calls.length;
-			await vi.waitFor(() =>
-				expect(textValues(root)).toContain('Templater did not create the daily log'),
-			);
+			// The failure says what failed, why, and what to do next, like a notice.
+			const failure =
+				'Tavern could not create the log. Templater did not create the daily log. Check Templater and the daily log template in settings, then try again.';
+			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-error')?.text).toBe(failure));
 			// The failure reads beside Create log once, with no notice repeating it.
 			expect(Notice).toHaveBeenCalledTimes(notices);
 			await view.refreshProjects();
 			await view.refreshProjects();
-			expect(textValues(root)).toContain('Templater did not create the daily log');
+			expect(findByClass(root, 'tavern-daily-error')?.text).toBe(failure);
 			expect(findByText(root, 'Create log')).toBeDefined();
 			findByText(root, 'Create log')!.dispatch('click');
 			await vi.waitFor(() => expect(controller.create).toHaveBeenCalledTimes(2));

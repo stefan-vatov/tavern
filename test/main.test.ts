@@ -234,7 +234,7 @@ describe('Tavern app window', () => {
 		expect(create.mock.calls.map(([template]) => template)).toEqual([first, second]);
 		plugin.settings.dailyLogTemplate = '';
 		await expect(view.deps.dailyLogs.create('2026-10-26')).rejects.toThrow(
-			'Choose a daily log template',
+			'No daily log template is chosen',
 		);
 		expect(create).toHaveBeenCalledTimes(2);
 		expect(workspace.getLeaf).not.toHaveBeenCalled();

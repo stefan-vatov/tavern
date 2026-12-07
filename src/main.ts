@@ -2,7 +2,7 @@ import { Notice, Platform, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { DailyLogService } from './daily-log-service';
 import { createDailyNoteFromTemplate } from './daily-note-creator';
 import { Effect, Option } from 'effect';
-import { errorMessage, failureNotice } from './notice-text';
+import { errorMessage, failureNotice, noteFailureNotice } from './notice-text';
 import { ensureInbox } from './inbox-creator';
 import { createProjectFromTemplate } from './project-note-creator';
 import { moveProjectToFolder } from './project-mover';
@@ -313,7 +313,7 @@ class TavernPlugin extends Plugin {
 
 	private notifyDailyFailure(error: unknown): void {
 		new Notice(
-			failureNotice(this.settings.tavernName)(
+			noteFailureNotice(this.settings.tavernName)(
 				'update linked daily tasks',
 				Option.some(errorMessage(error)),
 				'Check the daily log folder in settings and the linked notes, then try again.',

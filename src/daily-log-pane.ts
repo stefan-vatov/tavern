@@ -1,6 +1,6 @@
 /* eslint-disable eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
-import { Option } from 'effect';
-import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
+import { Match, Option } from 'effect';
+import { errorMessage, noteFailureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
 import { Component, Menu, Notice, setIcon, setTooltip } from 'obsidian';
 import type {
 	DailyLogController,
@@ -29,6 +29,10 @@ import {
 } from './task-drag';
 import { taskHasChildren, type TaskEditPlan } from './task-edit';
 import type { LabelPart } from './row-labels';
+
+/** What to do after Create log fails: every cause lies in Templater or the template setting. */
+const CREATE_LOG_NEXT_STEP =
+	'Check Templater and the daily log template in settings, then try again.';
 
 interface DailyLogPaneOptions {
 	/** The configured app name that failure notices start with. */
@@ -886,12 +890,23 @@ class DailyLogPane extends Component {
 		this.errorEl?.remove();
 		// Only Create log reports into the header actions while the day has no note.
 		this.errorIsCreate = host === this.actions && !this.note;
-		this.errorEl = host.createDiv({ cls: 'tavern-daily-error', text: errorMessage(error) });
+		// A Create log failure reads like a notice: what failed, why, and what to do next.
+		const text = Match.value(this.errorIsCreate).pipe(
+			Match.when(true, () =>
+				noteFailureNotice(this.options.appName())(
+					'create the log',
+					Option.some(errorMessage(error)),
+					CREATE_LOG_NEXT_STEP,
+				),
+			),
+			Match.orElse(() => errorMessage(error)),
+		);
+		this.errorEl = host.createDiv({ cls: 'tavern-daily-error', text });
 	}
 
 	private notifyFailure(failed: string, error: unknown, nextStep: string): void {
 		new Notice(
-			failureNotice(this.options.appName())(failed, Option.some(errorMessage(error)), nextStep),
+			noteFailureNotice(this.options.appName())(failed, Option.some(errorMessage(error)), nextStep),
 		);
 	}
 }

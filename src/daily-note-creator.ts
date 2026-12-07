@@ -29,9 +29,7 @@ const getTemplater = (app: App, subject = 'Daily log'): TemplaterCreator => {
 const getTemplate = (app: App, templatePath: string, subject = 'Daily log'): TFile => {
 	const configuredPath = templatePath.trim();
 	if (!configuredPath) {
-		throw new Error(
-			`Choose a ${subject.toLowerCase()} template in Tavern settings before creating a ${subject.toLowerCase()}.`,
-		);
+		throw new Error(`No ${subject.toLowerCase()} template is chosen in Tavern settings.`);
 	}
 	const path = normalizePath(configuredPath);
 	const exact = app.vault.getAbstractFileByPath(path);
