@@ -1134,6 +1134,23 @@
 	width: 14px;
 	height: 14px;
 }
+/* A row being completed is struck through and muted at once, and takes no more clicks while it
+   holds and leaves; the rows around it stay usable. */
+:is(.tavern-project-task, .tavern-focus-task).is-completing {
+	pointer-events: none;
+}
+:is(.tavern-project-task, .tavern-focus-task).is-completing
+	:is(.tavern-project-task-text, .tavern-focus-task-text) {
+	color: var(--tavern-text-muted);
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
+	text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+	transition: color 120ms ease;
+}
+/* A leaving row clips what its collapse squeezes. */
+:is(.tavern-project-task, .tavern-focus-task).is-leaving {
+	overflow: hidden;
+}
 /* One completed style in every list: faint text with a thin strike, while the checkbox stays crisp. */
 :is(.tavern-project-task, .tavern-focus-task).is-done
 	:is(.tavern-project-task-text, .tavern-focus-task-text) {

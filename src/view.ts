@@ -1,5 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers */
-import { Cause, Effect, Exit, Match, Option } from 'effect';
+import { Cause, Duration, Effect, Exit, Match, Option } from 'effect';
 import {
 	Component,
 	getLinkpath,
@@ -26,6 +26,7 @@ import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
 import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject } from './notice-text';
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
 import { LANDED_MS, LANDING_WINDOW_MS, landingElapsed, WRITE_FAILED_MS } from './landing';
+import { COMPLETE_HOLD_MS, rowLeave } from './completion-motion';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -295,6 +296,9 @@ class TavernView extends ItemView {
 	private boardPage: TavernBoardPage = 'global';
 	private globalTaskQuery = '';
 	private focusQueueCollapsed = false;
+	/** Completed rows still holding or leaving, during which the lists wait to redraw. */
+	private completingRows = 0;
+	private renderAfterCompletion = false;
 	/** Where the last move or addition landed, highlighted once a render draws it. */
 	private pendingLanding: Option.Option<Landing> = Option.none();
 	/** The chevron a pointer toggle asked the next render to turn, by its focus key. */
@@ -659,6 +663,11 @@ class TavernView extends ItemView {
 			return;
 		}
 		if (this.hasInlineEditors()) {
+			return;
+		}
+		// A completed row is still leaving; the lists redraw once it has gone.
+		if (this.completingRows > 0) {
+			this.renderAfterCompletion = true;
 			return;
 		}
 		if (this.searchOverlayOpen) {
@@ -1768,7 +1777,7 @@ class TavernView extends ItemView {
 		});
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 			if (checkbox.checked) {
-				void this.completeTask(task);
+				void this.completeFromRow(row, task);
 			}
 		});
 
@@ -2554,7 +2563,7 @@ class TavernView extends ItemView {
 		checkbox.disabled = task.checked && task.sectionName === DONE_SECTION_NAME && !canReopen;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 			if (checkbox.checked) {
-				void this.completeTask(boardTask);
+				void this.completeFromRow(taskEl, boardTask);
 			} else if (canReopen && boardTask) {
 				void this.setProjectTaskChecked(boardTask, false);
 			}
@@ -2605,7 +2614,7 @@ class TavernView extends ItemView {
 		checkbox.checked = task.checked;
 		this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 			if (checkbox.checked) {
-				void this.completeTask(task);
+				void this.completeFromRow(row, task);
 			}
 		});
 
@@ -3089,7 +3098,9 @@ class TavernView extends ItemView {
 			(candidate) => candidate.path === target.projectPath,
 		);
 		const hasChildren = Boolean(project && projectTaskHasChildren(project.note, current.id));
-		addTaskDeleteItems(menu, hasChildren, (mode) => this.deleteTask(target, mode));
+		addTaskDeleteItems(menu, hasChildren, async (mode) => {
+			await this.deleteTask(target, mode);
+		});
 		// The refresh above rebuilt the rows, so find the target's row again before marking it.
 		this.contextTarget.mark(menu, this.taskRow(list, current));
 		menu.showAtMouseEvent(event);
@@ -3143,7 +3154,10 @@ class TavernView extends ItemView {
 		);
 	}
 
-	private sendTaskToLog(target: { projectPath: string; id: string }, day: string): Promise<void> {
+	private sendTaskToLog(
+		target: { projectPath: string; id: string },
+		day: string,
+	): Promise<boolean> {
 		return this.queueProjectMutation(
 			[target],
 			async () => {
@@ -3168,7 +3182,7 @@ class TavernView extends ItemView {
 	private moveInboxTaskToProject(
 		target: { projectPath: string; id: string },
 		projectPath: string,
-	): Promise<void> {
+	): Promise<boolean> {
 		return this.queueProjectMutation(
 			[target],
 			() =>
@@ -3279,10 +3293,10 @@ class TavernView extends ItemView {
 		return { ...task, projectPath, projectTitle: project.title };
 	}
 
-	private async completeTask(task: ProjectBoardTask | undefined): Promise<void> {
+	/** Completes a task; resolves whether the write succeeded. */
+	private async completeTask(task: ProjectBoardTask | undefined): Promise<boolean> {
 		if (task && this.deps.dailyLogs?.setProjectTaskChecked) {
-			await this.setProjectTaskChecked(task, true);
-			return;
+			return this.setProjectTaskChecked(task, true);
 		}
 		const exit = await Effect.runPromiseExit(completeVaultProjectTask(this.deps.vault, task));
 		if (Exit.isFailure(exit)) {
@@ -3295,13 +3309,54 @@ class TavernView extends ItemView {
 			/* c8 ignore next -- failure branch + refresh for VaultActionError (added for race/ghost fix); not all failure paths fully branch-covered in unit */
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
-			return;
+			return false;
 		}
 		await this.removeTaskSelection(task);
 		await this.refreshProjects();
+		return true;
 	}
 
-	private setProjectTaskChecked(task: ProjectBoardTask, checked: boolean): Promise<void> {
+	/**
+	 * Completes a task from its row as one gesture: the row is struck through at once and holds
+	 * until the write resolves (at least a moment), then collapses while the rows below close the gap.
+	 * The lists stay usable throughout; a failed write leaves the row and marks it instead.
+	 */
+	private async completeFromRow(
+		row: HTMLElement,
+		task: ProjectBoardTask | undefined,
+	): Promise<void> {
+		row.addClass('is-completing');
+		this.completingRows += 1;
+		const [completed] = await Promise.all([
+			// A write that rejects counts as failed, so the lists never stay waiting on this row.
+			Effect.runPromise(
+				Effect.tryPromise(() => this.completeTask(task)).pipe(Effect.orElseSucceed(() => false)),
+			),
+			Effect.runPromise(Effect.sleep(Duration.millis(COMPLETE_HOLD_MS))),
+		]);
+		if (completed && row.isConnected && typeof row.animate === 'function') {
+			const reduced =
+				row.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
+				false;
+			const leave = rowLeave(row.offsetHeight, reduced);
+			row.addClass('is-leaving');
+			await Effect.runPromise(
+				Effect.tryPromise(() => row.animate(leave.keyframes, leave.options).finished).pipe(
+					Effect.ignore,
+				),
+			);
+		}
+		if (!completed) {
+			row.removeClass('is-completing');
+		}
+		this.completingRows -= 1;
+		if (this.completingRows === 0 && this.renderAfterCompletion) {
+			this.renderAfterCompletion = false;
+			this.renderShell();
+		}
+	}
+
+	private setProjectTaskChecked(task: ProjectBoardTask, checked: boolean): Promise<boolean> {
 		return this.queueProjectMutation(
 			[task],
 			async () => {
@@ -3322,7 +3377,7 @@ class TavernView extends ItemView {
 	private deleteTask(
 		target: { projectPath: string; id: string },
 		mode: TaskDeleteMode,
-	): Promise<void> {
+	): Promise<boolean> {
 		return this.queueProjectMutation(
 			[target],
 			async () => {
@@ -3350,17 +3405,19 @@ class TavernView extends ItemView {
 		action: () => Promise<void>,
 		/** What could not be done to the named task, as in `move “Renew domain”`. */
 		failed: (subject: string) => string,
-	): Promise<void> {
+	): Promise<boolean> {
 		for (const task of tasks) {
 			this.pendingTaskReferences.add(task);
 		}
 		const previous = this.taskMutationQueue;
 		const mutation = (async () => {
 			await previous;
+			let succeeded = false;
 			try {
 				await this.finishTaskEditing();
 				await this.deps.dailyLogs?.whenIdle?.();
 				await action();
+				succeeded = true;
 			} catch (error) {
 				this.notifyFailure(
 					failed(this.subjectOf(tasks[0])),
@@ -3374,6 +3431,7 @@ class TavernView extends ItemView {
 				}
 			}
 			await this.refreshProjects();
+			return succeeded;
 		})();
 		this.taskMutationQueue = (async () => {
 			try {
@@ -3706,7 +3764,7 @@ class TavernView extends ItemView {
 			checkbox.checked = task.checked;
 			this.renderEvents.registerDomEvent(checkbox, 'change', () => {
 				if (checkbox.checked) {
-					void this.completeTask(task);
+					void this.completeFromRow(row, task);
 				}
 			});
 			const content = row.createSpan('tavern-focus-task-content');

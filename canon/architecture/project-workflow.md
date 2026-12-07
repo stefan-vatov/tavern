@@ -227,5 +227,10 @@ opacity); a new Captain's Log row that is off-screen is scrolled just into
 view, and the board itself is not scrolled. A task write that fails marks that
 task's row with a fading error tint and one short nudge (no nudge under reduced
 motion), and its notice names the task, gives the reason and says what to do
-next. Search and text filtering update immediately. When reduced motion
+next. Completing a task from a project, Available, focus queue or search row
+strikes it through at once and holds it until the write finishes (at least a
+quarter second); the row then collapses while the rows below close the gap, or
+under reduced motion fades out. Other rows stay usable meanwhile, a failed
+write leaves the row in place, and Captain's Log keeps completed rows struck
+through where they are. Search and text filtering update immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.
