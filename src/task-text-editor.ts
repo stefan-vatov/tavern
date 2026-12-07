@@ -1,7 +1,7 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
 import caretOffsetInText from './caret-offset';
-import singleLine, { lineBreaks } from './single-line';
+import singleLine, { lineBreaks, oneLineInsert } from './single-line';
 import type { TaskEditPlan, TaskEditTree } from './task-edit';
 
 const TEXT_NODE = 3;
@@ -53,18 +53,14 @@ const fitHeight = (field: HTMLTextAreaElement): void => {
 
 /**
  * Types `text` over the field's selection as the user would, so the browser keeps it in the undo
- * history. Engines without the editing command get the text without the history.
+ * history, and says whether the engine could.
  */
-const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
+const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string): boolean => {
 	// Moving the selection away and back ends the typing run, so the text is its own undo step.
 	const { selectionStart, selectionEnd } = input;
 	input.setSelectionRange(0, 0);
 	input.setSelectionRange(selectionStart, selectionEnd);
-	const typed = input.ownerDocument.execCommand?.('insertText', false, text) ?? false;
-	if (!typed) {
-		input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-	}
+	return input.ownerDocument.execCommand('insertText', false, text);
 };
 
 /** The editing command that repeats an undo or redo step. */
@@ -379,15 +375,20 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 				event.preventDefault();
 				return;
 			}
-			if (event.isComposing) {
-				return;
-			}
-			const inserted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
-			const line = singleLine(inserted, inserted.length).text;
-			if (line !== inserted) {
-				event.preventDefault();
-				typeText(task.input, line);
-			}
+			// While composing, the input method owns the text; compositionend below tidies it.
+			// An engine that cannot type the text leaves the original insert for saving to tidy.
+			Option.fromNullable(event.data).pipe(
+				Option.orElse(() =>
+					Option.map(Option.fromNullable(event.dataTransfer), (data) => data.getData('text/plain')),
+				),
+				Option.filter(() => !event.isComposing),
+				Option.flatMap(oneLineInsert),
+				Option.map((line) => {
+					if (typeText(task.input, line)) {
+						event.preventDefault();
+					}
+				}),
+			);
 		});
 		// An input method can commit a line break; it is replaced once the composition has ended,
 		// since changing the text mid-composition makes the input method commit it again.

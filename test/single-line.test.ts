@@ -1,5 +1,6 @@
 /* eslint-disable eslint/no-magic-numbers */
-import singleLine, { lineBreaks } from '../src/single-line';
+import { Option } from 'effect';
+import singleLine, { lineBreaks, oneLineInsert } from '../src/single-line';
 
 describe('single line', () => {
 	it('leaves text without line breaks and its caret alone', () => {
@@ -30,5 +31,11 @@ describe('single line', () => {
 			{ end: 7, start: 6 },
 			{ end: 5, start: 1 },
 		]);
+	});
+
+	it('offers inserted text on one line only when it held a line break', () => {
+		expect(oneLineInsert('plain words')).toEqual(Option.none());
+		expect(oneLineInsert('')).toEqual(Option.none());
+		expect(oneLineInsert('L1\r\n\tL2')).toEqual(Option.some('L1 L2'));
 	});
 });
