@@ -1,6 +1,7 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
 import caretOffsetInText from './caret-offset';
+import singleLine from './single-line';
 import type { TaskEditPlan, TaskEditTree } from './task-edit';
 
 const TEXT_NODE = 3;
@@ -41,6 +42,29 @@ const clickedCaret = (label: HTMLElement, text: string, event: MouseEvent): Opti
 		);
 	});
 
+/** Grows a textarea to its wrapped text, so a long task is edited in full without scrolling. */
+const fitHeight = (field: HTMLTextAreaElement): void => {
+	field.style.setProperty('height', 'auto');
+	field.style.setProperty(
+		'height',
+		`${field.scrollHeight + field.offsetHeight - field.clientHeight}px`,
+	);
+};
+
+/** An inline task editor: a one-row textarea that wraps its text and never holds a line break. */
+const createTaskField = (
+	containerEl: HTMLElement,
+	label: string,
+	text: string,
+): HTMLTextAreaElement => {
+	const field = containerEl.createEl('textarea', {
+		attr: { 'aria-label': label, rows: '1' },
+		cls: 'tavern-task-edit-input',
+	});
+	field.value = text;
+	return field;
+};
+
 interface TaskEditorRow {
 	rowEl: HTMLElement;
 	containerEl: HTMLElement;
@@ -64,8 +88,13 @@ interface TaskTextEditorOptions extends TaskEditorRow {
 	onActivate?(): void;
 }
 
+/** An inline editor is a textarea, so a long task wraps; a capture keeps its own input. */
+type TaskInput = HTMLInputElement | HTMLTextAreaElement;
+
 interface DraftTask extends TaskEditorRow {
-	input: HTMLInputElement;
+	input: TaskInput;
+	/** The wrapping field Tavern created, which grows with its text; absent for a capture input. */
+	field?: HTMLTextAreaElement;
 	parent: DraftTask | undefined;
 	children: DraftTask[];
 	depth: number;
@@ -317,7 +346,20 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 
 	const bindInput = (task: DraftTask) => {
 		listen(task.input, 'click', (event) => event.stopPropagation());
+		// A task is one Markdown line: typed breaks never land, and pasted ones become spaces.
+		listen(task.input, 'beforeinput', (event) => {
+			if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
+				event.preventDefault();
+			}
+		});
 		listen(task.input, 'input', () => {
+			const { value, selectionStart } = task.input;
+			const line = singleLine(value, selectionStart ?? value.length);
+			if (line.text !== value) {
+				task.input.value = line.text;
+				task.input.setSelectionRange(line.caret, line.caret);
+			}
+			Option.map(Option.fromNullable(task.field), fitHeight);
 			if (options.isCapture) {
 				setEditing(Boolean(task.input.value.trim()));
 			}
@@ -357,18 +399,15 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 		const parent = child ? task : task.parent;
 		const depth = child ? task.depth + 1 : task.depth;
 		const row = options.createDraftRow(child ? task.rowEl : lastRow(task), depth);
-		const input = row.containerEl.createEl('input', {
-			attr: { 'aria-label': 'Task text for new task' },
-			cls: 'tavern-task-edit-input',
-			type: 'text',
-		});
+		const input = createTaskField(row.containerEl, 'Task text for new task', '');
 		row.containerEl.addClass('is-editing');
-		const next: DraftTask = { ...row, input, parent, depth, children: [] };
+		const next: DraftTask = { ...row, input, field: input, parent, depth, children: [] };
 		const group = parent ? parent.children : siblings;
 		const index = child || task === root ? 0 : group.indexOf(task) + 1;
 		group.splice(index, 0, next);
 		updateDepth(next, depth);
 		bindInput(next);
+		fitHeight(input);
 		input.focus();
 	};
 
@@ -384,19 +423,30 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			options.containerEl.empty();
 			options.containerEl.addClass('is-editing');
 		}
-		const input =
-			options.inputEl ??
-			options.containerEl.createEl('input', {
-				attr: { 'aria-label': `Task text for ${options.text || 'Untitled task'}` },
-				cls: 'tavern-task-edit-input',
-				type: 'text',
-				value: options.text,
-			});
-		root = { ...options, input, parent: undefined, depth: options.depth ?? 0, children: [] };
+		const { input, field } = Option.match(Option.fromNullable(options.inputEl), {
+			onNone: () => {
+				const created = createTaskField(
+					options.containerEl,
+					`Task text for ${options.text || 'Untitled task'}`,
+					options.text,
+				);
+				return { input: created as TaskInput, field: Option.some(created) };
+			},
+			onSome: (capture) => ({ input: capture as TaskInput, field: Option.none() }),
+		});
+		root = {
+			...options,
+			input,
+			field: Option.getOrUndefined(field),
+			parent: undefined,
+			depth: options.depth ?? 0,
+			children: [],
+		};
 		bindInput(root);
 		if (!options.isCapture || input.value.trim()) {
 			setEditing(true);
 		}
+		Option.map(field, fitHeight);
 		Option.map(caret, (offset) => input.setSelectionRange(offset, offset));
 		input.focus();
 	};

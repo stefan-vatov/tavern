@@ -635,7 +635,7 @@ const accessibleName = (element: FakeElement): string | undefined => {
 	const everything = allElements(topElement(element));
 	// Like browsers, a text field inside a referenced element contributes its value.
 	const nameText = (node: FakeElement): string => {
-		if (node.tag === 'input') {
+		if (node.tag === 'input' || node.tag === 'textarea') {
 			return node.value;
 		}
 		return node.text + node.children.map(nameText).join('');

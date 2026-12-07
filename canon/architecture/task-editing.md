@@ -5,6 +5,7 @@ scope:
 validation:
   - test/task-edit.test.ts
   - test/task-text-editor.test.ts
+  - test/single-line.test.ts
   - test/view.test.ts
   - test/daily-log-service.test.ts
 related:
@@ -26,6 +27,13 @@ modifier, accepts the editing session: it saves like leaving the session and
 releases keyboard focus from the editor. Alt+Enter and Meta+Enter change nothing.
 Composition input must not accidentally create or accept tasks. Escape cancels
 the editing session and returns keyboard focus to the task text it edited.
+
+An inline editor shows the whole task, wrapped over as many lines as its text
+needs and growing as it changes, instead of scrolling the text sideways; the
+caret opens where the text was clicked when that can be mapped. A task stays one
+Markdown line: no key inserts a line break, and line breaks that arrive through
+paste, drop or input methods, with the spaces and tabs around them, become a
+single space.
 
 Leaving an editing session saves its nonempty text and new task tree. Moving
 focus between its rows keeps the session open. New blank drafts remain UI state;

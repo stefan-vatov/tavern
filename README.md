@@ -88,6 +88,9 @@ Focus queue, search results, and the daily log:
 - **Enter** saves the edit and leaves the field.
 - **Escape** cancels the editing session.
 
+A long task wraps in the editor, which grows to show all of it. A task stays on
+one line: pasted line breaks become spaces.
+
 The **Add a task…** fields at the end of each project section and of
 Captain's Log stay available even when empty. Press **Enter**, **Shift+Enter**, or **Ctrl+Enter** there to save
 one task and keep typing the next. A failed save keeps your text for retry.

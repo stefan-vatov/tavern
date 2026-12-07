@@ -991,9 +991,11 @@
 	/* The field sits exactly on the resting text: its padding and border hang outside the line,
 	   so the words keep their place and nothing below moves. */
 	display: block;
+	box-sizing: border-box;
 	width: calc(100% + 12px);
 	min-width: 0;
 	height: calc(1lh + 6px);
+	min-height: calc(1lh + 6px);
 	margin: -3px -6px;
 	padding: 2px 5px;
 	border: 1px solid var(--tavern-border);
@@ -1004,6 +1006,12 @@
 	color: var(--tavern-text);
 	font: inherit;
 	letter-spacing: inherit;
+	/* A long task wraps line for line like its resting text, and the field grows to fit it
+	   instead of scrolling sideways. */
+	overflow: hidden;
+	resize: none;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 .tavern-container .tavern-task-drag-handle {
 	position: absolute;
@@ -1269,10 +1277,10 @@
 }
 /* Own the focus style: Obsidian's input:focus halo otherwise outranks these fields.
    Exactly one field reads as active; idle editors in the same session stay neutral. */
-.tavern-container input.tavern-task-edit-input {
+.tavern-container :is(input, textarea).tavern-task-edit-input {
 	border-color: var(--tavern-border);
 }
-.tavern-container input.tavern-task-edit-input:focus {
+.tavern-container :is(input, textarea).tavern-task-edit-input:focus {
 	border-color: var(--tavern-accent);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--tavern-accent) 22%, transparent);
 }
