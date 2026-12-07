@@ -1,3 +1,13 @@
+## [1.20.1](https://github.com/stefan-vatov/tavern/compare/1.20.0...1.20.1) (2026-12-07)
+
+### Bug Fixes
+
+- **a11y:** name the focus queue and available tasks toggles by their titles ([f3032a1](https://github.com/stefan-vatov/tavern/commit/f3032a1b6c83c55b285d2fcd2ff5351b2b1d9e20))
+- **a11y:** state the divider values from the start and as panes resize ([cbfb791](https://github.com/stefan-vatov/tavern/commit/cbfb7912d4a397fdf9a4b39de17e1b5331bdec8c))
+- **copy:** give failed note writes a plain reason, and create log the notice pattern (K2) ([7160221](https://github.com/stefan-vatov/tavern/commit/7160221d0a7475c386c99cfdd3dcc758730f4725))
+- **log:** clear a create log failure once the day's note exists ([85b6442](https://github.com/stefan-vatov/tavern/commit/85b6442fab97b86b4167c22dfbf4e66da0ff9635))
+- **motion:** glide swapped rows whose task ids name their line (M2) ([921fdc4](https://github.com/stefan-vatov/tavern/commit/921fdc408ba34d3b97a0973f436abdb25aadb689))
+
 # [1.20.0](https://github.com/stefan-vatov/tavern/compare/1.19.0...1.20.0) (2026-12-07)
 
 ### Bug Fixes
