@@ -2185,10 +2185,7 @@ class TavernView extends ItemView {
 		const collapseButton = focusable(
 			titleWrap.createEl('button', {
 				cls: 'tavern-project-section-toggle',
-				attr: {
-					'aria-expanded': String(!this.availableTasksCollapsed),
-					'aria-label': 'Toggle available tasks',
-				},
+				attr: { 'aria-expanded': String(!this.availableTasksCollapsed) },
 			}),
 			'available-toggle',
 		);
@@ -2200,7 +2197,12 @@ class TavernView extends ItemView {
 			void this.deps.saveSettings();
 			this.renderShell();
 		});
-		titleWrap.createDiv({ cls: 'tavern-project-section-title', text: 'Available tasks' });
+		const availableTitle = titleWrap.createDiv({
+			cls: 'tavern-project-section-title',
+			text: 'Available tasks',
+		});
+		// Named by its visible title, so hovering it shows no tooltip; aria-expanded gives the state.
+		this.labels.label(collapseButton, [availableTitle]);
 		header.createSpan({ cls: 'tavern-project-section-count', text: `${openTasks.length} shown` });
 
 		if (this.availableTasksCollapsed) {
@@ -3775,10 +3777,7 @@ class TavernView extends ItemView {
 		const header = focusable(
 			queue.createEl('button', {
 				cls: 'tavern-focus-queue-header',
-				attr: {
-					'aria-label': 'Toggle focus queue',
-					'aria-expanded': String(!this.focusQueueCollapsed),
-				},
+				attr: { 'aria-expanded': String(!this.focusQueueCollapsed) },
 			}),
 			'fq-header',
 		);
@@ -3788,7 +3787,9 @@ class TavernView extends ItemView {
 			'fq-header',
 			!this.focusQueueCollapsed,
 		);
-		heading.createSpan({ cls: 'tavern-focus-queue-title', text: 'Focus queue' });
+		const queueTitle = heading.createSpan({ cls: 'tavern-focus-queue-title', text: 'Focus queue' });
+		// Named by its visible title, so hovering it shows no tooltip; aria-expanded gives the state.
+		this.labels.label(header, [queueTitle]);
 		header.createSpan({ cls: 'tavern-meta-item', text: countLabel(selectedTasks.length, 'task') });
 		this.renderEvents.registerDomEvent(header, 'click', (event) => {
 			this.turnChevronOnRender('fq-header', event);

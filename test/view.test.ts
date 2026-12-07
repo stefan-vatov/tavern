@@ -971,20 +971,20 @@ describe('tavern view', () => {
 		);
 
 		const root = rootElements.at(-1) as FakeElement;
-		const toggle = findByAriaLabel(root, 'Toggle focus queue');
+		const toggle = findByAriaLabel(root, 'Focus queue');
 		if (!toggle) {
 			throw new Error('focus queue toggle was not rendered');
 		}
 		expect(toggle.attr['aria-expanded']).toBe('true');
 		toggle.dispatch('click');
 
-		const collapsedToggle = findByAriaLabel(root, 'Toggle focus queue');
+		const collapsedToggle = findByAriaLabel(root, 'Focus queue');
 		expect(collapsedToggle?.attr['aria-expanded']).toBe('false');
 		expect(textValues(collapsedToggle as FakeElement)).toContain('2 tasks');
 		expect(findByClass(root, 'tavern-focus-task')).toBeUndefined();
 		collapsedToggle?.dispatch('click');
 
-		expect(findByAriaLabel(root, 'Toggle focus queue')?.attr['aria-expanded']).toBe('true');
+		expect(findByAriaLabel(root, 'Focus queue')?.attr['aria-expanded']).toBe('true');
 		const queue = findByClass(root, 'tavern-focus-queue') as FakeElement;
 		expect(
 			allElements(queue)
@@ -1344,15 +1344,18 @@ describe('tavern view', () => {
 		const nav = findByClass(root, 'tavern-list-items')!;
 		expect(nav.tag).toBe('nav');
 		expect(accessibleName(nav)).toBe('Projects');
-		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('true');
+		expect(findByAriaLabel(root, 'Available tasks')?.attr['aria-expanded']).toBe('true');
+		// Both toggles are named by their visible titles: no aria-label, so no echo tooltip.
+		expect(findByAriaLabel(root, 'Available tasks')?.attr['aria-label']).toBeUndefined();
+		expect(findByAriaLabel(root, 'Focus queue')?.attr['aria-label']).toBeUndefined();
 		const queue = findByAriaLabel(root, 'Queue Draft post')!;
 		expect(queue.attr['aria-pressed']).toBe('false');
 		queue.dispatch('click', { stopPropagation: vi.fn() });
 		await vi.waitFor(() =>
 			expect(findByAriaLabel(root, 'Queue Draft post')?.attr['aria-pressed']).toBe('true'),
 		);
-		findByAriaLabel(root, 'Toggle available tasks')!.dispatch('click');
-		expect(findByAriaLabel(root, 'Toggle available tasks')?.attr['aria-expanded']).toBe('false');
+		findByAriaLabel(root, 'Available tasks')!.dispatch('click');
+		expect(findByAriaLabel(root, 'Available tasks')?.attr['aria-expanded']).toBe('false');
 	});
 
 	it('should scroll the stacked layout container to the top when the page changes', async () => {
@@ -1373,7 +1376,7 @@ describe('tavern view', () => {
 		const body = findByClass(root, 'tavern-detail-body') as FakeElement & { scrollTop: number };
 		root.scrollTop = 500;
 		body.scrollTop = 0;
-		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		findByAriaLabel(root, 'Focus queue')!.dispatch('click');
 		expect(root.scrollTop).toBe(500);
 		await view.setState(
 			{ mode: 'note', selectedPath: '04_Projects/Blogging.md' },
@@ -2326,14 +2329,14 @@ tavern: project
 		await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 		const opened = row();
 		expect(opened.hasClass('is-context-target')).toBe(true);
-		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		findByAriaLabel(root, 'Focus queue')!.dispatch('click');
 		expect(row()).not.toBe(opened);
 		expect(row().hasClass('is-context-target')).toBe(true);
 		for (const hide of menuHideCallbacks.splice(0)) {
 			hide();
 		}
 		expect(row().hasClass('is-context-target')).toBe(false);
-		findByAriaLabel(root, 'Toggle focus queue')!.dispatch('click');
+		findByAriaLabel(root, 'Focus queue')!.dispatch('click');
 		expect(row().hasClass('is-context-target')).toBe(false);
 	});
 
@@ -2530,7 +2533,7 @@ tavern: project
 		);
 		expect(textValues(root)).toContain('Draft post');
 		expect(textValues(root)).not.toContain('Build board');
-		findByAriaLabel(root, 'Toggle focus queue')?.dispatch('click');
+		findByAriaLabel(root, 'Focus queue')?.dispatch('click');
 		expect(textValues(findByClass(root, 'tavern-detail-meta-bar') as FakeElement)).toEqual(
 			expect.arrayContaining(['2 projects', '2 open tasks']),
 		);
@@ -3158,7 +3161,7 @@ tavern: project
 
 		await view.onOpen();
 		const root = rootElements.at(-1) as FakeElement;
-		const toggleButton = findByAriaLabel(root, 'Toggle available tasks');
+		const toggleButton = findByAriaLabel(root, 'Available tasks');
 		if (!toggleButton) {
 			throw new Error('available task toggle was not rendered');
 		}
@@ -3176,7 +3179,7 @@ tavern: project
 			}),
 		);
 
-		const nextToggleButton = findByAriaLabel(root, 'Toggle available tasks');
+		const nextToggleButton = findByAriaLabel(root, 'Available tasks');
 		nextToggleButton?.dispatch('click');
 
 		expect(textValues(root)).toContain('Build board');
@@ -5023,7 +5026,7 @@ tavern: project
 		expect(saveSettings).toHaveBeenCalledTimes(3);
 		secondRemove!.dispatch('click');
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(4));
-		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Toggle focus queue'));
+		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Focus queue'));
 		expect(settings.boardTaskKeys).toEqual([]);
 	});
 
