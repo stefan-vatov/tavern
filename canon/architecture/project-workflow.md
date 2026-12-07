@@ -220,6 +220,10 @@ Space on a card, chip or button) shows the new page at once. Cards, controls, ta
 transitions. Compact buttons (toolbar, queue, reorder, add-task and log
 header buttons, chips) shrink slightly while pressed; rows and cards never
 scale. A collapse chevron turns briefly when a pointer toggles its section and
-takes its new direction at once when the keyboard does. Search and text
-filtering update immediately. When reduced motion
+takes its new direction at once when the keyboard does. After a drop, Move to
+project…, To Captain's Log or queueing, the destination row or card shows a
+brief accent tint that fades out (also under reduced motion, as it only changes
+opacity); a new Captain's Log row that is off-screen is scrolled just into
+view, and the board itself is not scrolled. Search and text filtering update
+immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.

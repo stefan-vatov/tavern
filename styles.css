@@ -1533,6 +1533,24 @@
 		opacity: 1;
 	}
 }
+/* Where a moved, queued or sent item landed: an accent tint that fades over 700ms. It is opacity
+   only, so it stays under reduced motion; it comes after the hover fills so a dropped row under the
+   pointer still shows it. */
+.tavern-container
+	:is(.tavern-project-task, .tavern-focus-task, .tavern-skill-card).is-landed::after {
+	background: color-mix(in srgb, var(--tavern-accent) 18%, transparent);
+	animation: tavern-landed 700ms var(--tavern-ease-out) forwards;
+	/* A row redrawn during the fade picks it up where it was. */
+	animation-delay: calc(-1 * var(--tavern-landed-elapsed, 0ms));
+}
+@keyframes tavern-landed {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.tavern-panel-detail.is-entering {
 		animation-name: tavern-detail-fade;

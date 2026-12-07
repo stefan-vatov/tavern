@@ -25,6 +25,7 @@ import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
 import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
+import { LANDING_WINDOW_MS, landingElapsed } from './landing';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -139,6 +140,30 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 	...Array.from(containerEl.querySelectorAll<HTMLElement>('.tavern-focus-task')),
 ];
 const NO_CLICKS = 0;
+/** Where an item landed, found in the next render; `reveal` scrolls it into view if it is off-screen. */
+type Landing = {
+	readonly find: (root: HTMLElement) => Option.Option<HTMLElement>;
+	/** When a render first drew the destination. */
+	readonly landedAt: Option.Option<number>;
+	readonly reveal: boolean;
+	readonly until: number;
+};
+/**
+ * Marks where a moved or added item landed with a brief accent fade that nothing waits on. A
+ * destination redrawn during the fade continues from `elapsed` rather than starting over.
+ */
+const landOn = (element: HTMLElement, reveal: boolean, elapsed: number): void => {
+	element.style.setProperty('--tavern-landed-elapsed', `${elapsed}ms`);
+	element.addClass('is-landed');
+	element.addEventListener('animationend', (event) => {
+		if (event.animationName === 'tavern-landed') {
+			element.removeClass('is-landed');
+		}
+	});
+	if (reveal && typeof element.scrollIntoView === 'function') {
+		element.scrollIntoView({ block: 'nearest' });
+	}
+};
 const SINGLE_CLICK = 1;
 const CLIPPED_TOOLTIP_DELAY = 600;
 /** Whether an element's content overflows its box, so part of it is hidden. */
@@ -262,6 +287,8 @@ class TavernView extends ItemView {
 	private boardPage: TavernBoardPage = 'global';
 	private globalTaskQuery = '';
 	private focusQueueCollapsed = false;
+	/** Where the last move or addition landed, highlighted once a render draws it. */
+	private pendingLanding: Option.Option<Landing> = Option.none();
 	/** The chevron a pointer toggle asked the next render to turn, by its focus key. */
 	private pendingChevronTurn: Option.Option<string> = Option.none();
 	private overlayScope: Scope | null = null;
@@ -669,6 +696,92 @@ class TavernView extends ItemView {
 		this.syncDrawer(listEl);
 		// A pane can draw twice in one render; every drawing of the toggled chevron turns.
 		this.pendingChevronTurn = Option.none();
+		this.showLanding();
+	}
+
+	/** Highlights where an item lands once a render within the next moment draws it. */
+	private landAfterRender(find: Landing['find'], reveal = false): void {
+		this.pendingLanding = Option.some({
+			find,
+			landedAt: Option.none(),
+			reveal,
+			until: Date.now() + LANDING_WINDOW_MS,
+		});
+	}
+
+	/** Highlights a pending landing's destination if this render drew it, and keeps it lit through redraws. */
+	private showLanding(): void {
+		const now = Date.now();
+		this.pendingLanding = Option.flatMap(this.pendingLanding, (landing) =>
+			Option.map(landingElapsed(now, landing.until, landing.landedAt), (elapsed) =>
+				Option.match(
+					Option.filter(landing.find(this.contentEl), (element) => !element.hasClass('is-landed')),
+					{
+						onNone: () => landing,
+						onSome: (element) => {
+							landOn(element, landing.reveal && Option.isNone(landing.landedAt), elapsed);
+							return {
+								...landing,
+								landedAt: Option.orElse(landing.landedAt, () => Option.some(now)),
+							};
+						},
+					},
+				),
+			),
+		);
+	}
+
+	/** Finds a task's row in one of `lists` by its note and text, which a move keeps. */
+	private taskRowLanding(
+		lists: readonly TaskRowList[],
+		task: { projectPath: string; text: string },
+	): Landing['find'] {
+		return (root) =>
+			Option.fromNullable(
+				taskRowsIn(root).find((row) =>
+					Option.match(Option.fromNullable(this.rowTasks.get(row)), {
+						onNone: () => false,
+						onSome: (entry) =>
+							lists.includes(entry.list) &&
+							entry.task.projectPath === task.projectPath &&
+							entry.task.text === task.text,
+					}),
+				),
+			);
+	}
+
+	/** Finds the focus queue row of a queued task by its selection key. */
+	private queueRowLanding(key: string): Landing['find'] {
+		return (root) =>
+			Option.fromNullable(
+				taskRowsIn(root).find((row) =>
+					Option.match(Option.fromNullable(this.rowTasks.get(row)), {
+						onNone: () => false,
+						onSome: (entry) => entry.list === 'focus' && taskSelectionKey(entry.task) === key,
+					}),
+				),
+			);
+	}
+
+	/** Finds a project's sidebar card. */
+	private cardLanding(path: string): Landing['find'] {
+		return (root) =>
+			Option.fromNullable(
+				Array.from(root.querySelectorAll<HTMLElement>('.tavern-skill-card')).find(
+					(card) => card.getAttribute(FOCUS_KEY) === `card:${path}`,
+				),
+			);
+	}
+
+	/** Finds a task's copy in Captain's Log by its text. */
+	private logRowLanding(text: string): Landing['find'] {
+		const shown = plainTaskText(text).trim();
+		return (root) =>
+			Option.fromNullable(
+				Array.from(root.querySelectorAll<HTMLElement>('.tavern-daily-task')).find(
+					(row) => row.querySelector('.tavern-editable-task-text')?.textContent?.trim() === shown,
+				),
+			);
 	}
 
 	/** The sticky bar of the stacked layout: the navigation toggle, then a jump to the log. */
@@ -786,6 +899,8 @@ class TavernView extends ItemView {
 		this.dailyPane = this.addChild(
 			new DailyLogPane(panel, controller, {
 				appName: () => this.deps.settings.tavernName,
+				landInLog: (text) => this.landAfterRender(this.logRowLanding(text), true),
+				onRendered: () => this.showLanding(),
 				day: this.dailyDay,
 				query: this.dailyQuery,
 				onStateChange: ({ day, query }) => {
@@ -1157,6 +1272,7 @@ class TavernView extends ItemView {
 					if (this.selectedPath === sourcePath) {
 						this.selectedPath = targetPath;
 					}
+					this.landAfterRender(this.cardLanding(targetPath), true);
 					return Effect.tryPromise({
 						catch: () => ({ message: 'The note moved, but the focus queue could not be saved.' }),
 						try: () =>
@@ -2993,6 +3109,7 @@ class TavernView extends ItemView {
 				}
 				const mapping = await this.deps.dailyLogs.sendProjectTaskToLog(day, task);
 				this.remapTaskReferences(target.projectPath, mapping);
+				this.landAfterRender(this.logRowLanding(task.text), true);
 			},
 			'send the task to Captain’s Log',
 		);
@@ -3020,7 +3137,10 @@ class TavernView extends ItemView {
 								try: () => move,
 							}),
 						),
-						Effect.map((mapping) => this.remapTaskReferences(target.projectPath, mapping)),
+						Effect.map((mapping) => {
+							this.remapTaskReferences(target.projectPath, mapping);
+							this.landAfterRender(this.cardLanding(projectPath), true);
+						}),
 					),
 				),
 			'move the task to the project',
@@ -3287,6 +3407,7 @@ class TavernView extends ItemView {
 				async () => {
 					const mapping = await this.deps.dailyLogs?.moveProjectTask?.(task, targetSectionName);
 					this.remapTaskReferences(task.projectPath, mapping);
+					this.landAfterRender(this.taskRowLanding(['project'], task));
 				},
 				'move the task',
 			);
@@ -3306,6 +3427,7 @@ class TavernView extends ItemView {
 			await this.refreshProjects();
 			return;
 		}
+		this.landAfterRender(this.taskRowLanding(['project'], task));
 		await this.refreshProjects();
 	}
 
@@ -3328,6 +3450,7 @@ class TavernView extends ItemView {
 						placement,
 					);
 					this.remapTaskReferences(sourceTask.projectPath, mapping);
+					this.landAfterRender(this.taskRowLanding(['project'], sourceTask));
 				},
 				'move the task',
 			);
@@ -3352,6 +3475,7 @@ class TavernView extends ItemView {
 			await this.refreshProjects();
 			return;
 		}
+		this.landAfterRender(this.taskRowLanding(['project'], sourceTask));
 		await this.refreshProjects();
 	}
 
@@ -3606,19 +3730,28 @@ class TavernView extends ItemView {
 			keys,
 		);
 		await this.deps.saveSettings();
+		if (this.deps.settings.boardTaskKeys.includes(taskSelectionKey(task))) {
+			Option.map(Option.fromNullable(keys[0]), (key) =>
+				this.landAfterRender(this.queueRowLanding(key)),
+			);
+		}
 		this.renderShell();
 	}
 
 	private async addTaskSelection(task: ProjectBoardTask | undefined): Promise<void> {
 		const current = this.deps.settings.boardTaskKeys;
 		// The tree joins as one block, taking in any part of it that was queued before.
-		const next = queueTaskTree(current, this.taskTreeSelectionKeys(task));
+		const tree = this.taskTreeSelectionKeys(task);
+		const next = queueTaskTree(current, tree);
 		if (next.length === current.length && next.every((key, index) => key === current[index])) {
 			return;
 		}
 
 		this.deps.settings.boardTaskKeys = next;
 		await this.deps.saveSettings();
+		Option.map(Option.fromNullable(tree[0]), (key) =>
+			this.landAfterRender(this.queueRowLanding(key)),
+		);
 		this.renderShell();
 	}
 
@@ -3750,6 +3883,9 @@ class TavernView extends ItemView {
 		}
 		this.deps.settings.boardTaskKeys = next;
 		await this.deps.saveSettings();
+		Option.map(Option.fromNullable(tree[0]), (key) =>
+			this.landAfterRender(this.queueRowLanding(key)),
+		);
 		this.renderShell();
 	}
 

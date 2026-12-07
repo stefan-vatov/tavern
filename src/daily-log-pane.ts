@@ -33,6 +33,10 @@ import type { LabelPart } from './row-labels';
 interface DailyLogPaneOptions {
 	/** The configured app name that failure notices start with. */
 	appName(): string;
+	/** Asks for the log copy of a task dropped from a project, by its text, to be highlighted. */
+	landInLog(text: string): void;
+	/** Runs after the log draws its rows, so a pending landing can find its row. */
+	onRendered(): void;
 	day: string;
 	query: string;
 	onStateChange(state: { day: string; query: string }): void;
@@ -354,6 +358,7 @@ class DailyLogPane extends Component {
 		revealFocus(this.content, this.content);
 		// An open task menu keeps its row marked through the rebuild.
 		this.contextTarget.reapply();
+		this.options.onRendered();
 	}
 
 	private renderContentItems(items: DailyNote['items'] | undefined): void {
@@ -809,15 +814,16 @@ class DailyLogPane extends Component {
 		if (source) {
 			const { day } = this;
 			await this.mutate(
-				() => {
+				async () => {
 					if (target && !target.task.id) {
 						throw new Error('The drop destination was removed.');
 					}
-					return this.controller.copyProjectTask(
+					await this.controller.copyProjectTask(
 						day,
 						source,
 						target ? { taskId: target.task.id, placement: target.placement } : undefined,
 					);
+					this.options.landInLog(source.text);
 				},
 				target ? [target.task] : [],
 			);
