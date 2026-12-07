@@ -30,15 +30,10 @@
 	--tavern-accent: var(--interactive-accent);
 	--tavern-accent-text-min-l: 0;
 	--tavern-accent-text-max-l: 0.47;
-	/* Fallback accent text for engines without relative colour syntax: mostly text colour with an
-	   accent share small enough to stay at 4.5:1 for any accent. The container below inherits it
-	   when it cannot compute the vivid version. */
+	/* Accent text for engines with neither colour mixing nor relative colour syntax: the text
+	   colour, the one colour sure to stay at 4.5:1. The mixed fallback below replaces it. */
 	--tavern-accent-share: 35%;
-	--tavern-accent-text: color-mix(
-		in oklab,
-		var(--text-accent) var(--tavern-accent-share),
-		var(--text-normal)
-	);
+	--tavern-accent-text: var(--text-normal);
 	--tavern-accent-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
 	/* Task links: Obsidian's link colours, mixed toward the text colour only as far as they need for
@@ -110,10 +105,25 @@
 	--tavern-quiet-share: 75%;
 }
 
+/* Fallback accent text for engines with colour mixing (Chromium 111 on) but without relative colour
+   syntax: mostly text colour with an accent share small enough to stay at 4.5:1 for any accent.
+   Behind @supports, because a mix an engine cannot parse would still win the cascade and then
+   compute to nothing; without it the plain text colour above stays. */
+@supports (color: color-mix(in oklab, currentcolor, transparent)) {
+	.workspace-leaf-content[data-type='tavern-view'] {
+		--tavern-accent-text: color-mix(
+			in oklab,
+			var(--text-accent) var(--tavern-accent-share),
+			var(--text-normal)
+		);
+	}
+}
+
 /* Registered as a colour, so an engine without relative colour syntax (Chromium before 119) drops
-   the vivid declaration at computed-value time and inherits the leaf's colour-mix fallback.
-   minAppVersion cannot rule such engines out: app updates still reach desktop installers back to
-   Electron 21, and mobile apps render with the system web view. */
+   the vivid declaration at computed-value time and inherits the leaf's fallback instead.
+   minAppVersion cannot rule such engines out: app updates still reach desktop installers older
+   than Obsidian 1.5.8, the first to ship Chromium 120, and mobile apps render with the system web
+   view. */
 @property --tavern-accent-text {
 	syntax: '<color>';
 	inherits: true;
