@@ -300,6 +300,7 @@ app shell, use this checklist:
 - Search for `Arrange`: Studio's task appears; unrelated tasks do not. Escape
   dismisses the search overlay in the popout.
 - Drag the sidebar divider: the sidebar follows the pointer in that window.
+  Close and reopen Tavern: the sidebar and log keep the widths you set.
 - Complete `Test the Tavern window`: read `04_Projects/Launch.md` and verify the
   checked task appears under `## Done`. Do not rely only on the rendered checkbox.
 - Close Tavern and open it again: a single replacement app window opens.

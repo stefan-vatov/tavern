@@ -1,6 +1,6 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Option } from 'effect';
-import { keyTravel, resizedWidth } from '../src/resize-width';
+import { keyTravel, resizedWidth, savedWidth } from '../src/resize-width';
 
 describe('resized width', () => {
 	it('grows a left pane with the pointer and a right pane against it', () => {
@@ -85,5 +85,27 @@ describe('key travel', () => {
 		expect(keyTravel('ArrowRight')).toEqual(Option.some(16));
 		expect(keyTravel('ArrowUp')).toEqual(Option.none());
 		expect(keyTravel('Enter')).toEqual(Option.none());
+	});
+});
+
+describe('saved width', () => {
+	it('restores a stored width of finite, positive pixels', () => {
+		expect(savedWidth(320)).toEqual(Option.some(320));
+		expect(savedWidth(287.5)).toEqual(Option.some(287.5));
+	});
+
+	it('ignores stored values that are not a usable width', () => {
+		for (const value of [
+			undefined,
+			null,
+			'320',
+			0,
+			-40,
+			Number.NaN,
+			Number.POSITIVE_INFINITY,
+			{},
+		]) {
+			expect(savedWidth(value)).toEqual(Option.none());
+		}
 	});
 });

@@ -22,7 +22,7 @@ import DailyLogPane from './daily-log-pane';
 import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
-import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
+import { keyTravel, resizedWidth, savedWidth, type ResizeDirection } from './resize-width';
 import {
 	errorMessage,
 	failureNotice,
@@ -123,6 +123,7 @@ const LIST_RESIZE: ResizeConfig = {
 	label: 'Resize the sidebar',
 	max: () => 520,
 	min: 200,
+	setting: 'sidebarWidth',
 };
 /** Captain’s Log keeps at least 300px and at most 60% of the room beside the sidebar. */
 const LOG_MAX_SHARE = 0.6;
@@ -238,6 +239,8 @@ type ResizeConfig = {
 	/** The widest the pane may be, measured when a drag starts. */
 	max: () => number;
 	min: number;
+	/** Where the width the user sets is kept, so the pane opens at it next time. */
+	setting: 'logWidth' | 'sidebarWidth';
 };
 
 type TavernViewDeps = {
@@ -971,6 +974,7 @@ class TavernView extends ItemView {
 			label: 'Resize Captain’s Log',
 			max: () => ((this.detailEl?.offsetWidth ?? 0) + panel.offsetWidth) * LOG_MAX_SHARE,
 			min: LOG_MIN_WIDTH,
+			setting: 'logWidth',
 		}).addClass('tavern-log-resize-handle');
 		this.dailyPane = this.addChild(
 			new DailyLogPane(panel, controller, {
@@ -4215,6 +4219,40 @@ class TavernView extends ItemView {
 			}
 			showValue();
 		};
+		// The width the user last chose. The pane shows it kept within the limits the current room
+		// allows, so a pane squeezed by a smaller window grows back to it when the room returns.
+		let preference = savedWidth(this.deps.settings[config.setting]);
+		const fitPreference = () =>
+			Option.map(preference, (width) => {
+				const fitted = resizedWidth({
+					direction: config.direction,
+					// Before layout there is no room to measure, so only the minimum applies.
+					max: Option.liftPredicate(container.offsetWidth, (room) => room > 0).pipe(
+						Option.map(() => config.max()),
+						Option.getOrElse(() => Number.NaN),
+					),
+					min: config.min,
+					pointerTravel: 0,
+					startWidth: width,
+				});
+				if (container.style.getPropertyValue(config.cssVar) !== `${fitted}px`) {
+					setWidth(fitted);
+				}
+			});
+		// Keeps the width the user set, once the drag or key press that set it ends. A divider that
+		// was only clicked has set nothing, and the pane keeps following the layout.
+		const remember = () =>
+			Option.map(
+				Option.liftPredicate(container.style.getPropertyValue(config.cssVar), Boolean),
+				() => {
+					const width = currentWidth();
+					preference = Option.some(width);
+					if (this.deps.settings[config.setting] !== width) {
+						this.deps.settings[config.setting] = width;
+						void this.deps.saveSettings();
+					}
+				},
+			);
 
 		const onMouseMove = (event: MouseEvent) => {
 			/* c8 ignore next -- early return guard for inactive resize; covered by the active drag path in test */
@@ -4233,11 +4271,15 @@ class TavernView extends ItemView {
 		};
 
 		// The value is there from the start and follows the pane as the window or layout resizes it.
+		fitPreference();
 		showValue();
 		Option.map(
 			Option.fromNullable(container.ownerDocument.defaultView?.ResizeObserver),
 			(Observer) => {
-				const observer = new Observer(showValue);
+				const observer = new Observer(() => {
+					fitPreference();
+					showValue();
+				});
 				observer.observe(panel);
 				observer.observe(container);
 				this.register(() => observer.disconnect());
@@ -4258,6 +4300,9 @@ class TavernView extends ItemView {
 				);
 			});
 		});
+		this.renderEvents.registerDomEvent(handle, 'keyup', (event: KeyboardEvent) => {
+			Option.map(keyTravel(event.key), remember);
+		});
 
 		this.renderEvents.registerDomEvent(handle, 'mousedown', (event: MouseEvent) => {
 			event.preventDefault();
@@ -4275,7 +4320,10 @@ class TavernView extends ItemView {
 				this.dragCleanup = null;
 			};
 			dragEvents.registerDomEvent(container.ownerDocument, 'mousemove', onMouseMove);
-			dragEvents.registerDomEvent(container.ownerDocument, 'mouseup', stopResize);
+			dragEvents.registerDomEvent(container.ownerDocument, 'mouseup', () => {
+				stopResize();
+				remember();
+			});
 			this.dragCleanup = stopResize;
 		});
 

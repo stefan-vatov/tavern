@@ -48,4 +48,14 @@ const keyTravel = (key: string): Option.Option<number> =>
 		Match.orElse(() => Option.none()),
 	);
 
-export { keyTravel, resizedWidth, type ResizeDirection };
+const NO_WIDTH = 0;
+
+/** A stored pane width, when it is usable: a finite, positive number of pixels. */
+const savedWidth = (value: unknown): Option.Option<number> =>
+	Option.liftPredicate(
+		value,
+		(width): width is number =>
+			typeof width === 'number' && Number.isFinite(width) && width > NO_WIDTH,
+	);
+
+export { keyTravel, resizedWidth, savedWidth, type ResizeDirection };

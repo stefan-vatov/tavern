@@ -6,9 +6,13 @@ interface TavernSettings {
 	dailyLogFolder?: string;
 	dailyLogTemplate?: string;
 	dailyTaskLinks?: DailyTaskLink[];
+	/** The Captain's Log width the user last set with its divider, in pixels. */
+	logWidth?: number;
 	projectFolders: string[];
 	projectTemplate?: string;
 	sidebarCollapsedSections?: string[];
+	/** The sidebar width the user last set with its divider, in pixels. */
+	sidebarWidth?: number;
 	tavernName: string;
 }
 

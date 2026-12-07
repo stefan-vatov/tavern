@@ -57,10 +57,17 @@ startup unless the workspace already contains a Tavern view.
 
 An opening failure produces a notice and permits a later retry. Deferred views
 must finish revealing before task search is invoked. The sidebar and Captain's
-Log each have a draggable divider; the log keeps at least 300px and at most 60%
-of the room beside the sidebar, and neither width is saved. Each divider is
-also a focusable, named separator that reports its pane's width; Left and Right
-arrows move it a step at a time within the same limits. Resizing listens to
+Log each have a draggable divider; the sidebar keeps between 200px and 520px,
+and the log keeps at least 300px and at most 60% of the room beside the sidebar.
+Each divider is also a focusable, named separator that reports its pane's width;
+Left and Right arrows move it a step at a time within the same limits. The width
+a finished drag or arrow press sets is saved in Tavern's plugin data and
+restored when Tavern next opens, kept within those limits for the room
+available then; a stored value that is not a positive, finite number of pixels
+is ignored and the pane follows its default layout. When the room changes, the
+shown width is kept within the limits again and returns to the saved width as
+the room allows, without changing what is saved. A click on a divider without
+moving it saves nothing. Resizing listens to
 the view's own document, with drag listeners removed on mouseup, rerender,
 window migration, or close. Plugin unload cancels pending opens and detaches Tavern views.
 
