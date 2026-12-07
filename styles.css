@@ -553,6 +553,12 @@
 .tavern-sidebar-section-header:is(:hover, :focus-visible) .tavern-sidebar-section-chevron {
 	opacity: 1;
 }
+/* One down chevron per toggle, turned a quarter back while its section is collapsed. */
+.tavern-sidebar-section-header[aria-expanded='false'] .tavern-sidebar-section-chevron svg,
+.tavern-focus-queue-header[aria-expanded='false'] .tavern-focus-queue-chevron svg,
+.tavern-project-section-toggle[aria-expanded='false'] svg {
+	rotate: -90deg;
+}
 .tavern-sidebar-section-chevron svg {
 	width: 12px;
 	height: 12px;

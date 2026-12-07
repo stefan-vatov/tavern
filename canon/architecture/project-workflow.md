@@ -219,5 +219,7 @@ uses a brief detail-panel transition; switching from the keyboard (Enter or
 Space on a card, chip or button) shows the new page at once. Cards, controls, task rows, and drop targets use short state
 transitions. Compact buttons (toolbar, queue, reorder, add-task and log
 header buttons, chips) shrink slightly while pressed; rows and cards never
-scale. Search and text filtering update immediately. When reduced motion
+scale. A collapse chevron turns briefly when a pointer toggles its section and
+takes its new direction at once when the keyboard does. Search and text
+filtering update immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.

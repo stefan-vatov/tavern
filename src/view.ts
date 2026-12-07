@@ -24,6 +24,7 @@ import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
 import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
+import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -261,6 +262,8 @@ class TavernView extends ItemView {
 	private boardPage: TavernBoardPage = 'global';
 	private globalTaskQuery = '';
 	private focusQueueCollapsed = false;
+	/** The chevron a pointer toggle asked the next render to turn, by its focus key. */
+	private pendingChevronTurn: Option.Option<string> = Option.none();
 	private overlayScope: Scope | null = null;
 	private editingScope: Scope | null = null;
 	private projectQuery = '';
@@ -664,6 +667,8 @@ class TavernView extends ItemView {
 			}
 		}
 		this.syncDrawer(listEl);
+		// A pane can draw twice in one render; every drawing of the toggled chevron turns.
+		this.pendingChevronTurn = Option.none();
 	}
 
 	/** The sticky bar of the stacked layout: the navigation toggle, then a jump to the log. */
@@ -982,7 +987,8 @@ class TavernView extends ItemView {
 				}),
 				`section:${section.title}`,
 			);
-			this.renderEvents.registerDomEvent(header, 'click', () => {
+			this.renderEvents.registerDomEvent(header, 'click', (event) => {
+				this.turnChevronOnRender(`section:${section.title}`, event);
 				this.toggleSidebarSection(section.title);
 			});
 			const sectionTitle = header.createSpan({
@@ -995,17 +1001,47 @@ class TavernView extends ItemView {
 				cls: 'tavern-sidebar-section-count',
 				text: section.projects.length.toString(),
 			});
-			let sidebarIcon = 'chevron-down';
-			if (collapsed) {
-				sidebarIcon = 'chevron-right';
-			}
-			setIcon(header.createSpan('tavern-sidebar-section-chevron'), sidebarIcon);
+			this.drawChevron(
+				header.createSpan('tavern-sidebar-section-chevron'),
+				`section:${section.title}`,
+				!collapsed,
+			);
 			if (!collapsed) {
 				for (const project of section.projects) {
 					this.renderProjectCard(sectionEl, project);
 				}
 			}
 		}
+	}
+
+	/**
+	 * A pointer toggle turns the chevron the next render draws for `key`; a keyboard toggle, or one
+	 * under reduced motion, shows the new angle at once.
+	 */
+	private turnChevronOnRender(key: string, event: MouseEvent): void {
+		const reduced = event.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		this.pendingChevronTurn = Option.liftPredicate(key, () => fromPointer(event) && !reduced);
+	}
+
+	/** One down chevron, which CSS turns to the right while collapsed; it turns if a pointer asked. */
+	private drawChevron(icon: HTMLElement, key: string, expanded: boolean): void {
+		setIcon(icon, 'chevron-down');
+		Option.map(
+			Option.filter(this.pendingChevronTurn, (pending) => pending === key),
+			() => {
+				const [from, to] = chevronTurn(expanded);
+				Option.map(
+					Option.fromNullable(icon.querySelector('svg')).pipe(
+						Option.filter((svg) => typeof svg.animate === 'function'),
+					),
+					(svg) =>
+						svg.animate([{ rotate: from }, { rotate: to }], {
+							duration: CHEVRON_TURN_MS,
+							easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+						}),
+				);
+			},
+		);
 	}
 
 	private toggleSidebarSection(title: string): void {
@@ -1949,12 +1985,9 @@ class TavernView extends ItemView {
 			}),
 			'available-toggle',
 		);
-		let collapseIcon = 'chevron-down';
-		if (this.availableTasksCollapsed) {
-			collapseIcon = 'chevron-right';
-		}
-		setIcon(collapseButton, collapseIcon);
-		this.renderEvents.registerDomEvent(collapseButton, 'click', () => {
+		this.drawChevron(collapseButton, 'available-toggle', !this.availableTasksCollapsed);
+		this.renderEvents.registerDomEvent(collapseButton, 'click', (event) => {
+			this.turnChevronOnRender('available-toggle', event);
 			this.availableTasksCollapsed = !this.availableTasksCollapsed;
 			this.deps.settings.availableTasksCollapsed = this.availableTasksCollapsed;
 			void this.deps.saveSettings();
@@ -3385,14 +3418,15 @@ class TavernView extends ItemView {
 			'fq-header',
 		);
 		const heading = header.createSpan('tavern-focus-queue-heading');
-		let focusIcon = 'chevron-down';
-		if (this.focusQueueCollapsed) {
-			focusIcon = 'chevron-right';
-		}
-		setIcon(heading.createSpan('tavern-focus-queue-chevron'), focusIcon);
+		this.drawChevron(
+			heading.createSpan('tavern-focus-queue-chevron'),
+			'fq-header',
+			!this.focusQueueCollapsed,
+		);
 		heading.createSpan({ cls: 'tavern-focus-queue-title', text: 'Focus queue' });
 		header.createSpan({ cls: 'tavern-meta-item', text: countLabel(selectedTasks.length, 'task') });
-		this.renderEvents.registerDomEvent(header, 'click', () => {
+		this.renderEvents.registerDomEvent(header, 'click', (event) => {
+			this.turnChevronOnRender('fq-header', event);
 			this.focusQueueCollapsed = !this.focusQueueCollapsed;
 			this.renderShell();
 		});
