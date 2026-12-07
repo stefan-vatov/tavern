@@ -5618,6 +5618,25 @@ tavern: project
 			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-error')).toBeUndefined());
 		});
 
+		it('clears a failed creation once the day has a note made elsewhere', async () => {
+			const controller = createDailyController(null);
+			controller.create.mockRejectedValueOnce(new Error('Templater did not create the daily log'));
+			const view = dailyView(controller);
+			await view.onOpen();
+			const root = rootElements.at(-1)!;
+			await vi.waitFor(() => expect(findByText(root, 'Create log')).toBeDefined());
+			findByText(root, 'Create log')!.dispatch('click');
+			await vi.waitFor(() => expect(findByClass(root, 'tavern-daily-error')).toBeDefined());
+			controller.read.mockImplementation(async (day: string) => ({
+				day,
+				path: `logs/${day}.md`,
+				note: parseDailyNote(DAILY_MARKDOWN),
+			}));
+			await view.refreshProjects();
+			await vi.waitFor(() => expect(findByText(root, 'Create log')).toBeUndefined());
+			expect(findByClass(root, 'tavern-daily-error')).toBeUndefined();
+		});
+
 		it('navigates by day, returns to today and starts a reopened view at today', async () => {
 			const controller = createDailyController();
 			const view = dailyView(controller);

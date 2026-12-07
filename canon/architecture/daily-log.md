@@ -45,7 +45,8 @@ template selected in Tavern settings. Tavern invokes Templater's creation API
 and awaits its result, creating required parent folders. It must not recreate
 Templater's interpreter or fall back to a basic note. Missing configuration,
 unavailable creation API, failed rendering, and missing output are visible
-errors, visible in Tavern even when background vault events refresh the log.
+errors, visible in Tavern even when background vault events refresh the log,
+until the selected day's note exists by any means or another day is selected.
 Existing notes must not be overwritten and remain usable without
 Templater. Tavern requests creation without opening or revealing the note.
 

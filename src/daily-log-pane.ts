@@ -90,6 +90,8 @@ class DailyLogPane extends Component {
 	private readonly taskReferencesSubscribed: boolean;
 	private renderedLayout = '';
 	private errorEl: HTMLElement | undefined;
+	/** Whether the shown error is a Create log failure, which a note for the day resolves. */
+	private errorIsCreate = false;
 	private readonly taskRows = new Map<
 		string,
 		{ row: HTMLElement; checkbox: HTMLInputElement; label: HTMLElement }
@@ -370,6 +372,11 @@ class DailyLogPane extends Component {
 		this.itemsEl.empty();
 		// A day without a note has nothing to filter.
 		this.filterInput.disabled = !this.note;
+		// A Create log failure no longer applies once the day's note exists, however it was made.
+		if (this.note && this.errorIsCreate) {
+			this.errorEl?.remove();
+			this.errorIsCreate = false;
+		}
 		if (!this.note) {
 			this.captureRow?.style.setProperty('display', 'none');
 			const empty = this.itemsEl.createDiv('tavern-daily-empty-state');
@@ -877,6 +884,8 @@ class DailyLogPane extends Component {
 	private showError(error: unknown, host: HTMLElement = this.content): void {
 		this.renderedLayout = '';
 		this.errorEl?.remove();
+		// Only Create log reports into the header actions while the day has no note.
+		this.errorIsCreate = host === this.actions && !this.note;
 		this.errorEl = host.createDiv({ cls: 'tavern-daily-error', text: errorMessage(error) });
 	}
 
