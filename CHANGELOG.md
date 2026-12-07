@@ -1,3 +1,41 @@
+# [1.20.0](https://github.com/stefan-vatov/tavern/compare/1.19.0...1.20.0) (2026-12-07)
+
+### Bug Fixes
+
+- **a11y:** name the log date by its long form and the bulk move by its visible text ([272fb90](https://github.com/stefan-vatov/tavern/commit/272fb90b7b668f1f53735c947e9c35dada94552d))
+- **a11y:** name the search dialog and inline editor without echo tooltips ([675b445](https://github.com/stefan-vatov/tavern/commit/675b44593726a5d3c9222a6539e0cec6a88f0bbe))
+- **board:** draw the section drop outline inside the section, level with its rows ([9767629](https://github.com/stefan-vatov/tavern/commit/9767629871d3da1a9a4de93249674ee4403c1ebc))
+- **board:** keep sticky header covers on where scroll-state queries are missing ([97f6a8e](https://github.com/stefan-vatov/tavern/commit/97f6a8e9bd5b0da64092959a9d46451ccb1d09ec))
+- **copy:** name the focus queue and the global queue consistently ([277ffd6](https://github.com/stefan-vatov/tavern/commit/277ffd61c5680346a7d5c506ee15a22d0b3ed879))
+- **copy:** state failures with a reason and a next step under the configured name ([3094cbb](https://github.com/stefan-vatov/tavern/commit/3094cbb47b5086e17641468b7fb519f448d3e41f))
+- **focus:** bring a restored keyboard focus out from under stuck headers ([4ad2c2a](https://github.com/stefan-vatov/tavern/commit/4ad2c2ac6b5f55ce93fb92aa14971460df0e869f))
+- **layout:** switch to the drawer and stacked panes by the tavern view's own width ([9fdfdf8](https://github.com/stefan-vatov/tavern/commit/9fdfdf82266ffc4fbb8c6f291535ecee9c89656d))
+- **log:** drop the year from the header date at the log's narrowest width ([ce2f187](https://github.com/stefan-vatov/tavern/commit/ce2f1879b14ee2f1a914792671ef47221e803334))
+- **log:** keep the stuck heading's hairline within the row column ([399eec3](https://github.com/stefan-vatov/tavern/commit/399eec367eb6d8dba45614be0120d3fb2c68da82))
+- **log:** show a header action's failure once, inside the content column ([a163d3c](https://github.com/stefan-vatov/tavern/commit/a163d3c20ab8ee2b46749ad00c81069578c4c6dd))
+- **log:** space a plan-level heading from the rows of the section before it ([b58e3b3](https://github.com/stefan-vatov/tavern/commit/b58e3b38e59df71b4d61115d14f8cb7bc338800e))
+- **menu:** keep a task menu's row in place through a background rebuild ([74fa08d](https://github.com/stefan-vatov/tavern/commit/74fa08dbebb551419145f7aa09a7f392cb4e4af5))
+- **queue:** gather a queued parent's already-queued descendants into one block ([18fb796](https://github.com/stefan-vatov/tavern/commit/18fb796715af1c49829840555b73ade579b6a592))
+- **queue:** give nested focus-queue rows no drag handle ([b251456](https://github.com/stefan-vatov/tavern/commit/b251456aeb21e357db88db0311f9235d95daed58))
+- **queue:** land focus-queue drops where the drop line shows ([833f3cd](https://github.com/stefan-vatov/tavern/commit/833f3cd48354dd7210932f65231e161ea8cd88bb))
+- **queue:** leave the queue item out of a done task's context menu ([e0a65d6](https://github.com/stefan-vatov/tavern/commit/e0a65d634488377877434cb79b9162c391872e5f))
+- **queue:** show tasks queued through an ancestor as queued with no toggle of their own ([80f8af0](https://github.com/stefan-vatov/tavern/commit/80f8af0160ac2a18577cae4c479a8a334ff77158))
+- **rows:** hide the nesting rails inside a dragged row's dashed slot ([6b9332c](https://github.com/stefan-vatov/tavern/commit/6b9332c7839156a18b6d64de377315af43efd38e))
+- **rows:** toggle the queue once while q is held ([1f80070](https://github.com/stefan-vatov/tavern/commit/1f800700f7de4c53bff26950c0fcd6f3cfe462f2))
+- **search:** close only the task menu when Escape is pressed in it ([06da5e8](https://github.com/stefan-vatov/tavern/commit/06da5e80b88213a2f85adf76c544916e13994461))
+- **theme:** keep checked boxes and queued pills visible when the accent matches the page ([5f28529](https://github.com/stefan-vatov/tavern/commit/5f285295b6e78dfe3690599ce79ec015e08a0b3a))
+- **toolbar:** keep the star and refresh buttons reachable on touch and in narrow views ([3873605](https://github.com/stefan-vatov/tavern/commit/38736056d335dcd8b9ed0334afd0871e260c3878))
+
+### Features
+
+- **layout:** let the keyboard move the sidebar and log dividers ([f6d049c](https://github.com/stefan-vatov/tavern/commit/f6d049cd37d6ddc6fd8fa89697abcc94abb9ef7e))
+- **motion:** give compact buttons press feedback ([2cfb948](https://github.com/stefan-vatov/tavern/commit/2cfb9483dcbf26d912fb4732f5afceaa703f6cb6))
+- **motion:** glide swapped rows when a reorder cannot keep its row in place ([6b91e34](https://github.com/stefan-vatov/tavern/commit/6b91e34d90031086dd14fedaac76dc971c6eea17))
+- **motion:** highlight where a dropped, queued, moved or sent task lands ([477ed37](https://github.com/stefan-vatov/tavern/commit/477ed372fac9dc6049b9922d22af6868be632fa4))
+- **motion:** show a failed task write on its row and name the task in the notice ([0bd1222](https://github.com/stefan-vatov/tavern/commit/0bd1222458bddba63608e367abc3bf63722e0fff))
+- **motion:** strike, hold and collapse a completed row as one gesture ([47c670c](https://github.com/stefan-vatov/tavern/commit/47c670cf19dc6a64f80e5b8d28daf755b6f9e39b))
+- **motion:** turn one chevron when a pointer collapses or expands a section ([0e0b166](https://github.com/stefan-vatov/tavern/commit/0e0b1663f893bdd3d7620982ce5ae491eb11ff02))
+
 # [1.19.0](https://github.com/stefan-vatov/tavern/compare/1.18.0...1.19.0) (2026-12-06)
 
 ### Bug Fixes
