@@ -1,7 +1,8 @@
 import { Notice, Platform, Plugin, type WorkspaceLeaf } from 'obsidian';
 import { DailyLogService } from './daily-log-service';
 import { createDailyNoteFromTemplate } from './daily-note-creator';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
+import { errorMessage, failureNotice } from './notice-text';
 import { ensureInbox } from './inbox-creator';
 import { createProjectFromTemplate } from './project-note-creator';
 import { moveProjectToFolder } from './project-mover';
@@ -90,7 +91,7 @@ class TavernPlugin extends Plugin {
 				}),
 		);
 
-		this.addRibbonIcon('dice', 'Open tavern', () => {
+		this.addRibbonIcon('dice', 'Open Tavern', () => {
 			void this.activateView();
 		});
 
@@ -170,7 +171,9 @@ class TavernPlugin extends Plugin {
 		try {
 			return await this.prepareViewLeaf(selectedPath);
 		} catch {
-			new Notice(`${this.settings.tavernName} could not open its app window.`);
+			new Notice(
+				failureNotice(this.settings.tavernName)('open its app window', Option.none(), 'Try again.'),
+			);
 			return undefined;
 		}
 	}
@@ -291,7 +294,7 @@ class TavernPlugin extends Plugin {
 			await this.dailyLogs?.syncFile(path);
 		} catch (error) {
 			if (!this.unloaded) {
-				new Notice(`Tavern: ${String(error)}`);
+				this.notifyDailyFailure(error);
 			}
 		}
 		this.refreshOpenTavern();
@@ -302,10 +305,20 @@ class TavernPlugin extends Plugin {
 			await this.dailyLogs?.renameFile(oldPath, newPath);
 		} catch (error) {
 			if (!this.unloaded) {
-				new Notice(`Tavern: ${String(error)}`);
+				this.notifyDailyFailure(error);
 			}
 		}
 		this.refreshOpenTavern();
+	}
+
+	private notifyDailyFailure(error: unknown): void {
+		new Notice(
+			failureNotice(this.settings.tavernName)(
+				'update linked daily tasks',
+				Option.some(errorMessage(error)),
+				'Check the daily log folder in settings and the linked notes, then try again.',
+			),
+		);
 	}
 }
 

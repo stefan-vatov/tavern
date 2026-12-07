@@ -1,5 +1,6 @@
 /* eslint-disable eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
+import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
 import { Component, Menu, Notice, setIcon, setTooltip } from 'obsidian';
 import type {
 	DailyLogController,
@@ -30,6 +31,8 @@ import { taskHasChildren, type TaskEditPlan } from './task-edit';
 import type { LabelPart } from './row-labels';
 
 interface DailyLogPaneOptions {
+	/** The configured app name that failure notices start with. */
+	appName(): string;
 	day: string;
 	query: string;
 	onStateChange(state: { day: string; query: string }): void;
@@ -459,11 +462,11 @@ class DailyLogPane extends Component {
 		const input = focusable(
 			row.createEl('input', {
 				cls: 'tavern-add-task-input',
-				attr: { placeholder: 'Add a todo…' },
+				attr: { placeholder: 'Add a task…' },
 			}),
 			'daily:add',
 		);
-		this.options.labelControl(input, ['Add todo']);
+		this.options.labelControl(input, ['Add a task']);
 		this.options.bindCapture(row, input, async (plan) => {
 			try {
 				const { day } = this;
@@ -472,7 +475,7 @@ class DailyLogPane extends Component {
 			} catch (error) {
 				if (this.active) {
 					this.showError(error);
-					new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+					this.notifyFailure('add the task', error, `${TASK_WRITE_NEXT_STEP} Your text is kept.`);
 				}
 				throw error;
 			}
@@ -536,7 +539,11 @@ class DailyLogPane extends Component {
 				} catch (error) {
 					if (this.active) {
 						this.showError(error);
-						new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+						this.notifyFailure(
+							'edit the task',
+							error,
+							`${TASK_WRITE_NEXT_STEP} Your text is kept.`,
+						);
 					}
 					throw error;
 				}
@@ -586,7 +593,11 @@ class DailyLogPane extends Component {
 		} catch (error) {
 			if (this.active) {
 				this.showError(error);
-				new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+				this.notifyFailure(
+					'read Captain’s Log',
+					error,
+					'Check the daily log folder in settings, then open the menu again.',
+				);
 			}
 			return;
 		}
@@ -602,7 +613,12 @@ class DailyLogPane extends Component {
 		const projectPath = this.options.backlogProjectPath();
 		menu.addItem((item) => {
 			item
-				.setTitle('To Backlog')
+				.setTitle(
+					Option.match(Option.fromNullable(projectPath).pipe(Option.filter(Boolean)), {
+						onNone: () => 'To Backlog (open a project first)',
+						onSome: () => 'To Backlog',
+					}),
+				)
 				.setIcon('inbox')
 				.setDisabled(!projectPath)
 				.onClick(
@@ -839,7 +855,7 @@ class DailyLogPane extends Component {
 					this.showError(error, errorHost);
 					// A header action's failure already reads beside that action; others also get a notice.
 					if (errorHost !== this.actions) {
-						new Notice(`Tavern: ${error instanceof Error ? error.message : String(error)}`);
+						this.notifyFailure('update Captain’s Log', error, TASK_WRITE_NEXT_STEP);
 					}
 				}
 			} finally {
@@ -855,10 +871,13 @@ class DailyLogPane extends Component {
 	private showError(error: unknown, host: HTMLElement = this.content): void {
 		this.renderedLayout = '';
 		this.errorEl?.remove();
-		this.errorEl = host.createDiv({
-			cls: 'tavern-daily-error',
-			text: error instanceof Error ? error.message : String(error),
-		});
+		this.errorEl = host.createDiv({ cls: 'tavern-daily-error', text: errorMessage(error) });
+	}
+
+	private notifyFailure(failed: string, error: unknown, nextStep: string): void {
+		new Notice(
+			failureNotice(this.options.appName())(failed, Option.some(errorMessage(error)), nextStep),
+		);
 	}
 }
 

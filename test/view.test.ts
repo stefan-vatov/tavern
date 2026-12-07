@@ -1227,7 +1227,7 @@ describe('tavern view', () => {
 
 			await vi.waitFor(() =>
 				expect(Notice).toHaveBeenCalledWith(
-					'Tavern could not move the project: Done already has a note named Pi.md.',
+					'Tavern could not move the project. Done already has a note named Pi.md. Check the note and the destination folder, then try again.',
 				),
 			);
 			expect(settings.boardTaskKeys).toContain(`${PI_PATH}::backlog-1-build-board`);
@@ -1957,7 +1957,11 @@ tavern: project
 		expect(findByAriaLabel(root, 'Task text for Draft post')).toBe(editor);
 
 		rejectSave(new Error('Disk unavailable'));
-		await vi.waitFor(() => expect(Notice).toHaveBeenCalledWith('Tavern could not edit the task.'));
+		await vi.waitFor(() =>
+			expect(Notice).toHaveBeenCalledWith(
+				expect.stringMatching(/^Tavern could not edit the task\. .*Your text is kept\.$/u),
+			),
+		);
 		await vi.waitFor(() => expect(editor.disabled).toBe(false));
 		expect(findByClass(root, 'tavern-search-overlay')).toBe(overlay);
 		expect(findByAriaLabel(root, 'Task text for Draft post')).toBe(editor);
@@ -2916,7 +2920,11 @@ tavern: project
 		input.value = 'Keep my capture';
 		input.dispatch('input');
 		input.dispatch('keydown', { key: 'Enter' });
-		await vi.waitFor(() => expect(Notice).toHaveBeenCalledWith('Tavern could not add the task.'));
+		await vi.waitFor(() =>
+			expect(Notice).toHaveBeenCalledWith(
+				expect.stringMatching(/^Tavern could not add the task\. .*Your text is kept\.$/u),
+			),
+		);
 		expect(input.value).toBe('Keep my capture');
 		expect(input.readOnly).toBe(false);
 		expect(fakeDocument.activeElement).toBe(input);
@@ -2961,7 +2969,11 @@ tavern: project
 		expect(findByAriaLabel(root, 'Edit Draft post')).toBeUndefined();
 		expect(input.value).toBe('Retain this Pi capture');
 		rejectCapture(new Error('Write failed after navigation'));
-		await vi.waitFor(() => expect(Notice).toHaveBeenCalledWith('Tavern could not add the task.'));
+		await vi.waitFor(() =>
+			expect(Notice).toHaveBeenCalledWith(
+				expect.stringMatching(/^Tavern could not add the task\. .*Your text is kept\.$/u),
+			),
+		);
 		await vi.waitFor(() => expect(input.readOnly).toBe(false));
 		expect(findByAriaLabel(root, 'Add a task to Backlog')).toBe(input);
 		expect(input.value).toBe('Retain this Pi capture');
@@ -3066,7 +3078,11 @@ tavern: project
 		expect(allElements(root)).toContain(child);
 		expect(vault.modify).not.toHaveBeenCalled();
 		child.dispatch('blur');
-		await vi.waitFor(() => expect(Notice).toHaveBeenCalledWith('Tavern could not edit the task.'));
+		await vi.waitFor(() =>
+			expect(Notice).toHaveBeenCalledWith(
+				expect.stringMatching(/^Tavern could not edit the task\. .*Your text is kept\.$/u),
+			),
+		);
 		expect(files['04_Projects/Pi.md']).toBe(PROJECT_MARKDOWN);
 		expect(child.value).toBe('Retained child');
 		expect(allElements(root)).toContain(child);
@@ -5179,7 +5195,7 @@ tavern: project
 				if (state === 'unreadable') {
 					const { Notice } = await import('obsidian');
 					expect(Notice).toHaveBeenCalledWith(
-						'Tavern could not read Captain’s Log: Daily read failed.',
+						'Tavern could not read Captain’s Log. Daily read failed. Check the daily log folder in settings, then open the menu again.',
 					);
 				}
 				await view.onClose();
@@ -5203,7 +5219,7 @@ tavern: project
 			action.callback!();
 			await vi.waitFor(() =>
 				expect(Notice).toHaveBeenCalledWith(
-					'Tavern could not send the task to Captain’s Log: The selected day changed. Reopen the task menu to use To Captain’s Log.',
+					'Tavern could not send the task to Captain’s Log. The selected day changed. Reopen the task menu to use To Captain’s Log. Check that the note still exists and can be edited, then try again.',
 				),
 			);
 			expect(controller.sendProjectTaskToLog).not.toHaveBeenCalled();
@@ -5220,9 +5236,16 @@ tavern: project
 				await vi.waitFor(() => expect(findByAriaLabel(root, 'Edit Follow up')).toBeDefined());
 				findByAriaLabel(root, 'Edit Follow up')!.parent!.parent!.dispatch('contextmenu');
 				await vi.waitFor(() => expect(showMenuMock).toHaveBeenCalled());
-				const action = menuItems.find((item) => item.title === 'To Backlog');
+				// Disabled, it says why.
+				const action = menuItems.find((item) => item.title.startsWith('To Backlog'));
 				expect(action).toBeDefined();
 				expect(action!.disabled).toBe(boardPage === 'global');
+				expect(action!.title).toBe(
+					new Map([
+						['global', 'To Backlog (open a project first)'],
+						['project', 'To Backlog'],
+					]).get(boardPage),
+				);
 				action!.callback!();
 				if (boardPage === 'project') {
 					await vi.waitFor(() =>
@@ -5315,7 +5338,11 @@ tavern: project
 				);
 				findByAriaLabel(root, 'Mark Next task complete')!.parent!.dispatch('contextmenu');
 				await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
-				expect(menuItems.map((item) => item.title)).toEqual(['To Backlog', '---', 'Delete item']);
+				expect(menuItems.map((item) => item.title)).toEqual([
+					'To Backlog (open a project first)',
+					'---',
+					'Delete item',
+				]);
 				menuItems.length = 0;
 				const filter = findByAriaLabel(root, 'Search log')!;
 				filter.value = 'Parent';
@@ -5331,7 +5358,7 @@ tavern: project
 				row.dispatch('contextmenu');
 				await vi.waitFor(() => expect(menuItems.length).toBeGreaterThan(0));
 				expect(menuItems.map((item) => item.title)).toEqual([
-					'To Backlog',
+					'To Backlog (open a project first)',
 					'---',
 					'Delete item',
 					'Delete tree',
@@ -5742,7 +5769,7 @@ tavern: project
 				expect(controller.read.mock.calls.length).toBeGreaterThan(beforeCheck),
 			);
 			expect(controller.setTaskChecked).toHaveBeenCalledWith('2026-10-24', 'block:review', true);
-			const add = findByAriaLabel(root, 'Add todo')!;
+			const add = findByAriaLabel(root, 'Add a task')!;
 			add.focus();
 			add.value = 'Capture the next step';
 			add.dispatch('input');
@@ -5755,7 +5782,7 @@ tavern: project
 				}),
 			);
 			await vi.waitFor(() => expect(add.value).toBe(''));
-			expect(findByAriaLabel(root, 'Add todo')).toBe(add);
+			expect(findByAriaLabel(root, 'Add a task')).toBe(add);
 			expect(fakeDocument.activeElement).toBe(add);
 			add.value = 'Next log task';
 			add.dispatch('input');
@@ -5768,7 +5795,7 @@ tavern: project
 			await vi.waitFor(() =>
 				expect(findByAriaLabel(root, 'Mark Background log task complete')).toBeDefined(),
 			);
-			expect(findByAriaLabel(root, 'Add todo')).toBe(add);
+			expect(findByAriaLabel(root, 'Add a task')).toBe(add);
 			expect(fakeDocument.activeElement).toBe(add);
 			expect(add.value).toBe('Next log task');
 			expect(controller.addTaskPlan).toHaveBeenCalledOnce();
@@ -6259,8 +6286,8 @@ tavern: project
 				const view = dailyView(controller);
 				await view.setState({ boardPage, selectedPath: '04_Projects/Pi.md' }, { history: false });
 				const root = rootElements.at(-1)!;
-				await vi.waitFor(() => expect(findByAriaLabel(root, 'Add todo')).toBeDefined());
-				const capture = findByAriaLabel(root, 'Add todo')!;
+				await vi.waitFor(() => expect(findByAriaLabel(root, 'Add a task')).toBeDefined());
+				const capture = findByAriaLabel(root, 'Add a task')!;
 				capture.focus();
 				capture.value = 'Save while I filter tasks';
 				capture.dispatch('input');
@@ -6291,8 +6318,8 @@ tavern: project
 			const controller = createDailyController();
 			await dailyView(controller).onOpen();
 			const root = rootElements.at(-1)!;
-			await vi.waitFor(() => expect(findByAriaLabel(root, 'Add todo')).toBeDefined());
-			const input = findByAriaLabel(root, 'Add todo')!;
+			await vi.waitFor(() => expect(findByAriaLabel(root, 'Add a task')).toBeDefined());
+			const input = findByAriaLabel(root, 'Add a task')!;
 			input.focus();
 			input.value = '   ';
 			input.dispatch('keydown', { key: 'Enter' });
@@ -6324,8 +6351,8 @@ tavern: project
 				const view = dailyView(controller);
 				await view.onOpen();
 				const root = rootElements.at(-1)!;
-				await vi.waitFor(() => expect(findByAriaLabel(root, 'Add todo')).toBeDefined());
-				const input = findByAriaLabel(root, 'Add todo')!;
+				await vi.waitFor(() => expect(findByAriaLabel(root, 'Add a task')).toBeDefined());
+				const input = findByAriaLabel(root, 'Add a task')!;
 				input.focus();
 				input.value = 'Capture before closing';
 				input.dispatch('input');
@@ -6364,13 +6391,15 @@ tavern: project
 			controller.addTaskPlan.mockRejectedValueOnce(new Error('Vault is read-only'));
 			await dailyView(controller).onOpen();
 			const root = rootElements.at(-1)!;
-			await vi.waitFor(() => expect(findByAriaLabel(root, 'Add todo')).toBeDefined());
-			const input = findByAriaLabel(root, 'Add todo')!;
+			await vi.waitFor(() => expect(findByAriaLabel(root, 'Add a task')).toBeDefined());
+			const input = findByAriaLabel(root, 'Add a task')!;
 			input.focus();
 			input.value = 'Keep my capture';
 			input.dispatch('blur');
 			await vi.waitFor(() => expect(textValues(root)).toContain('Vault is read-only'));
-			expect(Notice).toHaveBeenCalledWith('Tavern: Vault is read-only');
+			expect(Notice).toHaveBeenCalledWith(
+				'Tavern could not add the task. Vault is read-only. Check that the note still exists and can be edited, then try again. Your text is kept.',
+			);
 			expect(controller.create).not.toHaveBeenCalled();
 		});
 	});

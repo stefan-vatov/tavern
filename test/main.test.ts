@@ -400,7 +400,7 @@ describe('Tavern app window', () => {
 			throw new Error('Window unavailable');
 		});
 		expect(await plugin.activateView()).toBeUndefined();
-		expect(noticeMock).toHaveBeenCalledWith('Tavern could not open its app window.');
+		expect(noticeMock).toHaveBeenCalledWith('Tavern could not open its app window. Try again.');
 		expect(await plugin.activateView()).toBeDefined();
 	});
 

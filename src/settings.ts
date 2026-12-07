@@ -7,7 +7,9 @@ import {
 	type TFile,
 	type TextComponent,
 } from 'obsidian';
+import { Option } from 'effect';
 import { DEFAULT_SETTINGS } from './settings-defaults';
+import { errorMessage, failureNotice } from './notice-text';
 import { normalizeTavernName, parseProjectFolders } from './settings-model';
 import TavernPlugin from './main';
 
@@ -52,7 +54,7 @@ export class TavernSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName('Tavern name')
-			.setDesc('The name shown by commands and notices.')
+			.setDesc('The name shown in the app window’s title, its tab and its notices.')
 			.addText((text) =>
 				text
 					.setPlaceholder('Tavern')
@@ -89,7 +91,13 @@ export class TavernSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				} catch (error) {
 					this.plugin.settings.dailyLogTemplate = previous;
-					new Notice(`Tavern could not save the daily log template: ${String(error)}`);
+					new Notice(
+						failureNotice(this.plugin.settings.tavernName)(
+							'save the daily log template',
+							Option.some(errorMessage(error)),
+							'Try again.',
+						),
+					);
 				}
 				if (this.templateSelection === selection) {
 					templateInput?.setValue(this.plugin.settings.dailyLogTemplate);
@@ -125,14 +133,20 @@ export class TavernSettingTab extends PluginSettingTab {
 				await this.plugin.saveSettings();
 			} catch (error) {
 				this.plugin.settings.projectTemplate = previous;
-				new Notice(`Tavern could not save the project template: ${String(error)}`);
+				new Notice(
+					failureNotice(this.plugin.settings.tavernName)(
+						'save the project template',
+						Option.some(errorMessage(error)),
+						'Try again.',
+					),
+				);
 			}
 			projectTemplateInput?.setValue(this.plugin.settings.projectTemplate);
 		};
 		new Setting(containerEl)
 			.setName('New project template')
 			.setDesc(
-				'Templater template used by New Project. It runs in the first project source folder and should ask for the name.',
+				'Templater template used by New project. It runs in the first project source folder and should ask for the name.',
 			)
 			.addText((text) => {
 				projectTemplateInput = text;

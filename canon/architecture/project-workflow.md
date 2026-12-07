@@ -60,7 +60,7 @@ configured folders that lack `focused` receive `focused: false` in their
 frontmatter. Existing values are never changed, notes that are not Tavern
 projects are untouched, and the template file is not edited.
 
-**New Project** requires an enabled Templater plugin and a template file chosen
+**New project** requires an enabled Templater plugin and a template file chosen
 in Tavern settings. Tavern asks Templater to create an `Untitled` note in the
 first configured project folder, creating that folder if needed, without
 opening it; the template supplies the name and final location. Missing

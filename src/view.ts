@@ -23,6 +23,7 @@ import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
+import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -344,6 +345,11 @@ class TavernView extends ItemView {
 		return TAVERN_VIEW_TYPE;
 	}
 
+	/** A failure notice under the configured app name, with the reason and a next step. */
+	private notifyFailure(failed: string, reason: Option.Option<string>, nextStep: string): void {
+		new Notice(failureNotice(this.deps.settings.tavernName)(failed, reason, nextStep));
+	}
+
 	getDisplayText(): string {
 		return this.deps.settings.tavernName;
 	}
@@ -367,7 +373,11 @@ class TavernView extends ItemView {
 		try {
 			await this.deps.dailyLogs?.syncAll?.();
 		} catch (error) {
-			new Notice(`Tavern: ${String(error)}`);
+			this.notifyFailure(
+				'update linked daily tasks',
+				Option.some(errorMessage(error)),
+				'Check the daily log folder in settings, then reopen Tavern.',
+			);
 		}
 		this.register(this.contentEl.onWindowMigrated(() => this.dragCleanup?.()));
 		// A cancelled drag or a drop outside a target can skip dragleave, so every cue clears when a drag ends.
@@ -530,12 +540,17 @@ class TavernView extends ItemView {
 		}
 
 		if (Exit.isFailure(exit)) {
+			const failed = failureNotice(this.deps.settings.tavernName)(
+				'load project notes',
+				Option.none(),
+				'Check the project folders in settings, then refresh.',
+			);
 			if (this.activeEditors.size > 0) {
-				new Notice('Tavern could not load project notes.');
+				new Notice(failed);
 				return;
 			}
 			this.library = EMPTY_LIBRARY;
-			this.errorMessage = 'Tavern could not load project notes.';
+			this.errorMessage = failed;
 			this.loading = false;
 			this.renderShell();
 			new Notice(this.errorMessage);
@@ -765,6 +780,7 @@ class TavernView extends ItemView {
 		}).addClass('tavern-log-resize-handle');
 		this.dailyPane = this.addChild(
 			new DailyLogPane(panel, controller, {
+				appName: () => this.deps.settings.tavernName,
 				day: this.dailyDay,
 				query: this.dailyQuery,
 				onStateChange: ({ day, query }) => {
@@ -857,7 +873,7 @@ class TavernView extends ItemView {
 			'new-project',
 		);
 		setIcon(button.createSpan('tavern-new-project-icon'), 'plus');
-		button.createSpan({ text: 'New Project' });
+		button.createSpan({ text: 'New project' });
 		this.renderEvents.registerDomEvent(button, 'click', (event) => {
 			void this.createProject(fromPointer(event));
 		});
@@ -878,8 +894,10 @@ class TavernView extends ItemView {
 			return;
 		}
 		if (Exit.isFailure(exit)) {
-			new Notice(
-				`Tavern could not create a project: ${Option.getOrElse(Cause.failureOption(exit.cause), () => 'Unknown error')}`,
+			this.notifyFailure(
+				'create a project',
+				Cause.failureOption(exit.cause),
+				'Check the project template in settings, then try again.',
 			);
 			return;
 		}
@@ -1104,7 +1122,7 @@ class TavernView extends ItemView {
 						this.selectedPath = targetPath;
 					}
 					return Effect.tryPromise({
-						catch: () => ({ message: 'the note moved, but the focus queue could not be saved.' }),
+						catch: () => ({ message: 'The note moved, but the focus queue could not be saved.' }),
 						try: () =>
 							this.updateBoardTaskKeys(
 								remapProjectTaskKeys(this.deps.settings.boardTaskKeys, sourcePath, targetPath),
@@ -1118,11 +1136,10 @@ class TavernView extends ItemView {
 			return;
 		}
 		if (Exit.isFailure(exit)) {
-			new Notice(
-				`Tavern could not move the project: ${Option.match(Cause.failureOption(exit.cause), {
-					onNone: () => 'Unknown error',
-					onSome: (error) => error.message,
-				})}`,
+			this.notifyFailure(
+				'move the project',
+				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
+				'Check the note and the destination folder, then try again.',
 			);
 		}
 		await this.refreshProjects();
@@ -2213,7 +2230,11 @@ class TavernView extends ItemView {
 				}
 			} catch (error) {
 				if (!this.closed) {
-					new Notice('Tavern could not add the task.');
+					this.notifyFailure(
+						'add the task',
+						Option.some(errorMessage(error)),
+						`${TASK_WRITE_NEXT_STEP} Your text is kept.`,
+					);
 				}
 				throw error;
 			}
@@ -2815,11 +2836,11 @@ class TavernView extends ItemView {
 			logExists = Boolean(day && (await this.deps.dailyLogs?.read(day))?.note);
 		} catch (error) {
 			if (!this.closed && this.contextMenuTask === target && this.dailyDay === day) {
-				let message = String(error);
-				if (error instanceof Error) {
-					({ message } = error);
-				}
-				new Notice(`Tavern could not read Captain’s Log: ${message}`);
+				this.notifyFailure(
+					'read Captain’s Log',
+					Option.some(errorMessage(error)),
+					'Check the daily log folder in settings, then open the menu again.',
+				);
 			}
 		}
 		if (this.closed || this.contextMenuTask !== target || this.dailyDay !== day || !target.id) {
@@ -2940,7 +2961,7 @@ class TavernView extends ItemView {
 				const mapping = await this.deps.dailyLogs.sendProjectTaskToLog(day, task);
 				this.remapTaskReferences(target.projectPath, mapping);
 			},
-			{ prefix: 'Tavern could not send the task to Captain’s Log' },
+			'send the task to Captain’s Log',
 		);
 	}
 
@@ -2969,7 +2990,7 @@ class TavernView extends ItemView {
 						Effect.map((mapping) => this.remapTaskReferences(target.projectPath, mapping)),
 					),
 				),
-			{ prefix: 'Tavern could not move the task to the project' },
+			'move the task to the project',
 		);
 	}
 
@@ -3063,7 +3084,11 @@ class TavernView extends ItemView {
 		}
 		const exit = await Effect.runPromiseExit(completeVaultProjectTask(this.deps.vault, task));
 		if (Exit.isFailure(exit)) {
-			new Notice('Tavern could not complete the task.');
+			this.notifyFailure(
+				'complete the task',
+				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
+				TASK_WRITE_NEXT_STEP,
+			);
 			/* c8 ignore next -- failure branch + refresh for VaultActionError (added for race/ghost fix); not all failure paths fully branch-covered in unit */
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
@@ -3083,7 +3108,7 @@ class TavernView extends ItemView {
 					await this.removeTaskSelection(task);
 				}
 			},
-			'Tavern could not change the task checkbox.',
+			'change the task checkbox',
 		);
 	}
 
@@ -3109,14 +3134,15 @@ class TavernView extends ItemView {
 					await this.remapEditedTaskKeys(target.projectPath, mapping);
 				}
 			},
-			'Tavern could not delete the task.',
+			'delete the task',
 		);
 	}
 
 	private queueProjectMutation(
 		tasks: { projectPath: string; id: string }[],
 		action: () => Promise<void>,
-		failureMessage: string | { prefix: string },
+		/** What could not be done, as in "move the task"; the notice adds why and what to do next. */
+		failed: string,
 	): Promise<void> {
 		for (const task of tasks) {
 			this.pendingTaskReferences.add(task);
@@ -3129,15 +3155,7 @@ class TavernView extends ItemView {
 				await this.deps.dailyLogs?.whenIdle?.();
 				await action();
 			} catch (error) {
-				let message = failureMessage;
-				if (typeof message !== 'string') {
-					let detail = String(error);
-					if (error instanceof Error) {
-						detail = error.message;
-					}
-					message = `${message.prefix}: ${detail}`;
-				}
-				new Notice(message);
+				this.notifyFailure(failed, Option.some(errorMessage(error)), TASK_WRITE_NEXT_STEP);
 			} finally {
 				for (const task of tasks) {
 					this.pendingTaskReferences.delete(task);
@@ -3166,7 +3184,11 @@ class TavernView extends ItemView {
 			}
 		} catch (error) {
 			if (!this.closed) {
-				new Notice('Tavern could not edit the task.');
+				this.notifyFailure(
+					'edit the task',
+					Option.some(errorMessage(error)),
+					`${TASK_WRITE_NEXT_STEP} Your text is kept.`,
+				);
 			}
 			throw error;
 		}
@@ -3233,7 +3255,7 @@ class TavernView extends ItemView {
 					const mapping = await this.deps.dailyLogs?.moveProjectTask?.(task, targetSectionName);
 					this.remapTaskReferences(task.projectPath, mapping);
 				},
-				'Tavern could not move the task.',
+				'move the task',
 			);
 			return;
 		}
@@ -3242,7 +3264,11 @@ class TavernView extends ItemView {
 			moveVaultProjectTask(this.deps.vault, task, targetSectionName),
 		);
 		if (Exit.isFailure(exit)) {
-			new Notice('Tavern could not move the task.');
+			this.notifyFailure(
+				'move the task',
+				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
+				TASK_WRITE_NEXT_STEP,
+			);
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;
@@ -3270,7 +3296,7 @@ class TavernView extends ItemView {
 					);
 					this.remapTaskReferences(sourceTask.projectPath, mapping);
 				},
-				'Tavern could not move the task.',
+				'move the task',
 			);
 			return;
 		}
@@ -3284,7 +3310,11 @@ class TavernView extends ItemView {
 			}),
 		);
 		if (Exit.isFailure(exit)) {
-			new Notice('Tavern could not move the task.');
+			this.notifyFailure(
+				'move the task',
+				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
+				TASK_WRITE_NEXT_STEP,
+			);
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;
@@ -3303,7 +3333,7 @@ class TavernView extends ItemView {
 					const mapping = await this.deps.dailyLogs?.reorderProjectTask?.(task, direction);
 					this.remapTaskReferences(task.projectPath, mapping);
 				},
-				'Tavern could not reorder the task.',
+				'reorder the task',
 			);
 			return;
 		}
@@ -3312,7 +3342,11 @@ class TavernView extends ItemView {
 			reorderVaultProjectTask(this.deps.vault, task, direction),
 		);
 		if (Exit.isFailure(exit)) {
-			new Notice('Tavern could not reorder the task.');
+			this.notifyFailure(
+				'reorder the task',
+				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
+				TASK_WRITE_NEXT_STEP,
+			);
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;
@@ -3794,13 +3828,6 @@ class TavernView extends ItemView {
 		return handle;
 	}
 }
-
-const errorMessage = (error: unknown): string => {
-	if (error instanceof Error) {
-		return error.message;
-	}
-	return String(error);
-};
 
 const failureMessage = (cause: Cause.Cause<{ message: string }>): string =>
 	Option.match(Cause.failureOption(cause), {
