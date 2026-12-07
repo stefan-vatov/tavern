@@ -224,6 +224,8 @@ takes its new direction at once when the keyboard does. After a drop, Move to
 project…, To Captain's Log or queueing, the destination row or card shows a
 brief accent tint that fades out (also under reduced motion, as it only changes
 opacity); a new Captain's Log row that is off-screen is scrolled just into
-view, and the board itself is not scrolled. Search and text filtering update
-immediately. When reduced motion
+view, and the board itself is not scrolled. A task write that fails marks that
+task's row with a fading error tint and one short nudge (no nudge under reduced
+motion), and its notice names the task, gives the reason and says what to do
+next. Search and text filtering update immediately. When reduced motion
 is requested, movement is removed while opacity and color state cues remain.

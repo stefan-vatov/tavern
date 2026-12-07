@@ -36,7 +36,31 @@ const failureNotice =
 			sentence(nextStep),
 		].join(' ');
 
+/** The longest task text a notice quotes in full. */
+const SUBJECT_MAX = 60;
+/** A cut-short subject keeps one character fewer, leaving room for the ellipsis. */
+const SUBJECT_KEEP = 59;
+const TEXT_START = 0;
+
+/**
+ * How a notice names a task: its text in quotes, cut short with an ellipsis when long, or "the
+ * task" when the text is unknown.
+ */
+const taskSubject = (text: Option.Option<string>): string =>
+	text.pipe(
+		Option.map((value) => value.trim()),
+		Option.filter((value) => value !== ''),
+		Option.match({
+			onNone: () => 'the task',
+			onSome: (value) =>
+				Option.liftPredicate(value, (short) => short.length <= SUBJECT_MAX).pipe(
+					Option.getOrElse(() => `${value.slice(TEXT_START, SUBJECT_KEEP).trimEnd()}…`),
+					(quoted) => `“${quoted}”`,
+				),
+		}),
+	);
+
 /** The next step after a failed write to a task's note. */
 const TASK_WRITE_NEXT_STEP = 'Check that the note still exists and can be edited, then try again.';
 
-export { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP };
+export { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject };

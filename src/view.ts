@@ -23,9 +23,9 @@ import countLabel from './plural';
 import { anchoredScrollTop, detailPageKey, restoredScrollTop, scrollSlack } from './detail-scroll';
 import { activeFilter, filterNoMatchLabel } from './filter-empty';
 import { keyTravel, resizedWidth, type ResizeDirection } from './resize-width';
-import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP } from './notice-text';
+import { errorMessage, failureNotice, TASK_WRITE_NEXT_STEP, taskSubject } from './notice-text';
 import { CHEVRON_TURN_MS, chevronTurn } from './chevron';
-import { LANDING_WINDOW_MS, landingElapsed } from './landing';
+import { LANDED_MS, LANDING_WINDOW_MS, landingElapsed, WRITE_FAILED_MS } from './landing';
 import { projectTaskHasChildren } from './project-actions';
 import {
 	createProjectLibraryBuilder,
@@ -142,6 +142,10 @@ const taskRowsIn = (containerEl: HTMLElement): HTMLElement[] => [
 const NO_CLICKS = 0;
 /** Where an item landed, found in the next render; `reveal` scrolls it into view if it is off-screen. */
 type Landing = {
+	/** The animation that runs the highlight, after which `cls` comes off. */
+	readonly animation: string;
+	readonly cls: string;
+	readonly duration: number;
 	readonly find: (root: HTMLElement) => Option.Option<HTMLElement>;
 	/** When a render first drew the destination. */
 	readonly landedAt: Option.Option<number>;
@@ -152,12 +156,16 @@ type Landing = {
  * Marks where a moved or added item landed with a brief accent fade that nothing waits on. A
  * destination redrawn during the fade continues from `elapsed` rather than starting over.
  */
-const landOn = (element: HTMLElement, reveal: boolean, elapsed: number): void => {
-	element.style.setProperty('--tavern-landed-elapsed', `${elapsed}ms`);
-	element.addClass('is-landed');
+const landOn = (
+	element: HTMLElement,
+	{ animation, cls, reveal }: Pick<Landing, 'animation' | 'cls' | 'reveal'>,
+	elapsed: number,
+): void => {
+	element.style.setProperty('--tavern-flash-elapsed', `${elapsed}ms`);
+	element.addClass(cls);
 	element.addEventListener('animationend', (event) => {
-		if (event.animationName === 'tavern-landed') {
-			element.removeClass('is-landed');
+		if (event.animationName === animation) {
+			element.removeClass(cls);
 		}
 	});
 	if (reveal && typeof element.scrollIntoView === 'function') {
@@ -702,6 +710,9 @@ class TavernView extends ItemView {
 	/** Highlights where an item lands once a render within the next moment draws it. */
 	private landAfterRender(find: Landing['find'], reveal = false): void {
 		this.pendingLanding = Option.some({
+			animation: 'tavern-landed',
+			cls: 'is-landed',
+			duration: LANDED_MS,
 			find,
 			landedAt: Option.none(),
 			reveal,
@@ -709,17 +720,55 @@ class TavernView extends ItemView {
 		});
 	}
 
+	/** Shows a failed write on its task's row with an error tint and a nudge, once a render draws it. */
+	private markWriteFailed(task: { projectPath: string; id: string }): void {
+		this.pendingLanding = Option.some({
+			animation: 'tavern-write-failed',
+			cls: 'is-write-failed',
+			duration: WRITE_FAILED_MS,
+			find: (root) =>
+				Option.fromNullable(
+					taskRowsIn(root).find((row) =>
+						Option.match(Option.fromNullable(this.rowTasks.get(row)), {
+							onNone: () => false,
+							onSome: (entry) =>
+								entry.task.projectPath === task.projectPath && entry.task.id === task.id,
+						}),
+					),
+				),
+			landedAt: Option.none(),
+			reveal: false,
+			until: Date.now() + LANDING_WINDOW_MS,
+		});
+	}
+
+	/** How a failure notice names a task the board knows. */
+	private subjectOf(task: { projectPath: string; id: string } | undefined): string {
+		return taskSubject(
+			Option.fromNullable(task).pipe(
+				Option.flatMap((known) =>
+					Option.fromNullable(this.findBoardTask(known.projectPath, known.id)),
+				),
+				Option.map((found) => plainTaskText(found.text)),
+			),
+		);
+	}
+
 	/** Highlights a pending landing's destination if this render drew it, and keeps it lit through redraws. */
 	private showLanding(): void {
 		const now = Date.now();
 		this.pendingLanding = Option.flatMap(this.pendingLanding, (landing) =>
-			Option.map(landingElapsed(now, landing.until, landing.landedAt), (elapsed) =>
+			Option.map(landingElapsed(now, landing), (elapsed) =>
 				Option.match(
-					Option.filter(landing.find(this.contentEl), (element) => !element.hasClass('is-landed')),
+					Option.filter(landing.find(this.contentEl), (element) => !element.hasClass(landing.cls)),
 					{
 						onNone: () => landing,
 						onSome: (element) => {
-							landOn(element, landing.reveal && Option.isNone(landing.landedAt), elapsed);
+							landOn(
+								element,
+								{ ...landing, reveal: landing.reveal && Option.isNone(landing.landedAt) },
+								elapsed,
+							);
 							return {
 								...landing,
 								landedAt: Option.orElse(landing.landedAt, () => Option.some(now)),
@@ -3111,7 +3160,7 @@ class TavernView extends ItemView {
 				this.remapTaskReferences(target.projectPath, mapping);
 				this.landAfterRender(this.logRowLanding(task.text), true);
 			},
-			'send the task to Captain’s Log',
+			(subject) => `send ${subject} to Captain’s Log`,
 		);
 	}
 
@@ -3143,7 +3192,7 @@ class TavernView extends ItemView {
 						}),
 					),
 				),
-			'move the task to the project',
+			(subject) => `move ${subject} to the project`,
 		);
 	}
 
@@ -3238,10 +3287,11 @@ class TavernView extends ItemView {
 		const exit = await Effect.runPromiseExit(completeVaultProjectTask(this.deps.vault, task));
 		if (Exit.isFailure(exit)) {
 			this.notifyFailure(
-				'complete the task',
+				`complete ${this.subjectOf(task)}`,
 				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
 				TASK_WRITE_NEXT_STEP,
 			);
+			Option.map(Option.fromNullable(task), (failed) => this.markWriteFailed(failed));
 			/* c8 ignore next -- failure branch + refresh for VaultActionError (added for race/ghost fix); not all failure paths fully branch-covered in unit */
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
@@ -3261,7 +3311,11 @@ class TavernView extends ItemView {
 					await this.removeTaskSelection(task);
 				}
 			},
-			'change the task checkbox',
+			(subject) =>
+				Option.match(Option.liftPredicate(checked, Boolean), {
+					onNone: () => `reopen ${subject}`,
+					onSome: () => `complete ${subject}`,
+				}),
 		);
 	}
 
@@ -3287,15 +3341,15 @@ class TavernView extends ItemView {
 					await this.remapEditedTaskKeys(target.projectPath, mapping);
 				}
 			},
-			'delete the task',
+			(subject) => `delete ${subject}`,
 		);
 	}
 
 	private queueProjectMutation(
 		tasks: { projectPath: string; id: string }[],
 		action: () => Promise<void>,
-		/** What could not be done, as in "move the task"; the notice adds why and what to do next. */
-		failed: string,
+		/** What could not be done to the named task, as in `move “Renew domain”`. */
+		failed: (subject: string) => string,
 	): Promise<void> {
 		for (const task of tasks) {
 			this.pendingTaskReferences.add(task);
@@ -3308,7 +3362,12 @@ class TavernView extends ItemView {
 				await this.deps.dailyLogs?.whenIdle?.();
 				await action();
 			} catch (error) {
-				this.notifyFailure(failed, Option.some(errorMessage(error)), TASK_WRITE_NEXT_STEP);
+				this.notifyFailure(
+					failed(this.subjectOf(tasks[0])),
+					Option.some(errorMessage(error)),
+					TASK_WRITE_NEXT_STEP,
+				);
+				Option.map(Option.fromNullable(tasks[0]), (task) => this.markWriteFailed(task));
 			} finally {
 				for (const task of tasks) {
 					this.pendingTaskReferences.delete(task);
@@ -3338,7 +3397,7 @@ class TavernView extends ItemView {
 		} catch (error) {
 			if (!this.closed) {
 				this.notifyFailure(
-					'edit the task',
+					`edit ${this.subjectOf(task)}`,
 					Option.some(errorMessage(error)),
 					`${TASK_WRITE_NEXT_STEP} Your text is kept.`,
 				);
@@ -3409,7 +3468,7 @@ class TavernView extends ItemView {
 					this.remapTaskReferences(task.projectPath, mapping);
 					this.landAfterRender(this.taskRowLanding(['project'], task));
 				},
-				'move the task',
+				(subject) => `move ${subject}`,
 			);
 			return;
 		}
@@ -3419,10 +3478,11 @@ class TavernView extends ItemView {
 		);
 		if (Exit.isFailure(exit)) {
 			this.notifyFailure(
-				'move the task',
+				`move ${this.subjectOf(task)}`,
 				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
 				TASK_WRITE_NEXT_STEP,
 			);
+			this.markWriteFailed(task);
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;
@@ -3452,7 +3512,7 @@ class TavernView extends ItemView {
 					this.remapTaskReferences(sourceTask.projectPath, mapping);
 					this.landAfterRender(this.taskRowLanding(['project'], sourceTask));
 				},
-				'move the task',
+				(subject) => `move ${subject}`,
 			);
 			return;
 		}
@@ -3467,10 +3527,11 @@ class TavernView extends ItemView {
 		);
 		if (Exit.isFailure(exit)) {
 			this.notifyFailure(
-				'move the task',
+				`move ${this.subjectOf(sourceTask)}`,
 				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
 				TASK_WRITE_NEXT_STEP,
 			);
+			this.markWriteFailed(sourceTask);
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;
@@ -3490,7 +3551,7 @@ class TavernView extends ItemView {
 					const mapping = await this.deps.dailyLogs?.reorderProjectTask?.(task, direction);
 					this.remapTaskReferences(task.projectPath, mapping);
 				},
-				'reorder the task',
+				(subject) => `reorder ${subject}`,
 			);
 			return;
 		}
@@ -3500,10 +3561,11 @@ class TavernView extends ItemView {
 		);
 		if (Exit.isFailure(exit)) {
 			this.notifyFailure(
-				'reorder the task',
+				`reorder ${this.subjectOf(task)}`,
 				Option.map(Cause.failureOption(exit.cause), (failure) => failure.message),
 				TASK_WRITE_NEXT_STEP,
 			);
+			Option.map(Option.fromNullable(task), (failed) => this.markWriteFailed(failed));
 			// Always refresh on VaultActionError (incl. not-found, races) so any ghosts from TOCTOU (RMW between snapshot and op) are cleared. See updateProjectSource.
 			await this.refreshProjects();
 			return;

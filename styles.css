@@ -1541,7 +1541,38 @@
 	background: color-mix(in srgb, var(--tavern-accent) 18%, transparent);
 	animation: tavern-landed 700ms var(--tavern-ease-out) forwards;
 	/* A row redrawn during the fade picks it up where it was. */
-	animation-delay: calc(-1 * var(--tavern-landed-elapsed, 0ms));
+	animation-delay: calc(-1 * var(--tavern-flash-elapsed, 0ms));
+}
+/* A write that failed shows on its row: an error tint and edge that fade over 1200ms, and one short
+   nudge that reduced motion leaves out. */
+.tavern-container :is(.tavern-project-task, .tavern-focus-task).is-write-failed::after {
+	opacity: 1;
+	background: color-mix(in srgb, var(--tavern-error) 14%, transparent);
+	box-shadow: inset 2px 0 var(--tavern-error);
+	animation: tavern-write-failed 1200ms ease-out forwards;
+	animation-delay: calc(-1 * var(--tavern-flash-elapsed, 0ms));
+}
+@keyframes tavern-write-failed {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.tavern-container :is(.tavern-project-task, .tavern-focus-task).is-write-failed {
+		animation: tavern-nudge 240ms var(--tavern-ease-out);
+		animation-delay: calc(-1 * var(--tavern-flash-elapsed, 0ms));
+	}
+}
+@keyframes tavern-nudge {
+	33% {
+		translate: -3px 0;
+	}
+	66% {
+		translate: 3px 0;
+	}
 }
 @keyframes tavern-landed {
 	from {

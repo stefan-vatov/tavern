@@ -1959,7 +1959,7 @@ tavern: project
 		rejectSave(new Error('Disk unavailable'));
 		await vi.waitFor(() =>
 			expect(Notice).toHaveBeenCalledWith(
-				expect.stringMatching(/^Tavern could not edit the task\. .*Your text is kept\.$/u),
+				expect.stringMatching(/^Tavern could not edit “[^”]+”\. .*Your text is kept\.$/u),
 			),
 		);
 		await vi.waitFor(() => expect(editor.disabled).toBe(false));
@@ -3080,7 +3080,7 @@ tavern: project
 		child.dispatch('blur');
 		await vi.waitFor(() =>
 			expect(Notice).toHaveBeenCalledWith(
-				expect.stringMatching(/^Tavern could not edit the task\. .*Your text is kept\.$/u),
+				expect.stringMatching(/^Tavern could not edit “[^”]+”\. .*Your text is kept\.$/u),
 			),
 		);
 		expect(files['04_Projects/Pi.md']).toBe(PROJECT_MARKDOWN);
@@ -5219,7 +5219,7 @@ tavern: project
 			action.callback!();
 			await vi.waitFor(() =>
 				expect(Notice).toHaveBeenCalledWith(
-					'Tavern could not send the task to Captain’s Log. The selected day changed. Reopen the task menu to use To Captain’s Log. Check that the note still exists and can be edited, then try again.',
+					'Tavern could not send “Build board” to Captain’s Log. The selected day changed. Reopen the task menu to use To Captain’s Log. Check that the note still exists and can be edited, then try again.',
 				),
 			);
 			expect(controller.sendProjectTaskToLog).not.toHaveBeenCalled();
