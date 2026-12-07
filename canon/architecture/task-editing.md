@@ -35,7 +35,8 @@ Markdown line: no key inserts a line break, and line breaks that arrive through
 paste, drop or input methods, with the spaces and tabs around them, become a
 single space. Turning them into spaces keeps the editor's undo history: a paste
 or drop that brought line breaks is one undo step of its own, and the earlier
-edits stay undoable.
+edits stay undoable. Composed text that holds a line break is committed once,
+and one undo removes it with its space.
 
 Leaving an editing session saves its nonempty text and new task tree. Moving
 focus between its rows keeps the session open. New blank drafts remain UI state;

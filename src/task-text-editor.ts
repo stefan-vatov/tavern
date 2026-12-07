@@ -1,7 +1,7 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary */
 import { Option } from 'effect';
 import caretOffsetInText from './caret-offset';
-import singleLine from './single-line';
+import singleLine, { lineBreaks } from './single-line';
 import type { TaskEditPlan, TaskEditTree } from './task-edit';
 
 const TEXT_NODE = 3;
@@ -66,6 +66,12 @@ const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string): 
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 	}
 };
+
+/** The editing command that repeats an undo or redo step. */
+const HISTORY_COMMANDS = new Map([
+	['historyRedo', 'redo'],
+	['historyUndo', 'undo'],
+]);
 
 /** A task's saved text: one trimmed line, whatever the field ended up holding. */
 const lineText = (input: HTMLInputElement | HTMLTextAreaElement): string =>
@@ -366,8 +372,8 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 
 	const bindInput = (task: DraftTask) => {
 		listen(task.input, 'click', (event) => event.stopPropagation());
-		// A task is one Markdown line: typed breaks never land, and pasted or dropped ones become
-		// spaces. The spaced text is typed in, so undo still steps back through the edit.
+		// A task is one Markdown line: typed breaks never land, and pasted, dropped or composed ones
+		// become spaces. The spaced text is typed in, so undo still steps back through the edit.
 		listen(task.input, 'beforeinput', (event) => {
 			if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
 				event.preventDefault();
@@ -383,12 +389,31 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 				typeText(task.input, line);
 			}
 		});
-		listen(task.input, 'input', () => {
-			const { value, selectionStart } = task.input;
-			const line = singleLine(value, selectionStart ?? value.length);
-			if (line.text !== value) {
-				task.input.value = line.text;
-				task.input.setSelectionRange(line.caret, line.caret);
+		// An input method can commit a line break; it is replaced once the composition has ended,
+		// since changing the text mid-composition makes the input method commit it again.
+		listen(task.input, 'compositionend', () => {
+			const { value, selectionEnd } = task.input;
+			const breaks = lineBreaks(value);
+			if (breaks.length === 0) {
+				return;
+			}
+			const { caret } = singleLine(value, selectionEnd ?? value.length);
+			for (const { start, end } of breaks) {
+				task.input.setSelectionRange(start, end);
+				typeText(task.input, ' ');
+			}
+			task.input.setSelectionRange(caret, caret);
+		});
+		listen(task.input, 'input', (event) => {
+			// Undoing a composed break's space brings the break back; one more step undoes the
+			// composition with it, and redo replays both.
+			const history = Option.fromNullable(
+				HISTORY_COMMANDS.get((event as Partial<InputEvent>).inputType ?? ''),
+			);
+			if (Option.isSome(history) && lineBreaks(task.input.value).length > 0) {
+				// The browser ignores an undo issued while it is still applying one.
+				queueMicrotask(() => task.input.ownerDocument.execCommand?.(history.value));
+				return;
 			}
 			Option.map(Option.fromNullable(task.field), fitHeight);
 			if (options.isCapture) {

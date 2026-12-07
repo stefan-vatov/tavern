@@ -1,5 +1,5 @@
 /* eslint-disable eslint/no-magic-numbers */
-import singleLine from '../src/single-line';
+import singleLine, { lineBreaks } from '../src/single-line';
 
 describe('single line', () => {
 	it('leaves text without line breaks and its caret alone', () => {
@@ -21,5 +21,14 @@ describe('single line', () => {
 		expect(singleLine('a b\n  c d', 7)).toEqual({ caret: 5, text: 'a b c d' });
 		// A caret inside the blanks of a break lands after the space that replaces them.
 		expect(singleLine('a \n b', 3)).toEqual({ caret: 2, text: 'a b' });
+	});
+
+	it('lists the line breaks with their blanks, last first', () => {
+		expect(lineBreaks('Write the post')).toEqual([]);
+		expect(lineBreaks('ご\nは')).toEqual([{ end: 2, start: 1 }]);
+		expect(lineBreaks('a \r\n b\u2028c')).toEqual([
+			{ end: 7, start: 6 },
+			{ end: 5, start: 1 },
+		]);
 	});
 });

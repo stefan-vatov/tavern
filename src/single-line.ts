@@ -11,4 +11,11 @@ const singleLine = (text: string, caret: number): { caret: number; text: string 
 	text: text.replace(LINE_BREAK, ' '),
 });
 
+/** Where each line break, with the blanks around it, sits in a task's text, last first. */
+export const lineBreaks = (text: string): { end: number; start: number }[] =>
+	Array.from(text.matchAll(LINE_BREAK), (match) => ({
+		end: match.index + match[START].length,
+		start: match.index,
+	})).reverse();
+
 export default singleLine;
