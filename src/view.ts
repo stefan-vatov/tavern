@@ -219,6 +219,16 @@ const scrollingAncestor = (element: HTMLElement): Option.Option<HTMLElement> => 
  * The element that scrolls the detail pane: its body in the two-pane layout, or the stacked
  * layout's scrolling container, which also holds Captain’s Log.
  */
+/**
+ * A drag of outside text over a text field, such as an open task editor: the field inserts it.
+ * Tavern's own task drags carry its `application/x-tavern-` types, so they still move tasks.
+ */
+const isFieldTextDrag = (event: DragEvent): boolean =>
+	Boolean((event.target as Partial<Element> | null)?.closest?.('input, textarea')) &&
+	Array.from(event.dataTransfer?.types ?? []).every(
+		(type) => !type.startsWith('application/x-tavern-'),
+	);
+
 const detailScroller = (containerEl: HTMLElement): Option.Option<HTMLElement> =>
 	Option.map(detailBody(containerEl), (body) =>
 		Option.getOrElse(scrollingAncestor(body), () => body),
@@ -451,6 +461,15 @@ class TavernView extends ItemView {
 		};
 		this.registerDomEvent(this.contentEl, 'dragend', clearCues);
 		this.registerDomEvent(this.contentEl, 'drop', clearCues, { capture: true });
+		// Sections and rows take drops to move tasks; outside text over a text field never reaches
+		// them, so they cannot cancel it and the field inserts the text.
+		const leaveTextToField = (event: DragEvent) => {
+			if (isFieldTextDrag(event)) {
+				event.stopPropagation();
+			}
+		};
+		this.registerDomEvent(this.contentEl, 'dragover', leaveTextToField, { capture: true });
+		this.registerDomEvent(this.contentEl, 'drop', leaveTextToField, { capture: true });
 		this.renderShell();
 		await this.refreshProjects();
 	}
