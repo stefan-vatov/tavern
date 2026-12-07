@@ -51,6 +51,26 @@ const fitHeight = (field: HTMLTextAreaElement): void => {
 	);
 };
 
+/**
+ * Types `text` over the field's selection as the user would, so the browser keeps it in the undo
+ * history. Engines without the editing command get the text without the history.
+ */
+const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
+	// Moving the selection away and back ends the typing run, so the text is its own undo step.
+	const { selectionStart, selectionEnd } = input;
+	input.setSelectionRange(0, 0);
+	input.setSelectionRange(selectionStart, selectionEnd);
+	const typed = input.ownerDocument.execCommand?.('insertText', false, text) ?? false;
+	if (!typed) {
+		input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+};
+
+/** A task's saved text: one trimmed line, whatever the field ended up holding. */
+const lineText = (input: HTMLInputElement | HTMLTextAreaElement): string =>
+	singleLine(input.value, 0).text.trim();
+
 /** An inline task editor: a one-row textarea that wraps its text and never holds a line break. */
 const createTaskField = (
 	containerEl: HTMLElement,
@@ -174,7 +194,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 	const trees = (tasks: DraftTask[]): TaskEditTree[] =>
 		tasks.flatMap((task) => {
 			const children = trees(task.children);
-			const text = task.input.value.trim();
+			const text = lineText(task.input);
 			return text ? [{ text, children }] : children;
 		});
 
@@ -186,7 +206,7 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			return Promise.resolve();
 		}
 		const plan: TaskEditPlan = {
-			text: root.input.value.trim(),
+			text: lineText(root.input),
 			children: trees(root.children),
 			siblings: trees(siblings),
 		};
@@ -346,10 +366,21 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 
 	const bindInput = (task: DraftTask) => {
 		listen(task.input, 'click', (event) => event.stopPropagation());
-		// A task is one Markdown line: typed breaks never land, and pasted ones become spaces.
+		// A task is one Markdown line: typed breaks never land, and pasted or dropped ones become
+		// spaces. The spaced text is typed in, so undo still steps back through the edit.
 		listen(task.input, 'beforeinput', (event) => {
 			if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
 				event.preventDefault();
+				return;
+			}
+			if (event.isComposing) {
+				return;
+			}
+			const inserted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+			const line = singleLine(inserted, inserted.length).text;
+			if (line !== inserted) {
+				event.preventDefault();
+				typeText(task.input, line);
 			}
 		});
 		listen(task.input, 'input', () => {
