@@ -1910,7 +1910,9 @@ tavern: project
 		editor.value = 'Discard this draft';
 		triggerScopeKey(editingScope, 'Escape');
 		expect(findByClass(root, 'tavern-search-overlay')).toBeDefined();
-		expect(pushedScopes).toEqual([overlayScope]);
+		// The editing scope is gone; the focused resting text keeps modified Enter for itself.
+		expect(pushedScopes[0]).toBe(overlayScope);
+		expect(pushedScopes).not.toContain(editingScope);
 		expect(vault.modify).not.toHaveBeenCalled();
 		await vi.waitFor(() => expect(findByAriaLabel(root, 'Edit Draft post')).toBeDefined());
 		findByAriaLabel(root, 'Edit Draft post')!.dispatch('click');

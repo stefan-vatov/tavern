@@ -320,6 +320,7 @@ class TavernView extends ItemView {
 	private pendingChevronTurn: Option.Option<string> = Option.none();
 	private overlayScope: Scope | null = null;
 	private editingScope: Scope | null = null;
+	private restingTextScope: { editor: TaskTextEditor; scope: Scope } | null = null;
 	private projectQuery = '';
 	private query = '';
 	private searchOverlayEl: HTMLElement | null = null;
@@ -478,6 +479,7 @@ class TavernView extends ItemView {
 		this.captureEditors.clear();
 		this.projectCaptures.clear();
 		this.popTaskEditingScope();
+		this.popRestingTextScope();
 		if (this.dailyPane) {
 			this.removeChild(this.dailyPane);
 			this.dailyPane = undefined;
@@ -2955,6 +2957,9 @@ class TavernView extends ItemView {
 			onEditingChange: (editing) => this.taskEditingChanged(editor, editing),
 			onActivate: options.activate,
 		});
+		this.renderEvents.registerDomEvent(label, 'focus', () => this.pushRestingTextScope(editor));
+		this.renderEvents.registerDomEvent(label, 'blur', () => this.popRestingTextScope(editor));
+		this.renderEvents.register(() => this.popRestingTextScope(editor));
 		if (this.renderEvents === this.searchRowEvents) {
 			this.searchEditors.add(editor);
 			this.renderEvents.register(() => this.searchEditors.delete(editor));
@@ -3047,6 +3052,32 @@ class TavernView extends ItemView {
 				void this.refreshProjects();
 			}
 		}
+	}
+
+	/**
+	 * While resting task text has focus, Enter with any modifier belongs to the text: Obsidian's own
+	 * Mod+Enter and Alt+Enter hotkeys would otherwise take the key before the text sees it. The
+	 * handler leaves the key unhandled, so the text's keydown still decides what Enter does.
+	 */
+	private pushRestingTextScope(editor: TaskTextEditor): void {
+		this.popRestingTextScope();
+		const scope = new Scope(this.overlayScope ?? this.app.scope);
+		scope.register(null, 'Enter', () => true);
+		this.app.keymap.pushScope(scope);
+		this.restingTextScope = { editor, scope };
+	}
+
+	/** Drops the resting text scope, or only `editor`'s when one is given. */
+	private popRestingTextScope(editor?: TaskTextEditor): void {
+		Option.map(
+			Option.fromNullable(this.restingTextScope).pipe(
+				Option.filter((resting) => editor === undefined || resting.editor === editor),
+			),
+			({ scope }) => {
+				this.app.keymap.popScope(scope);
+				this.restingTextScope = null;
+			},
+		);
 	}
 
 	private popTaskEditingScope(): void {
