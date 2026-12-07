@@ -110,7 +110,9 @@
 }
 
 /* Registered as a colour, so an engine without relative colour syntax (Chromium before 119) drops
-   the vivid declaration at computed-value time and inherits the leaf's colour-mix fallback. */
+   the vivid declaration at computed-value time and inherits the leaf's colour-mix fallback.
+   minAppVersion cannot rule such engines out: app updates still reach desktop installers back to
+   Electron 21, and mobile apps render with the system web view. */
 @property --tavern-accent-text {
 	syntax: '<color>';
 	inherits: true;
