@@ -60,6 +60,8 @@ interface TaskTextEditorOptions extends TaskEditorRow {
 	onCommit(plan: TaskEditPlan): Promise<void>;
 	onEditingChange?(editing: boolean): void;
 	onCancel?(): void;
+	/** Plain Enter on the resting text runs this instead of opening the editor; Space still edits. */
+	onActivate?(): void;
 }
 
 interface DraftTask extends TaskEditorRow {
@@ -412,10 +414,15 @@ export function createTaskTextEditor(options: TaskTextEditorOptions): TaskTextEd
 			open(caret);
 		});
 		listen(options.containerEl, 'keydown', (event) => {
-			// Task text is a button: Enter or Space opens the editor.
-			if ((event.key === 'Enter' || event.key === ' ') && !root) {
-				event.preventDefault();
-				event.stopPropagation();
+			if (root || (event.key !== 'Enter' && event.key !== ' ')) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			// Task text is a button: Enter or Space opens the editor, unless the row gives Enter an action.
+			if (event.key === 'Enter' && options.onActivate && isPlainEnter(event)) {
+				options.onActivate();
+			} else {
 				open();
 			}
 		});

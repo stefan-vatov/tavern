@@ -291,7 +291,8 @@ app shell, use this checklist:
   Leave the editor to save; clear a parent and leave it to verify its children
   move up one level. Confirm
   task links remain clickable, and clicking elsewhere on a search result opens
-  its source project.
+  its source project. Tab to a result's text and press Enter: its project opens
+  with keyboard focus on that task; Space on the text edits it instead.
 - Switch between a project and the Global queue; confirm the detail transition
   plays on navigation while search filtering stays immediate. With reduced
   motion enabled, confirm the panel fades without sliding and controls do not

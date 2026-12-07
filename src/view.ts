@@ -253,6 +253,8 @@ type TavernViewDeps = {
 };
 
 type TaskTextEditorOptions = {
+	/** What plain Enter on the resting text does instead of editing, as on a search result. */
+	activate?: () => void;
 	task?: ProjectBoardTask;
 	sourcePath?: string;
 	onSave?: (plan: TaskEditPlan) => Promise<void>;
@@ -1798,7 +1800,13 @@ class TavernView extends ItemView {
 		});
 
 		const content = row.createSpan('tavern-global-task-content');
-		const text = this.renderEditableTaskText(content, task.text, { task, depth: 0 });
+		// Enter opens the result's project like a click on the row; Space or a click on the text edits it.
+		const text = this.renderEditableTaskText(content, task.text, {
+			activate: () => this.openTaskProject(task, false, true),
+			task,
+			depth: 0,
+		});
+		text.setAttribute('aria-description', 'Enter opens its project. Space edits it.');
 		this.labels.label(checkbox, ['Complete', text]);
 		this.labels.label(handle, ['Drag', text]);
 		content.createSpan({
@@ -1812,7 +1820,8 @@ class TavernView extends ItemView {
 		});
 	}
 
-	private openTaskProject(task: ProjectBoardTask, pointer: boolean): void {
+	/** Opens a task's project; from the keyboard, focus moves to the task's text there when it shows. */
+	private openTaskProject(task: ProjectBoardTask, pointer: boolean, focusTask = false): void {
 		const animateDetail =
 			pointer && (this.boardPage !== 'project' || this.selectedPath !== task.projectPath);
 		this.boardPage = 'project';
@@ -1820,6 +1829,21 @@ class TavernView extends ItemView {
 		this.sidebarOpen = false;
 		this.closeSearchOverlay(false);
 		this.renderShell(animateDetail);
+		Option.map(
+			Option.all([
+				Option.fromNullable(this.taskRow('project', task)).pipe(
+					Option.filter(() => focusTask),
+					Option.flatMap((row) =>
+						Option.fromNullable(row.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]),
+					),
+				),
+				Option.fromNullable(this.detailEl),
+			]),
+			([text, detail]) => {
+				text.focus();
+				Option.map(detailScroller(detail), (scroller) => revealFocus(detail, scroller));
+			},
+		);
 	}
 
 	/**
@@ -2897,6 +2921,7 @@ class TavernView extends ItemView {
 					}
 				}),
 			onEditingChange: (editing) => this.taskEditingChanged(editor, editing),
+			onActivate: options.activate,
 		});
 		if (this.renderEvents === this.searchRowEvents) {
 			this.searchEditors.add(editor);

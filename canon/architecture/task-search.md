@@ -52,6 +52,12 @@ the sidebar search field; opening a result's project does not move focus there.
 Escape while a result's task menu is open closes only that menu, leaving the
 overlay open with focus on the result row.
 
+Plain Enter on a result's resting task text opens its project, as a click on the
+result row does, and moves keyboard focus to that task's text in the project,
+scrolled into view; when the project does not show the task, the project still
+opens without that focus. Enter with a modifier, Space, or a click on the text
+opens the inline editor instead, which keeps the task-editing contract.
+
 Keep the search input stable while typing, deleting, composing or receiving
 results. Echo its query immediately; do not await search or refocus/recreate the
 input for each reply. Covered board content is independent of query changes and
@@ -73,8 +79,7 @@ a failed save leaves the draft visible for retry before result-region disposal.
 Reopening starts with an empty query. Interrupt superseded response waits without
 cancelling shared preparation. Interruption of a wait does not claim to cancel
 computation already posted to a worker. Preserve the existing row controls and
-editing contract; this change does not invent Enter activation or full-result
-arrow navigation.
+editing contract; there is no full-result arrow navigation.
 
 Validate messages with Schema and correlate transport requests and worker epochs
 as well as UI revisions/generations. Worker failures fail pending waits and are
