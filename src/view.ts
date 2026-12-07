@@ -4239,27 +4239,36 @@ class TavernView extends ItemView {
 					setWidth(fitted);
 				}
 			});
-		// Keeps the width the user set, once the drag or key press that set it ends. A divider that
-		// was only clicked has set nothing, and the pane keeps following the layout.
-		const remember = () =>
-			Option.map(
-				Option.liftPredicate(container.style.getPropertyValue(config.cssVar), Boolean),
-				() => {
-					const width = currentWidth();
-					preference = Option.some(width);
-					if (this.deps.settings[config.setting] !== width) {
-						this.deps.settings[config.setting] = width;
-						void this.deps.saveSettings();
-					}
-				},
-			);
+		// Whether the current drag or key press has moved the divider. Only a gesture that moved it
+		// sets a width to keep; a click, or a key press at a limit, leaves the saved width alone.
+		let moved = false;
+		// The moved width is the preference at once, so a re-fit during the gesture keeps it.
+		const moveTo = (width: number) => {
+			if (width !== currentWidth()) {
+				moved = true;
+				preference = Option.some(width);
+				setWidth(width);
+			}
+		};
+		// Saves the width the user set, once the drag or key press that set it ends.
+		const remember = () => {
+			if (!moved) {
+				return;
+			}
+			moved = false;
+			const width = currentWidth();
+			if (this.deps.settings[config.setting] !== width) {
+				this.deps.settings[config.setting] = width;
+				void this.deps.saveSettings();
+			}
+		};
 
 		const onMouseMove = (event: MouseEvent) => {
 			/* c8 ignore next -- early return guard for inactive resize; covered by the active drag path in test */
 			if (!isResizing) {
 				return;
 			}
-			setWidth(
+			moveTo(
 				resizedWidth({
 					direction: config.direction,
 					max,
@@ -4289,7 +4298,7 @@ class TavernView extends ItemView {
 		this.renderEvents.registerDomEvent(handle, 'keydown', (event: KeyboardEvent) => {
 			Option.map(keyTravel(event.key), (pointerTravel) => {
 				event.preventDefault();
-				setWidth(
+				moveTo(
 					resizedWidth({
 						direction: config.direction,
 						max: config.max(),
@@ -4310,6 +4319,7 @@ class TavernView extends ItemView {
 			startX = event.clientX;
 			max = config.max();
 			startWidth = currentWidth();
+			moved = false;
 			handle.addClass('is-dragging');
 			isResizing = true;
 			const dragEvents = this.addChild(new Component());

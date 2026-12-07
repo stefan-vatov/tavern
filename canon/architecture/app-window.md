@@ -67,7 +67,7 @@ available then; a stored value that is not a positive, finite number of pixels
 is ignored and the pane follows its default layout. When the room changes, the
 shown width is kept within the limits again and returns to the saved width as
 the room allows, without changing what is saved. A click on a divider without
-moving it saves nothing. Resizing listens to
+moving it, or an arrow press that cannot move it further, saves nothing. Resizing listens to
 the view's own document, with drag listeners removed on mouseup, rerender,
 window migration, or close. Plugin unload cancels pending opens and detaches Tavern views.
 
