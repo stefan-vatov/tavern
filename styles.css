@@ -41,11 +41,12 @@
 	);
 	--tavern-accent-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
-	/* Task links: Obsidian's link colours, mixed toward the text colour only as far as a light page
-	   needs for 4.5:1 on the page and on raised surfaces. Dark themes keep them as they are. */
-	--tavern-link-share: 88%;
+	/* Task links: Obsidian's link colours, mixed toward the text colour only as far as they need for
+	   4.5:1 on their darkest backdrop (lightest, in dark themes): a hovered row on a raised surface
+	   such as the focus queue. */
+	--tavern-link-share: 78%;
 	/* Obsidian's light hover colour is paler than its link colour, so it takes a larger share. */
-	--tavern-link-hover-share: 66%;
+	--tavern-link-hover-share: 58%;
 	--tavern-link: color-mix(
 		in oklab,
 		var(--link-external-color, var(--text-accent)) var(--tavern-link-share),
@@ -101,10 +102,10 @@
 }
 
 .theme-dark .workspace-leaf-content[data-type='tavern-view'] {
-	--tavern-accent-text-min-l: 0.75;
+	--tavern-accent-text-min-l: 0.8;
 	--tavern-accent-text-max-l: 1;
 	--tavern-accent-share: 25%;
-	--tavern-link-share: 100%;
+	--tavern-link-share: 85%;
 	--tavern-link-hover-share: 100%;
 	--tavern-quiet-share: 75%;
 }
@@ -1544,6 +1545,12 @@
 			color var(--tavern-motion-fast) ease,
 			opacity var(--tavern-motion-fast) var(--tavern-ease-out),
 			scale var(--tavern-motion-fast) var(--tavern-ease-out);
+	}
+	/* A hovered card's tint darkens a light rail and lightens a dark one, so its counts and meta
+	   take the muted colour to stay at 4.5:1 on it. */
+	.tavern-skill-card:hover:not(.is-selected, :focus-visible)
+		:is(.tavern-project-count, .tavern-meta-item:not(.has-work), .tavern-meta-separator) {
+		color: var(--tavern-text-muted);
 	}
 	.tavern-skill-card:hover:not(.is-selected, :focus-visible)::after,
 	.tavern-daily-add-task:hover:not(:focus-within)::after,
