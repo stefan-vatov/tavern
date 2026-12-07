@@ -35,8 +35,36 @@
 	);
 	--tavern-accent-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 	--tavern-accent-tint-strong: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
-	--tavern-link: var(--link-external-color, var(--text-accent));
-	--tavern-link-hover: var(--link-external-color-hover, var(--text-accent-hover));
+	/* Task links: Obsidian's link colours, mixed toward the text colour only as far as a light page
+	   needs for 4.5:1 on the page and on raised surfaces. Dark themes keep them as they are. */
+	--tavern-link-share: 88%;
+	/* Obsidian's light hover colour is paler than its link colour, so it takes a larger share. */
+	--tavern-link-hover-share: 66%;
+	--tavern-link: color-mix(
+		in oklab,
+		var(--link-external-color, var(--text-accent)) var(--tavern-link-share),
+		var(--text-normal)
+	);
+	--tavern-link-hover: color-mix(
+		in oklab,
+		var(--link-external-color-hover, var(--text-accent-hover)) var(--tavern-link-hover-share),
+		var(--text-normal)
+	);
+	--tavern-internal-link: color-mix(
+		in oklab,
+		var(--link-color, var(--text-accent)) var(--tavern-link-share),
+		var(--text-normal)
+	);
+	--tavern-internal-link-hover: color-mix(
+		in oklab,
+		var(--link-color-hover, var(--text-accent-hover)) var(--tavern-link-hover-share),
+		var(--text-normal)
+	);
+	--tavern-unresolved-link: color-mix(
+		in oklab,
+		var(--link-unresolved-color, var(--link-color, var(--text-accent))) var(--tavern-link-share),
+		var(--text-normal)
+	);
 	--tavern-star: color-mix(in oklab, var(--color-yellow) 60%, var(--text-normal));
 	--tavern-error: color-mix(in oklab, var(--text-error) 85%, var(--text-normal));
 	/* An accent edge with a share of text colour, so an accent-filled box or a queued pill keeps its
@@ -70,6 +98,8 @@
 	--tavern-accent-text-min-l: 0.75;
 	--tavern-accent-text-max-l: 1;
 	--tavern-accent-share: 25%;
+	--tavern-link-share: 100%;
+	--tavern-link-hover-share: 100%;
 }
 
 /* Registered as a colour, so an engine without relative colour syntax (Chromium before 119) drops
@@ -970,14 +1000,14 @@
 	text-decoration: underline;
 }
 .tavern-container .tavern-internal-link {
-	color: var(--link-color, var(--text-accent));
+	color: var(--tavern-internal-link);
 	text-decoration: var(--link-decoration, underline);
 }
 .tavern-container .tavern-internal-link:hover {
-	color: var(--link-color-hover, var(--text-accent-hover));
+	color: var(--tavern-internal-link-hover);
 }
 .tavern-container .tavern-internal-link.is-unresolved {
-	color: var(--link-unresolved-color, var(--link-color, var(--text-accent)));
+	color: var(--tavern-unresolved-link);
 	opacity: var(--link-unresolved-opacity, 0.7);
 	text-decoration: var(--link-unresolved-decoration, underline);
 }
