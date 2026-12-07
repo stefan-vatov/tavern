@@ -54,8 +54,10 @@ overlay open with focus on the result row.
 
 Plain Enter on a result's resting task text opens its project, as a click on the
 result row does, and moves keyboard focus to that task's text in the project,
-scrolled into view; when the project does not show the task, the project still
-opens without that focus. Enter with a modifier, Space, or a click on the text
+scrolled into view. When the project's task filter hides the task, the project
+still opens with its filter kept, keyboard focus moves to that filter, and the
+filter and a notice say the task is hidden by it until the filter is edited.
+Enter with a modifier, Space, or a click on the text
 opens the inline editor instead, which keeps the task-editing contract.
 
 Keep the search input stable while typing, deleting, composing or receiving

@@ -1833,19 +1833,47 @@ class TavernView extends ItemView {
 		this.sidebarOpen = false;
 		this.closeSearchOverlay(false);
 		this.renderShell(animateDetail);
-		Option.map(
-			Option.all([
-				Option.fromNullable(this.taskRow('project', task)).pipe(
-					Option.filter(() => focusTask),
-					Option.flatMap((row) =>
-						Option.fromNullable(row.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]),
-					),
+		if (!focusTask) {
+			return;
+		}
+		Option.match(
+			Option.fromNullable(this.taskRow('project', task)).pipe(
+				Option.flatMap((row) =>
+					Option.fromNullable(row.querySelectorAll<HTMLElement>('.tavern-editable-task-text')[0]),
 				),
-				Option.fromNullable(this.detailEl),
-			]),
-			([text, detail]) => {
-				text.focus();
-				Option.map(detailScroller(detail), (scroller) => revealFocus(detail, scroller));
+			),
+			{
+				onNone: () => this.focusFilterHiding(task),
+				onSome: (text) => {
+					text.focus();
+					Option.map(
+						Option.flatMap(Option.fromNullable(this.detailEl), (detail) =>
+							Option.map(detailScroller(detail), (scroller) => ({ detail, scroller })),
+						),
+						({ detail, scroller }) => revealFocus(detail, scroller),
+					);
+				},
+			},
+		);
+	}
+
+	/**
+	 * Keyboard focus for a searched task the project filter hides: the filter, which says why the
+	 * task is missing until it is edited, so focus never falls out of the view.
+	 */
+	private focusFilterHiding(task: ProjectBoardTask): void {
+		Option.map(
+			Option.fromNullable(this.detailFilterInput).pipe(
+				Option.filter((input) => input.isConnected && this.projectQuery.trim().length > 0),
+			),
+			(input) => {
+				const message = `“${task.text}” is hidden by the filter. Clear it to show the task.`;
+				input.setAttribute('aria-description', message);
+				input.addEventListener('input', () => input.removeAttribute('aria-description'), {
+					once: true,
+				});
+				input.focus();
+				new Notice(message);
 			},
 		);
 	}

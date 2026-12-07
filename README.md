@@ -50,8 +50,9 @@ prepared task data. Typing and Backspace update immediately; old results remain
 visible but inactive until the latest result arrives. Escape clears the session.
 A search failure offers **Retry search**. Matching and the fifty-row result limit
 remain unchanged. Click a result, or press Enter on its task text, to open its
-project; Enter also puts keyboard focus on that task there. Press Space or click
-the text to edit the task in place.
+project; Enter also puts keyboard focus on that task there, or on the project's
+filter when the filter hides the task. Press Space or click the text to edit the
+task in place.
 
 ## Inbox
 
