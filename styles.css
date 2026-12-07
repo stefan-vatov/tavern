@@ -17,10 +17,16 @@
 	--tavern-text-muted: var(--text-muted);
 	/* Meta, labels, counts and empty states: one step below muted that stays legible (≥4.5:1). */
 	--tavern-text-subtle: color-mix(in oklab, var(--text-muted) 85%, var(--text-faint));
-	/* Zero counts: a step below subtle so counts with work stand out, still ≥3:1. */
-	--tavern-text-dim: color-mix(in oklab, var(--tavern-text-subtle) 50%, var(--text-faint));
-	/* Placeholders, disabled controls and done text only. */
-	--tavern-text-faint: var(--text-faint);
+	/* Placeholders, done text, disabled controls and zero counts: the quietest text, muted with a
+	   share of faint, kept at 4.5:1 on the page, the rail and the raised cards. Dark themes need a
+	   little less of the muted colour for that. */
+	--tavern-quiet-share: 80%;
+	--tavern-text-faint: color-mix(
+		in oklab,
+		var(--text-muted) var(--tavern-quiet-share),
+		var(--text-faint)
+	);
+	--tavern-text-dim: var(--tavern-text-faint);
 	--tavern-accent: var(--interactive-accent);
 	--tavern-accent-text-min-l: 0;
 	--tavern-accent-text-max-l: 0.47;
@@ -100,6 +106,7 @@
 	--tavern-accent-share: 25%;
 	--tavern-link-share: 100%;
 	--tavern-link-hover-share: 100%;
+	--tavern-quiet-share: 75%;
 }
 
 /* Registered as a colour, so an engine without relative colour syntax (Chromium before 119) drops
