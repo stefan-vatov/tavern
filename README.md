@@ -114,13 +114,12 @@ The split view keeps the Global queue or the selected project beside **Captain's
 The log hides the daily note's **Notes** section, keeping its Markdown intact.
 Opening Tavern loads today's log using your local date, even if you last viewed
 another day. Use the date controls to browse other days or return to **Today**.
-If the selected day's note is missing, Tavern shows **No note** and **Create daily
-log**; it never substitutes an older note or creates one automatically.
+If the selected day's note is missing, Tavern shows **No note** and **Create log**; it never substitutes an older note or creates one automatically.
 
 Daily notes live at `02_Daily_Log/Daily_Log/YYYY/MM/YYYY-MM-DD.md` by default.
 Change the base folder in Tavern settings. Under **Daily log template**, click
 **Choose** to select a Markdown template from your vault, and enable the
-Templater plugin. **Create daily log** uses Templater to render that file into
+Templater plugin. **Create log** uses Templater to render that file into
 the selected day's note. Creation waits for Templater; missing configuration or
 template errors are shown without falling back to a basic note. Existing notes
 keep their content and do not require Templater to read or edit.
