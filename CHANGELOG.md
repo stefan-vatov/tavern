@@ -1,3 +1,16 @@
+## [1.21.1](https://github.com/stefan-vatov/tavern/compare/1.21.0...1.21.1) (2026-12-07)
+
+### Bug Fixes
+
+- **drag:** let an open task editor take text dropped on it ([74307f5](https://github.com/stefan-vatov/tavern/commit/74307f580d46f5d1b12f2ce1115054da6d890051))
+- **editor:** commit a composed line break once, as a space ([b9f90f8](https://github.com/stefan-vatov/tavern/commit/b9f90f892d6d7596c7f412e765f97f13c460e002))
+- **editor:** keep undo history when a paste or drop brings line breaks ([f458d2f](https://github.com/stefan-vatov/tavern/commit/f458d2f024c9d73716069fbf6d931dab3b26f646))
+- **keys:** let ctrl+enter and alt+enter on resting task text open the editor ([b078d1d](https://github.com/stefan-vatov/tavern/commit/b078d1de1bdff2869c632dad95938825ef1b88be))
+- **layout:** save a divider width only when a drag or key press moved it ([ce31372](https://github.com/stefan-vatov/tavern/commit/ce31372a86408bcb3b5be18422b55c12648c798a))
+- **search:** focus the project filter when it hides the task enter opened ([84798de](https://github.com/stefan-vatov/tavern/commit/84798dea230c3e574871e43138fe4349a57103cc))
+- **theme:** fall back to the text colour where colour mixing is missing ([36d1319](https://github.com/stefan-vatov/tavern/commit/36d1319b7b3597dbe6b76a976d1943a1a1673d07))
+- **theme:** keep links and card counts at 4.5:1 on hovered rows and cards ([2bf7376](https://github.com/stefan-vatov/tavern/commit/2bf7376c42d163a3af10837c949c22a663be6708))
+
 # [1.21.0](https://github.com/stefan-vatov/tavern/compare/1.20.1...1.21.0) (2026-12-07)
 
 ### Bug Fixes
