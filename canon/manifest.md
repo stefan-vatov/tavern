@@ -8,6 +8,7 @@ status: reference
 - [Follow the Obsidian theme decision](decisions/2026-12-06-follow-obsidian-theme.md) — read for the human choice that Tavern follows the active Obsidian theme, accent colour and font settings with no palette of its own.
 - [Releases](architecture/releases.md) — read when changing release generation, validation, version metadata, or published assets.
 - [Project workflow](architecture/project-workflow.md) — read when changing project sections, task completion, nested tasks, search, or the focus queue.
+- [Queue names decision](decisions/2026-12-06-queue-names.md) — read for the human choice of the names "Focus queue" for the queue and "Global queue" for the global page and its card.
 - [Queue shortcut decision](decisions/2026-12-06-queue-shortcut.md) — read for the human choice that Q on a focused task row toggles its focus-queue membership.
 - [Focused projects decision](decisions/2026-12-01-focused-projects.md) — read for the human choices of the `focused` field name, migration default and scope, and Templater-based New Project.
 - [Inbox](architecture/inbox.md) — read when changing the inbox note, its creation, its sidebar entry and page, or moving inbox tasks into projects.

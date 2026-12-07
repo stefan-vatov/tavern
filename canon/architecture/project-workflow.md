@@ -15,6 +15,7 @@ validation:
   - test/row-shortcuts.test.ts
 related:
   - ../decisions/2026-12-01-focused-projects.md
+  - ../decisions/2026-12-06-queue-names.md
   - ../standards.md
   - ./persistence.md
 ---
@@ -87,6 +88,11 @@ move is a visible error and leaves the note where it was. Focus-queue selections
 and the open project follow a note moved this way.
 
 ## Focus queue and search
+
+User-facing text names the queue "Focus queue" and the global page and its
+sidebar card "Global queue"; the action that adds a task is "Add to focus
+queue". The queue is never called a pin list, a global queue or a global work
+queue, as the related queue-names decision records.
 
 The focus queue selects tasks from project notes across the configured folders.
 Removing a selection from the queue does not complete or delete its source task.

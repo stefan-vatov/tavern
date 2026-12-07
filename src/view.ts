@@ -1974,7 +1974,7 @@ class TavernView extends ItemView {
 		const topRow = toolbar.createDiv('tavern-toolbar-top');
 		const left = topRow.createDiv('tavern-toolbar-left');
 		this.renderSidebarToggle(left);
-		left.createEl('h2', { cls: 'tavern-detail-title', text: 'Global work queue' });
+		left.createEl('h2', { cls: 'tavern-detail-title', text: 'Global queue' });
 
 		const right = topRow.createDiv('tavern-toolbar-right');
 		this.renderRefreshButton(right);
@@ -3369,8 +3369,8 @@ class TavernView extends ItemView {
 
 		if (selectedTasks.length === 0) {
 			const empty = body.createDiv('tavern-focus-empty');
-			setIcon(empty.createSpan('tavern-focus-empty-icon'), 'pin');
-			empty.createSpan({ text: 'Pin tasks to build your working list' });
+			setIcon(empty.createSpan('tavern-focus-empty-icon'), 'list-plus');
+			empty.createSpan({ text: 'Nothing queued yet. Press Q on a task to add it here.' });
 			return;
 		}
 

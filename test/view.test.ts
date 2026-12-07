@@ -646,6 +646,10 @@ const accessibleName = (element: FakeElement): string | undefined => {
 		.join(' ');
 };
 
+/** The open detail page's title. */
+const pageTitle = (root: FakeElement): string | undefined =>
+	findByClass(findByClass(root, 'tavern-panel-detail')!, 'tavern-detail-title')?.text;
+
 const findByAriaLabel = (root: FakeElement, label: string): FakeElement | undefined =>
 	allElements(root).find((element) => accessibleName(element) === label);
 
@@ -956,7 +960,7 @@ describe('tavern view', () => {
 
 		expect(textValues(rootElements.at(-1) as FakeElement)).toEqual(
 			expect.arrayContaining([
-				'Global work queue',
+				'Global queue',
 				'Blogging',
 				'Pi',
 				'Focus queue',
@@ -1254,7 +1258,7 @@ describe('tavern view', () => {
 		projectTitle.parent.parent.dispatch('click', { detail: 1 });
 
 		expect(textValues(root)).toContain('Build board');
-		expect(textValues(root)).not.toContain('Global work queue');
+		expect(pageTitle(root)).toBe('Pi');
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(true);
 
 		const selectedProjectTitle = findByText(root, 'Pi');
@@ -1271,7 +1275,7 @@ describe('tavern view', () => {
 
 		globalTitle.parent.parent.dispatch('click', { detail: 1 });
 
-		expect(textValues(root)).toContain('Global work queue');
+		expect(pageTitle(root)).toBe('Global queue');
 		expect(findByClass(root, 'tavern-panel-detail')?.classes.has('is-entering')).toBe(true);
 
 		// Keyboard navigation (Enter on a card, or a button click with no click count) is instant.
@@ -1336,7 +1340,7 @@ describe('tavern view', () => {
 		expect(title.tag).toBe('h2');
 		const detail = findByClass(root, 'tavern-panel-detail')!;
 		expect(detail.attr.role).toBe('region');
-		expect(accessibleName(detail)).toBe('Global work queue');
+		expect(accessibleName(detail)).toBe('Global queue');
 		const nav = findByClass(root, 'tavern-list-items')!;
 		expect(nav.tag).toBe('nav');
 		expect(accessibleName(nav)).toBe('Projects');
@@ -1485,7 +1489,7 @@ describe('tavern view', () => {
 		const ignored = vi.fn();
 		card('Pi').dispatch('keydown', { key: 'a', preventDefault: ignored });
 		expect(ignored).not.toHaveBeenCalled();
-		expect(textValues(root)).toContain('Global work queue');
+		expect(pageTitle(root)).toBe('Global queue');
 
 		const piCard = card('Pi');
 		piCard.focus();
@@ -1493,7 +1497,7 @@ describe('tavern view', () => {
 		const preventSpace = vi.fn();
 		piCard.dispatch('keydown', { key: ' ', preventDefault: preventSpace });
 		expect(preventSpace).toHaveBeenCalled();
-		expect(textValues(root)).not.toContain('Global work queue');
+		expect(pageTitle(root)).toBe('Pi');
 		expect(card('Pi').attr['aria-current']).toBe('page');
 		expect(card('Global queue').attr['aria-current']).toBeUndefined();
 		// The rebuilt card keeps keyboard focus.
@@ -5005,6 +5009,19 @@ tavern: project
 		await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(4));
 		expect(fakeDocument.activeElement).toBe(findByAriaLabel(root, 'Toggle focus queue'));
 		expect(settings.boardTaskKeys).toEqual([]);
+	});
+
+	it('names the global page and tells an empty focus queue how to add a task', async () => {
+		const view = new TavernView({} as never, {
+			saveSettings: vi.fn(),
+			settings: { boardTaskKeys: [], projectFolders: ['04_Projects'], tavernName: 'Tavern' },
+			vault: createVault({ '04_Projects/Pi.md': PROJECT_MARKDOWN }),
+		});
+		await view.onOpen();
+		const root = rootElements.at(-1) as FakeElement;
+		expect(pageTitle(root)).toBe('Global queue');
+		expect(textValues(root)).toContain('Nothing queued yet. Press Q on a task to add it here.');
+		expect(textValues(root).some((text) => /\bpin/i.test(text))).toBe(false);
 	});
 
 	it('resizes in the owning popout document and cancels on migration, rerender and close', async () => {

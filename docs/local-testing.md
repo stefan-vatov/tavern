@@ -282,8 +282,8 @@ Inspect the screenshot. Run the interactions relevant to the change; for the
 app shell, use this checklist:
 
 - Open Tavern repeatedly and concurrently: one app window remains.
-- Navigate Launch → global queue → Studio without opening another app window.
-- Queue a task and return to the global queue: the selection is present.
+- Navigate Launch → Global queue → Studio without opening another app window.
+- Queue a task and return to the Global queue: the selection is present.
 - Drag a task by its handle from the project, available-task, search-result, and
   focus-queue lists. Verify dragging from the row text does not start a move.
 - Click task text to open inline editing; Ctrl+Enter creates a sibling,
@@ -292,7 +292,7 @@ app shell, use this checklist:
   move up one level. Confirm
   task links remain clickable, and clicking elsewhere on a search result opens
   its source project.
-- Switch between a project and the global queue; confirm the detail transition
+- Switch between a project and the Global queue; confirm the detail transition
   plays on navigation while search filtering stays immediate. With reduced
   motion enabled, confirm the panel fades without sliding and controls do not
   move when pressed.

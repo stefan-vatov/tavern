@@ -1,7 +1,7 @@
 # Tavern
 
 Tavern is a local-first app window backed by an Obsidian vault. Its project boards,
-task search, cross-project focus queue, and daily log live together in one Tavern
+task search, cross-project **Focus queue**, and daily log live together in one Tavern
 interface. Task content stays in ordinary Markdown notes.
 
 ## Open Tavern
@@ -10,7 +10,7 @@ Click the dice ribbon icon or run **Tavern: Open** from Obsidian's command palet
 On desktop this opens a separate Tavern window; opening it again brings the same
 window forward and preserves the current Tavern view. If that window is showing
 a Markdown note instead, Open returns it to Tavern in the same window, including
-after a plugin reload. Switch between the global queue and individual projects
+after a plugin reload. Switch between the **Global queue** and individual projects
 in its sidebar. On mobile, Tavern opens in a tab.
 
 Tavern runs inside Obsidian and shares its vault and plugin runtime. Obsidian must
@@ -67,9 +67,9 @@ tavern: inbox
 ## Tasks
 ```
 
-Open it from **Inbox** below the global queue in the sidebar. It shows beside
+Open it from **Inbox** below **Global queue** in the sidebar. It shows beside
 Captain's Log like a project, with the same task editing, completion, and
-deletion. Inbox tasks are not part of the global queue or the focus queue.
+deletion. Inbox tasks do not appear in the Global queue's available tasks or in the Focus queue.
 
 To sort a task, right-click it and choose **Move to project…**, then pick the
 project, or drag it by its handle onto a project in the sidebar. Either way its
@@ -159,16 +159,16 @@ and its full tree too. Existing project tasks stay where they are; missing
 children merge under their project parents, and new trees go into **Backlog**.
 The daily tree is removed after the transfer succeeds. Other linked copies and
 checkbox states stay intact. The option is disabled while the other pane shows
-the global queue.
+the Global queue.
 
-Right-click a task in a project, the global queue, the focus queue, or search
+Right-click a task in a project, the Global queue, the Focus queue, or search
 and choose **To Captain's Log** to add its whole tree to the day displayed in
 the log. The project source stays in place. Existing linked daily tasks are
 reused, missing descendants are merged, and linked copies hidden in Notes move
 into visible Plan. Repeating the action does not duplicate the tree. Create the
 selected day's log first; the option is disabled until that note exists.
 
-Drag a task's handle from the global or focus queue into the daily log to copy
+Drag a task's handle from the Global queue's available tasks or the Focus queue into the daily log to copy
 it, including its nested tasks. Drag a parent to copy its whole group; nested
 queue tasks cannot be dragged into the log separately. The source stays in its project. Tavern adds
 standard Obsidian block IDs, such as `^tavern-a1b2`, to the linked task lines and
