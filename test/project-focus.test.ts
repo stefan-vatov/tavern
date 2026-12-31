@@ -1,48 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import { hasFocusedField, isFocusedValue, withFocusedField } from '../src/project-focus';
 
-const note = '---\nStatus:\ntavern: project\n---\n# A\n';
-const crlfNote = '---\r\nStatus:\r\ntavern: project\r\n---\r\n# A\r\n';
-
-describe('project focus frontmatter', () => {
+describe('project focus values', () => {
 	it('reads focused values', () => {
 		expect(isFocusedValue('true')).toBe(true);
 		expect(isFocusedValue(' True ')).toBe(true);
 		expect(isFocusedValue('false')).toBe(false);
 		expect(isFocusedValue(undefined)).toBe(false);
 	});
+});
+
+describe.each([
+	{ ending: '\n', name: 'LF' },
+	{ ending: '\r\n', name: 'CRLF' },
+])('project focus frontmatter with $name line endings', ({ ending }) => {
+	const note = ['---', 'Status:', 'tavern: project', '---', '# A', ''].join(ending);
 
 	it('detects the field only inside frontmatter', () => {
 		expect(hasFocusedField(note)).toBe(false);
-		expect(hasFocusedField('---\nfocused: false\n---\n')).toBe(true);
-		expect(hasFocusedField('---\ntavern: project\n---\nfocused: true\n')).toBe(false);
+		expect(hasFocusedField(['---', 'focused: false', '---', ''].join(ending))).toBe(true);
+		expect(
+			hasFocusedField(['---', 'tavern: project', '---', 'focused: true', ''].join(ending)),
+		).toBe(false);
 	});
 
 	it('inserts the field before the closing fence', () => {
 		expect(withFocusedField(note, false)).toBe(
-			'---\nStatus:\ntavern: project\nfocused: false\n---\n# A\n',
+			['---', 'Status:', 'tavern: project', 'focused: false', '---', '# A', ''].join(ending),
 		);
 	});
 
-	it('replaces an existing value in place', () => {
-		expect(withFocusedField('---\nfocused: false\ntavern: project\n---\n', true)).toBe(
-			'---\nfocused: true\ntavern: project\n---\n',
+	it.each([true, false])('replaces an existing value with %s in place', (focused) => {
+		const source = ['---', `focused: ${!focused}`, 'tavern: project', '---', '# A', ''].join(
+			ending,
+		);
+		expect(withFocusedField(source, focused)).toBe(
+			['---', `focused: ${focused}`, 'tavern: project', '---', '# A', ''].join(ending),
 		);
 	});
 
-	it('detects and edits the field in a CRLF note while preserving line endings', () => {
-		expect(hasFocusedField(crlfNote)).toBe(false);
-		expect(withFocusedField(crlfNote, false)).toBe(
-			'---\r\nStatus:\r\ntavern: project\r\nfocused: false\r\n---\r\n# A\r\n',
-		);
-		expect(hasFocusedField('---\r\nfocused: false\r\n---\r\n')).toBe(true);
-		expect(withFocusedField('---\r\nfocused: false\r\ntavern: project\r\n---\r\n', true)).toBe(
-			'---\r\nfocused: true\r\ntavern: project\r\n---\r\n',
+	it('preserves the absence of a final newline', () => {
+		const source = ['---', 'tavern: project', '---'].join(ending);
+		expect(withFocusedField(source, true)).toBe(
+			['---', 'tavern: project', 'focused: true', '---'].join(ending),
 		);
 	});
 
-	it('leaves markdown without frontmatter unchanged', () => {
-		expect(withFocusedField('# A\n', true)).toBe('# A\n');
-		expect(withFocusedField('# A\r\n', true)).toBe('# A\r\n');
+	it.each([
+		['# A', ''],
+		['---', 'tavern: project', 'focused: true', ''],
+	])('leaves markdown without complete frontmatter unchanged: %j', (...lines) => {
+		const source = lines.join(ending);
+		expect(hasFocusedField(source)).toBe(false);
+		expect(withFocusedField(source, true)).toBe(source);
 	});
 });
