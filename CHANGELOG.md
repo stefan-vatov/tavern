@@ -1,3 +1,10 @@
+## [1.21.3](https://github.com/stefan-vatov/tavern/compare/1.21.2...1.21.3) (2026-12-31)
+
+### Bug Fixes
+
+- **focus:** preserve crlf project frontmatter updates ([c7f05ef](https://github.com/stefan-vatov/tavern/commit/c7f05efb9afe699818a5dea15019a1ede76cc72e))
+- **parser:** keep fenced project examples literal ([c2cead0](https://github.com/stefan-vatov/tavern/commit/c2cead023c267231c38880d66aaaf998f79386e7))
+
 ## [1.21.2](https://github.com/stefan-vatov/tavern/compare/1.21.1...1.21.2) (2026-12-31)
 
 ### Bug Fixes
