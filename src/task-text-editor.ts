@@ -60,7 +60,7 @@ const typeText = (input: HTMLInputElement | HTMLTextAreaElement, text: string): 
 	const { selectionStart, selectionEnd } = input;
 	input.setSelectionRange(0, 0);
 	input.setSelectionRange(selectionStart, selectionEnd);
-	return input.ownerDocument.execCommand('insertText', false, text);
+	return input.ownerDocument.execCommand?.('insertText', false, text) ?? false;
 };
 
 /** The editing command that repeats an undo or redo step. */

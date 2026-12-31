@@ -10,6 +10,11 @@ type TestEvent = Record<string, unknown> & {
 	stopPropagation: ReturnType<typeof vi.fn>;
 };
 
+type EditorDocument = {
+	activeElement: EditorElement | null;
+	execCommand?: (command: string, showUI: boolean, value: string) => boolean;
+};
+
 class EditorElement {
 	children: EditorElement[] = [];
 	parent: EditorElement | undefined;
@@ -27,7 +32,7 @@ class EditorElement {
 
 	constructor(
 		readonly tag: string,
-		readonly ownerDocument: { activeElement: EditorElement | null },
+		readonly ownerDocument: EditorDocument,
 	) {}
 
 	createEl(
@@ -87,6 +92,14 @@ class EditorElement {
 
 	selection: [number, number] | undefined;
 
+	get selectionStart(): number | undefined {
+		return this.selection?.[0];
+	}
+
+	get selectionEnd(): number | undefined {
+		return this.selection?.[1];
+	}
+
 	setSelectionRange(start: number, end: number): void {
 		this.selection = [start, end];
 	}
@@ -119,8 +132,19 @@ function fixture({
 	initialText = 'Original',
 	hasExistingChildren = true,
 	onCommit = vi.fn(async (_plan: TaskEditPlan) => {}),
+	execCommand,
+}: {
+	isNew?: boolean;
+	isCapture?: boolean;
+	initialText?: string;
+	hasExistingChildren?: boolean;
+	onCommit?: (plan: TaskEditPlan) => Promise<void>;
+	execCommand?: (command: string, showUI: boolean, value: string) => boolean;
 } = {}) {
-	const document = { activeElement: null as EditorElement | null };
+	const document: EditorDocument = { activeElement: null };
+	if (execCommand) {
+		document.execCommand = execCommand;
+	}
 	const list = new EditorElement('div', document);
 	const row = list.createEl('div');
 	const label = row.createEl('span');
@@ -509,5 +533,60 @@ describe('inline task editing session', () => {
 		expect(session.row.style.getPropertyValue('display')).toBe('');
 		expect(session.label.children).toContain(input);
 		expect(session.editingChanges.mock.calls).toEqual([[true]]);
+	});
+});
+
+describe('one-line inserts', () => {
+	it('leaves a pasted or dropped multiline insert to the field without an editing command', () => {
+		const session = fixture();
+		const event = session.input().dispatch('beforeinput', {
+			data: null,
+			dataTransfer: { getData: () => 'L1\r\n\tL2' },
+		});
+		expect(event.preventDefault).not.toHaveBeenCalled();
+	});
+
+	it('types a multiline insert as one line and restores the selection', () => {
+		const execCommand = vi.fn(() => true);
+		const session = fixture({ execCommand });
+		const input = session.input();
+		input.setSelectionRange(2, 2);
+		const event = input.dispatch('beforeinput', {
+			data: 'L1\r\n\tL2',
+			isComposing: false,
+		});
+		expect(execCommand).toHaveBeenCalledExactlyOnceWith('insertText', false, 'L1 L2');
+		expect(event.preventDefault).toHaveBeenCalled();
+		expect(input.selection).toEqual([2, 2]);
+	});
+
+	it('leaves the insert alone when the editing command refuses it', () => {
+		const execCommand = vi.fn(() => false);
+		const session = fixture({ execCommand });
+		const event = session.input().dispatch('beforeinput', {
+			data: 'L1\nL2',
+			isComposing: false,
+		});
+		expect(execCommand).toHaveBeenCalledWith('insertText', false, 'L1 L2');
+		expect(event.preventDefault).not.toHaveBeenCalled();
+	});
+
+	it('replaces composed line breaks once the composition ends', () => {
+		const execCommand = vi.fn(() => true);
+		const session = fixture({ execCommand });
+		const input = session.input();
+		input.value = 'L1\nL2';
+		input.setSelectionRange(4, 4);
+		input.dispatch('compositionend');
+		expect(execCommand).toHaveBeenCalledExactlyOnceWith('insertText', false, ' ');
+		expect(input.selection).toEqual([4, 4]);
+	});
+
+	it('leaves composed line breaks without throwing when there is no editing command', () => {
+		const session = fixture();
+		const input = session.input();
+		input.value = 'L1\nL2';
+		expect(() => input.dispatch('compositionend')).not.toThrow();
+		expect(input.selection).toEqual([5, 5]);
 	});
 });
