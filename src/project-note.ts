@@ -1,6 +1,7 @@
 /* eslint-disable eslint/func-names, eslint/func-style, eslint/init-declarations, eslint/max-statements, eslint/new-cap, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
 import { Data, Effect } from 'effect';
 import { TAVERN_INBOX_FRONTMATTER } from './inbox';
+import { scanMarkdownFence, type MarkdownFence } from './markdown-fence';
 
 const TAVERN_PROJECT_PROPERTY = 'tavern';
 const TAVERN_PROJECT_FRONTMATTER = 'project';
@@ -8,8 +9,6 @@ const DONE_SECTION_NAME = 'Done';
 const SECTION_HEADING_PATTERN = /^##\s+(.+?)\s*$/;
 const TITLE_PATTERN = /^#\s+(.+?)\s*$/;
 const TASK_PATTERN = /^(\s*)- \[([ xX])\]\s*(.*)$/;
-const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-
 type ProjectBodyLine = { raw: string; fenced: boolean };
 
 type ProjectNote = {
@@ -411,24 +410,11 @@ function parseFrontmatter(lines: string[]): {
 
 /** Retain every raw line while marking fenced examples before recognizing any Markdown structure. */
 function markdownBodyLines(lines: string[]): ProjectBodyLine[] {
-	let fence: { marker: string; length: number } | undefined;
+	let fence: MarkdownFence | undefined;
 	return lines.map((raw) => {
-		const match = raw.match(FENCE_PATTERN);
-		if (fence) {
-			if (
-				match?.[1]?.[0] === fence.marker &&
-				match[1].length >= fence.length &&
-				!match[2]?.trim()
-			) {
-				fence = undefined;
-			}
-			return { raw, fenced: true };
-		}
-		if (match && !(match[1]!.startsWith('`') && match[2]!.includes('`'))) {
-			fence = { marker: match[1]![0]!, length: match[1]!.length };
-			return { raw, fenced: true };
-		}
-		return { raw, fenced: false };
+		const state = scanMarkdownFence(raw, fence);
+		fence = state.open;
+		return { raw, fenced: state.literal };
 	});
 }
 

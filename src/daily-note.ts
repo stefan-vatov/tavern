@@ -1,4 +1,5 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
+import { scanMarkdownFence, type MarkdownFence } from './markdown-fence';
 import type { ProjectTask } from './project-note';
 import type { TaskEditResult } from './task-edit';
 
@@ -71,25 +72,14 @@ function parseDailyNote(markdown: string): DailyNote {
 			? lines.findIndex((line, index) => index > 0 && /^(---|\.\.\.)$/.test(line.raw))
 			: -1;
 	let sectionName = '';
-	let fence: { marker: string; length: number } | undefined = undefined;
+	let fence: MarkdownFence | undefined = undefined;
 	for (const [lineIndex, { raw }] of lines.entries()) {
 		if (lineIndex <= frontmatterEnd) {
 			continue;
 		}
-		const fenceMatch = raw.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-		if (fence) {
-			items.push({ type: 'text', raw, lineIndex });
-			if (
-				fenceMatch?.[1]?.[0] === fence.marker &&
-				fenceMatch[1].length >= fence.length &&
-				!fenceMatch[2]?.trim()
-			) {
-				fence = undefined;
-			}
-			continue;
-		}
-		if (fenceMatch) {
-			fence = { marker: fenceMatch[1]![0]!, length: fenceMatch[1]!.length };
+		const state = scanMarkdownFence(raw, fence);
+		fence = state.open;
+		if (state.literal) {
 			items.push({ type: 'text', raw, lineIndex });
 			continue;
 		}

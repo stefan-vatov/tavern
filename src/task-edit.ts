@@ -1,5 +1,6 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
 import { parseDailyNote } from './daily-note';
+import { scanMarkdownFence, type MarkdownFence } from './markdown-fence';
 
 type TaskEditTree = { text: string; children: TaskEditTree[] };
 type TaskEditPlan = { text: string; children: TaskEditTree[]; siblings: TaskEditTree[] };
@@ -54,19 +55,13 @@ function taskHasChildren(markdown: string, lineIndex: number): boolean {
 
 function subtreeEnd(lines: EditLine[], lineIndex: number, indent: string): number {
 	let end = lineIndex + 1;
-	let fence: { marker: string; length: number } | undefined = undefined;
+	let fence: MarkdownFence | undefined = undefined;
 	for (let index = end; index < lines.length; index += 1) {
 		const { raw } = lines[index]!;
-		const fenceMatch = raw.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+		const state = scanMarkdownFence(raw, fence);
 		if (fence) {
 			end = index + 1;
-			if (
-				fenceMatch?.[1]?.[0] === fence.marker &&
-				fenceMatch[1].length >= fence.length &&
-				!fenceMatch[2]?.trim()
-			) {
-				fence = undefined;
-			}
+			fence = state.open;
 			continue;
 		}
 		if (!raw.trim()) {
@@ -75,9 +70,7 @@ function subtreeEnd(lines: EditLine[], lineIndex: number, indent: string): numbe
 		if (/^ {0,3}#{1,6}\s+/.test(raw) || width(raw.match(/^[\t ]*/)?.[0] ?? '') <= width(indent)) {
 			break;
 		}
-		if (fenceMatch) {
-			fence = { marker: fenceMatch[1]![0]!, length: fenceMatch[1]!.length };
-		}
+		fence = state.open;
 		end = index + 1;
 	}
 	return end;

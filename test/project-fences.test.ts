@@ -1,8 +1,10 @@
 /* eslint-disable eslint/no-magic-numbers */
 import { Effect, Exit } from 'effect';
+import { parseDailyNote } from '../src/daily-note';
 import { completeProjectTask } from '../src/project-actions';
 import { buildProjectLibrary, projectTasks } from '../src/project-library';
 import { countMarkdownBlockIds, parseProjectNote, serializeProjectNote } from '../src/project-note';
+import { applyTaskDelete } from '../src/task-edit';
 
 const projectMarkdown = (body: string[]): string =>
 	['---', 'tavern: project', '---', ...body, ''].join('\n');
@@ -131,7 +133,20 @@ describe('project fenced code', () => {
 			expect(note.sections.flatMap((section) => section.tasks).map((task) => task.text)).toEqual([
 				'Real task',
 			]);
+			expect(parseDailyNote(markdown).tasks.map((task) => task.text)).toEqual(['Real task']);
 			expect(serializeProjectNote(note)).toBe(markdown);
 		},
 	);
+
+	it('keeps the next task when deleting a tree containing a fence-like text line', () => {
+		const markdown = projectMarkdown([
+			'## Backlog',
+			'- [ ] Remove',
+			'  ```invalid`info',
+			'- [ ] Keep',
+		]);
+		const [task] = parseDailyNote(markdown).tasks;
+		const result = applyTaskDelete(markdown, task!.lineIndex, 'tree');
+		expect(result.markdown).toBe(projectMarkdown(['## Backlog', '- [ ] Keep']));
+	});
 });
