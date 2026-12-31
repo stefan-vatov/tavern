@@ -1,3 +1,10 @@
+## [1.21.5](https://github.com/stefan-vatov/tavern/compare/1.21.4...1.21.5) (2026-12-31)
+
+### Bug Fixes
+
+- **editor:** guard one-line typing when the document has no editing command ([ce78767](https://github.com/stefan-vatov/tavern/commit/ce787670dffb554e344ba1445e05373b0c4967e3))
+- **project-note:** ignore fenced code blocks when parsing ([a7cf743](https://github.com/stefan-vatov/tavern/commit/a7cf74329a532bc23f6a378f77b230c620843f36))
+
 ## [1.21.4](https://github.com/stefan-vatov/tavern/compare/1.21.3...1.21.4) (2026-12-31)
 
 ### Bug Fixes
