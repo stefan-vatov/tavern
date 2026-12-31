@@ -1,3 +1,10 @@
+## [1.21.2](https://github.com/stefan-vatov/tavern/compare/1.21.1...1.21.2) (2026-12-31)
+
+### Bug Fixes
+
+- **project-focus:** preserve crlf line endings when editing focus ([9941c8a](https://github.com/stefan-vatov/tavern/commit/9941c8a7afa3d656addfe0e8a5200ce5dc1ace54))
+- **project-note:** reject moving a task into its own descendants ([84b7520](https://github.com/stefan-vatov/tavern/commit/84b7520566b103c77786ee86601020c2d90a0f6f))
+
 ## [1.21.1](https://github.com/stefan-vatov/tavern/compare/1.21.0...1.21.1) (2026-12-07)
 
 ### Bug Fixes
