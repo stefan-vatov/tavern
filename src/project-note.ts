@@ -727,15 +727,23 @@ function findNextTaskGroupStart(
 function findTaskGroupEnd(section: ProjectSection, taskLineIndex: number, indent: string): number {
 	const baseIndent = indentWidth(indent);
 	let endIndex = taskLineIndex + 1;
+	let fence: MarkdownFence | undefined = undefined;
 	for (let index = endIndex; index < section.lines.length; index += 1) {
-		const line = section.lines[index]!;
-		if (!line.raw.trim()) {
+		const { raw } = section.lines[index]!;
+		const state = scanMarkdownFence(raw, fence);
+		if (fence) {
+			endIndex = index + 1;
+			fence = state.open;
 			continue;
 		}
-		const lineIndent = line.raw.match(/^[\t ]*/)?.[0] ?? '';
+		if (!raw.trim()) {
+			continue;
+		}
+		const lineIndent = raw.match(/^[\t ]*/)?.[0] ?? '';
 		if (indentWidth(lineIndent) <= baseIndent) {
 			break;
 		}
+		fence = state.open;
 		endIndex = index + 1;
 	}
 

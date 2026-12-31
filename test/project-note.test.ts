@@ -241,6 +241,68 @@ tavern: project
 		});
 		/* eslint-enable eslint/max-statements */
 
+		it('should ignore titles, section headings, and tasks inside fenced code blocks', () => {
+			const markdown = [
+				'---',
+				'tavern: project',
+				'---',
+				'```markdown',
+				'# Fake preamble title',
+				'## Fake preamble section',
+				'```',
+				'# Real title',
+				'',
+				'## Active',
+				'',
+				'Inline ``` backticks do not open a fence',
+				'- [ ] Real task',
+				'',
+				'## Notes & Decisions',
+				'',
+				'~~~~md',
+				'## Done',
+				'- [ ] Example in tilde fence',
+				'```',
+				'~~~',
+				'- [ ] Still inside after shorter tilde fence',
+				'~~~~info-does-not-close',
+				'- [x] Still in tilde fence',
+				'~~~~   ',
+				'```md',
+				'~~~~',
+				'## Backlog',
+				'- [ ] Example in backtick fence',
+				'```',
+				'- [ ] Task after fences',
+				'',
+			].join('\n');
+			const note = Effect.runSync(parseProjectNote(markdown));
+
+			expect(note.title).toBe('Real title');
+			expect(note.sections.map((section) => section.name)).toEqual(['Active', 'Notes & Decisions']);
+			expect(note.sections.flatMap((section) => section.tasks).map((task) => task.text)).toEqual([
+				'Real task',
+				'Task after fences',
+			]);
+			expect(serializeProjectNote(note)).toBe(markdown);
+
+			const sectionless = Effect.runSync(
+				parseProjectNote(
+					[
+						'---',
+						'tavern: project',
+						'---',
+						'```md',
+						'# Not a title',
+						'## Not a section',
+						'```',
+					].join('\n'),
+				),
+			);
+			expect(sectionless.title).toBe('Untitled project');
+			expect(sectionless.sections).toEqual([]);
+		});
+
 		it('should trim frontmatter and ignore markdown that only looks like headings or tasks', () => {
 			const note = Effect.runSync(
 				parseProjectNote(`---
@@ -744,6 +806,37 @@ tavern: project
 `);
 		});
 
+		it('should create a real Done section instead of appending to a fenced Done heading', () => {
+			const markdown = [
+				'---',
+				'tavern: project',
+				'---',
+				'# Docs Project',
+				'',
+				'## Active',
+				'',
+				'- [ ] Real task',
+				'',
+				'## Notes & Decisions',
+				'',
+				'```markdown',
+				'## Done',
+				'- [ ] Example task inside fence',
+				'```',
+				'',
+			].join('\n');
+			const completed = Effect.runSync(
+				parseProjectNote(markdown).pipe(
+					Effect.flatMap((note) => completeTask(note, note.sections[0]?.tasks[0]?.id ?? '')),
+					Effect.map(serializeProjectNote),
+				),
+			);
+
+			expect(completed).toContain(
+				'## Done\n\n- [x] Real task\n\n## Notes & Decisions\n\n```markdown\n## Done\n- [ ] Example task inside fence\n```',
+			);
+		});
+
 		it('should fail when task id is not found', () => {
 			const error = Effect.runSync(
 				parseProjectNote(PROJECT_MARKDOWN).pipe(
@@ -839,6 +932,71 @@ tavern: project
 
 			expect(serialized).toContain(
 				'## Backlog\n\n- [ ] Implement board\n\t- [ ] Keep child task\n- [x] Already done',
+			);
+		});
+
+		it('should keep an indented fenced block with its task without swallowing a sibling fence', () => {
+			const markdown = [
+				'---',
+				'tavern: project',
+				'---',
+				'# Fenced Details',
+				'',
+				'## Backlog',
+				'',
+				'- [ ] First',
+				'  ```md',
+				'unindented line inside fence',
+				'',
+				'  - [ ] Not a child task',
+				'  ```',
+				'- [ ] Second',
+				'```md',
+				'sibling fence',
+				'```',
+				'',
+			].join('\n');
+			const note = Effect.runSync(parseProjectNote(markdown));
+			expect(note.sections[0]?.tasks.map((task) => task.text)).toEqual(['First', 'Second']);
+
+			const reordered = Effect.runSync(
+				reorderTask(note, note.sections[0]!.tasks[0]!.id, 'down').pipe(
+					Effect.map(serializeProjectNote),
+				),
+			);
+			expect(reordered).toBe(
+				[
+					'---',
+					'tavern: project',
+					'---',
+					'# Fenced Details',
+					'',
+					'## Backlog',
+					'',
+					'- [ ] Second',
+					'- [ ] First',
+					'  ```md',
+					'unindented line inside fence',
+					'',
+					'  - [ ] Not a child task',
+					'  ```',
+					'```md',
+					'sibling fence',
+					'```',
+					'',
+				].join('\n'),
+			);
+
+			const nested = Effect.runSync(
+				moveTaskToPosition({
+					note,
+					placement: 'child',
+					sourceTaskId: note.sections[0]!.tasks[0]!.id,
+					targetTaskId: note.sections[0]!.tasks[1]!.id,
+				}).pipe(Effect.map(serializeProjectNote)),
+			);
+			expect(nested).toContain(
+				'- [ ] Second\n  - [ ] First\n    ```md\n  unindented line inside fence\n\n    - [ ] Not a child task\n    ```',
 			);
 		});
 

@@ -4,6 +4,7 @@ import { parseProjectNote } from '../src/project-note';
 import { buildProjectLibrary, projectTasks } from '../src/project-library';
 import {
 	addProjectTask,
+	addProjectTaskPlan,
 	completeProjectTask,
 	deleteProjectTask,
 	editProjectTask,
@@ -144,6 +145,36 @@ describe('project actions', () => {
 			{ id: 'block:parent', checked: false, text: 'Revised parent' },
 			{ id: 'block:child', checked: false, text: 'Child' },
 		]);
+	});
+
+	it('creates a real section instead of staging into a fenced heading in addProjectTaskPlan', () => {
+		const markdown = [
+			'---',
+			'tavern: project',
+			'---',
+			'# Docs Project',
+			'',
+			'## Active',
+			'',
+			'- [ ] Real task',
+			'',
+			'## Notes & Decisions',
+			'',
+			'```markdown',
+			'## Backlog',
+			'- [ ] Example task inside fence',
+			'## Done',
+			'- [x] Example done',
+			'```',
+			'',
+		].join('\n');
+		const added = Effect.runSync(
+			addProjectTaskPlan(markdown, 'Backlog', { text: 'New task', children: [], siblings: [] }),
+		);
+
+		expect(added.markdown).toContain(
+			'## Backlog\n\n- [ ] New task\n\n## Notes & Decisions\n\n```markdown\n## Backlog\n- [ ] Example task inside fence\n## Done\n- [x] Example done\n```',
+		);
 	});
 
 	it('fails closed when the source or target block ID identifies more than one task', () => {
