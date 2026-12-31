@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hasFocusedField, isFocusedValue, withFocusedField } from '../src/project-focus';
 
 const note = '---\nStatus:\ntavern: project\n---\n# A\n';
+const crlfNote = '---\r\nStatus:\r\ntavern: project\r\n---\r\n# A\r\n';
 
 describe('project focus frontmatter', () => {
 	it('reads focused values', () => {
@@ -29,7 +30,19 @@ describe('project focus frontmatter', () => {
 		);
 	});
 
+	it('detects and edits the field in a CRLF note while preserving line endings', () => {
+		expect(hasFocusedField(crlfNote)).toBe(false);
+		expect(withFocusedField(crlfNote, false)).toBe(
+			'---\r\nStatus:\r\ntavern: project\r\nfocused: false\r\n---\r\n# A\r\n',
+		);
+		expect(hasFocusedField('---\r\nfocused: false\r\n---\r\n')).toBe(true);
+		expect(withFocusedField('---\r\nfocused: false\r\ntavern: project\r\n---\r\n', true)).toBe(
+			'---\r\nfocused: true\r\ntavern: project\r\n---\r\n',
+		);
+	});
+
 	it('leaves markdown without frontmatter unchanged', () => {
 		expect(withFocusedField('# A\n', true)).toBe('# A\n');
+		expect(withFocusedField('# A\r\n', true)).toBe('# A\r\n');
 	});
 });

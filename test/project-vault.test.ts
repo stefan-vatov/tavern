@@ -407,4 +407,18 @@ describe('project vault adapter', () => {
 
 		expect(files['04_Projects/Pi.md']).toContain('focused: true');
 	});
+
+	it('should migrate and toggle focused on a CRLF project note without changing line endings', async () => {
+		const crlfProject = PROJECT_MARKDOWN.replace(/\n/g, '\r\n');
+		const { files, vault } = buildVault({ '04_Projects/Pi.md': crlfProject });
+
+		expect(await Effect.runPromise(migrateVaultFocusedField(vault, ['04_Projects']))).toBe(1);
+		expect(files['04_Projects/Pi.md']).toContain('tavern: project\r\nfocused: false\r\n---');
+		expect(files['04_Projects/Pi.md']!.replace(/\r\n/g, '')).not.toContain('\n');
+		expect(await Effect.runPromise(migrateVaultFocusedField(vault, ['04_Projects']))).toBe(0);
+
+		await Effect.runPromise(setVaultProjectFocused(vault, '04_Projects/Pi.md', true));
+
+		expect(files['04_Projects/Pi.md']).toContain('focused: true\r\n');
+	});
 });
