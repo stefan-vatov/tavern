@@ -7,7 +7,7 @@ import {
 	parseDailyNote,
 	type DailyTask,
 } from './daily-note';
-import { indentWidth, parseProjectNote } from './project-note';
+import { countMarkdownBlockIds, indentWidth, parseProjectNote } from './project-note';
 import {
 	applyTaskDelete,
 	applyTaskEdit,
@@ -104,10 +104,11 @@ class LinkedTaskDocument {
 
 	block(blockId: string): LocatedTask {
 		const matches = this.tasks().filter((task) => task.blockId === blockId);
-		const occurrences = this.lines.filter(
-			(line) => line.raw.match(/(?:^|\s)\^([A-Za-z0-9-]+)\s*$/)?.[1] === blockId,
+		const occurrences = countMarkdownBlockIds(
+			this.lines.map((line) => line.raw),
+			blockId,
 		);
-		if (matches.length !== 1 || occurrences.length !== 1) {
+		if (matches.length !== 1 || occurrences !== 1) {
 			throw new Error(`Linked task block ^${blockId} was missing or ambiguous.`);
 		}
 		return matches[0]!;

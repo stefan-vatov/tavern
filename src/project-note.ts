@@ -8,6 +8,9 @@ const DONE_SECTION_NAME = 'Done';
 const SECTION_HEADING_PATTERN = /^##\s+(.+?)\s*$/;
 const TITLE_PATTERN = /^#\s+(.+?)\s*$/;
 const TASK_PATTERN = /^(\s*)- \[([ xX])\]\s*(.*)$/;
+const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+type ProjectBodyLine = { raw: string; fenced: boolean };
 
 type ProjectNote = {
 	frontmatter: Record<string, string>;
@@ -73,8 +76,10 @@ function parseProjectNote(markdown: string): Effect.Effect<ProjectNote, ProjectN
 			});
 		}
 
-		const bodyLines = lines.slice(bodyStartIndex);
-		const firstSectionIndex = bodyLines.findIndex((line) => SECTION_HEADING_PATTERN.test(line));
+		const bodyLines = markdownBodyLines(lines.slice(bodyStartIndex));
+		const firstSectionIndex = bodyLines.findIndex(
+			({ raw, fenced }) => !fenced && SECTION_HEADING_PATTERN.test(raw),
+		);
 		const preambleLines =
 			firstSectionIndex === -1 ? bodyLines : bodyLines.slice(0, firstSectionIndex);
 		const sectionLines = firstSectionIndex === -1 ? [] : bodyLines.slice(firstSectionIndex);
@@ -83,7 +88,7 @@ function parseProjectNote(markdown: string): Effect.Effect<ProjectNote, ProjectN
 		const note = {
 			frontmatter,
 			frontmatterLines,
-			preambleLines,
+			preambleLines: preambleLines.map(({ raw }) => raw),
 			sections: parseSections(sectionLines),
 			title,
 		};
@@ -404,12 +409,42 @@ function parseFrontmatter(lines: string[]): {
 	};
 }
 
-function parseSections(lines: string[]): ProjectSection[] {
+/** Retain every raw line while marking fenced examples before recognizing any Markdown structure. */
+function markdownBodyLines(lines: string[]): ProjectBodyLine[] {
+	let fence: { marker: string; length: number } | undefined;
+	return lines.map((raw) => {
+		const match = raw.match(FENCE_PATTERN);
+		if (fence) {
+			if (
+				match?.[1]?.[0] === fence.marker &&
+				match[1].length >= fence.length &&
+				!match[2]?.trim()
+			) {
+				fence = undefined;
+			}
+			return { raw, fenced: true };
+		}
+		if (match && !(match[1]!.startsWith('`') && match[2]!.includes('`'))) {
+			fence = { marker: match[1]![0]!, length: match[1]!.length };
+			return { raw, fenced: true };
+		}
+		return { raw, fenced: false };
+	});
+}
+
+/** Literal examples do not introduce block identities; prose block IDs still count as collisions. */
+function countMarkdownBlockIds(lines: string[], blockId: string): number {
+	return markdownBodyLines(lines).filter(
+		({ raw, fenced }) => !fenced && raw.match(/(?:^|\s)\^([A-Za-z0-9-]+)\s*$/)?.[1] === blockId,
+	).length;
+}
+
+function parseSections(lines: ProjectBodyLine[]): ProjectSection[] {
 	const sections: ProjectSection[] = [];
 	let activeSection: ProjectSection | undefined;
 
-	for (const line of lines) {
-		const headingMatch = line.match(SECTION_HEADING_PATTERN);
+	for (const { raw: line, fenced } of lines) {
+		const headingMatch = !fenced && line.match(SECTION_HEADING_PATTERN);
 		if (headingMatch) {
 			activeSection = { lines: [], name: headingMatch[1] ?? '', tasks: [] };
 			sections.push(activeSection);
@@ -421,7 +456,9 @@ function parseSections(lines: string[]): ProjectSection[] {
 			continue;
 		}
 
-		const sectionLine = parseSectionLine(line, activeSection.name, activeSection.lines.length);
+		const sectionLine: SectionLine = fenced
+			? { raw: line, type: 'text' }
+			: parseSectionLine(line, activeSection.name, activeSection.lines.length);
 		activeSection.lines.push(sectionLine);
 		if (sectionLine.type === 'task') {
 			activeSection.tasks.push(sectionLine.task);
@@ -459,8 +496,10 @@ function parseSectionLine(line: string, sectionName: string, lineIndex: number):
 	};
 }
 
-function findTitle(lines: string[]): string | undefined {
-	return lines.find((line) => TITLE_PATTERN.test(line))?.match(TITLE_PATTERN)?.[1];
+function findTitle(lines: ProjectBodyLine[]): string | undefined {
+	return lines
+		.find(({ raw, fenced }) => !fenced && TITLE_PATTERN.test(raw))
+		?.raw.match(TITLE_PATTERN)?.[1];
 }
 
 function cloneProjectNote(note: ProjectNote): ProjectNote {
@@ -806,6 +845,7 @@ function indentWidth(indent: string): number {
 export {
 	addTaskToSection,
 	completeTask,
+	countMarkdownBlockIds,
 	deleteTask,
 	editTaskText,
 	indentWidth,

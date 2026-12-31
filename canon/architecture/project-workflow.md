@@ -5,6 +5,7 @@ scope:
   - 'focus queue'
 validation:
   - test/project-note.test.ts
+  - test/project-fences.test.ts
   - test/project-library.test.ts
   - test/view.test.ts
   - test/project-focus.test.ts
@@ -31,6 +32,10 @@ recognition and configured folder rules belong to the standards.
 Project notes accept arbitrary second-level Markdown headings as sections;
 the familiar workflow names are examples, not a fixed set of states. A note
 without sections is valid, and parsing it does not invent sections.
+
+Fenced code is literal content: its headings and checkbox examples do not become
+the project title, sections, or actionable tasks. Parsing and unrelated task
+operations retain the raw fenced lines.
 
 Completing a task checks it and moves it to `Done`, creating that section if
 needed. Moving or reordering a parent carries its nested task tree and preserves

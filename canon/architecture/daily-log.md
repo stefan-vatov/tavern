@@ -4,6 +4,7 @@ scope:
   - daily log
   - linked tasks
 validation:
+  - test/project-fences.test.ts
   - test/daily-note.test.ts
   - test/daily-note-creator.test.ts
   - test/settings.test.ts
@@ -143,6 +144,7 @@ by note path and block ID. Copying an already linked task retains its source
 identity and adds a distinct copy endpoint.
 
 The block ID, rather than task text or line position, identifies a linked task.
+Fenced block-ID examples are literal text and do not count toward endpoint uniqueness.
 Editing or reordering a task while retaining its ID preserves that identity.
 Tavern treats linked endpoints as representations of the same task. Markdown
 remains usable without Tavern.

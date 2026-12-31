@@ -1,7 +1,7 @@
 /* eslint-disable eslint/func-style, eslint/max-statements, eslint/no-continue, eslint/no-magic-numbers, eslint/no-ternary */
 import type { DailyLogVault } from './daily-log-store';
 import { LinkedTaskDocument, type TaskLine } from './linked-task-document';
-import { indentWidth } from './project-note';
+import { countMarkdownBlockIds, indentWidth } from './project-note';
 import type { TaskDeleteMode, TaskEditPlan } from './task-edit';
 
 type TaskEndpoint = { path: string; blockId: string };
@@ -746,9 +746,10 @@ class LinkedTaskOperations {
 				}
 				if (
 					task.blockId &&
-					destination.lines.some(
-						(line) => line.raw.match(/(?:^|\s)\^([A-Za-z0-9-]+)\s*$/)?.[1] === task.blockId,
-					)
+					countMarkdownBlockIds(
+						destination.lines.map((line) => line.raw),
+						task.blockId,
+					) > 0
 				) {
 					throw new Error(`Backlog task block ^${task.blockId} already exists in the destination.`);
 				}
