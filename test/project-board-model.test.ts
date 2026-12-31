@@ -35,6 +35,35 @@ tavern: project
 `;
 
 describe('project board model', () => {
+	it.each([
+		{ kind: 'backtick', example: ['```md', '- [ ] Example', '```'], expected: ['Real task'] },
+		{ kind: 'tilde', example: ['~~~md', '- [ ] Example', '~~~'], expected: ['Real task'] },
+		{ kind: 'unfenced', example: ['- [ ] Example'], expected: ['Example', 'Real task'] },
+	])('counts only actionable rows for a $kind example', ({ example, expected }) => {
+		const path = '04_Projects/Demo.md';
+		const markdown = [
+			'---',
+			'tavern: project',
+			'---',
+			'# Demo',
+			'## Backlog',
+			...example,
+			'- [ ] Real task',
+		].join('\n');
+		const library = Effect.runSync(
+			buildProjectLibrary({ files: [{ path, markdown }], folders: ['04_Projects'] }),
+		);
+		const model = createProjectBoardModel({
+			boardTaskKeys: [],
+			library,
+			query: '',
+			selectedPath: path,
+		});
+
+		expect(model.openTaskCount).toBe(expected.length);
+		expect(projectTasks(library).map((task) => task.text)).toEqual(expected);
+	});
+
 	it('should derive visible projects, selected project, task counts, and focus queue', () => {
 		const library = Effect.runSync(
 			buildProjectLibrary({
