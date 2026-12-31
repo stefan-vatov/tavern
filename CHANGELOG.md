@@ -1,3 +1,9 @@
+## [1.21.4](https://github.com/stefan-vatov/tavern/compare/1.21.3...1.21.4) (2026-12-31)
+
+### Bug Fixes
+
+- **parser:** share markdown fence rules across task actions ([6891c01](https://github.com/stefan-vatov/tavern/commit/6891c014031f2633b292256bb77930c827a52261))
+
 ## [1.21.3](https://github.com/stefan-vatov/tavern/compare/1.21.2...1.21.3) (2026-12-31)
 
 ### Bug Fixes
