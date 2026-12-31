@@ -184,6 +184,18 @@ function moveTaskToPosition({
 			});
 		}
 
+		if (
+			sourceLocation.sectionIndex === targetLocation.sectionIndex &&
+			targetLocation.taskLineIndex > sourceLocation.taskLineIndex &&
+			targetLocation.taskLineIndex <
+				findTaskGroupEnd(sourceSection, sourceLocation.taskLineIndex, sourceTaskLine.task.indent)
+		) {
+			return yield* new ProjectTaskError({
+				message: 'Cannot move a task inside its own children.',
+				taskId: sourceTaskId,
+			});
+		}
+
 		const taskGroup = removeTaskGroup(sourceSection, sourceLocation.taskLineIndex);
 		const adjustedTargetIndex = adjustedInsertionTargetIndex(
 			sourceLocation,

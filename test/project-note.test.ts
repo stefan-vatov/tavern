@@ -300,6 +300,7 @@ not a task - [ ] nope
 		});
 	});
 
+	// eslint-disable-next-line eslint/max-statements
 	describe('moveTaskToPosition', () => {
 		it('should insert a nested task tree before the target parent’s existing children', () => {
 			const markdown = [
@@ -496,6 +497,46 @@ not a task - [ ] nope
 				'## Backlog\n\n- [ ] Implement board\n- [x] Already done\n- [ ] Keep child task',
 			);
 		});
+
+		it.each(['before', 'after', 'child'] as const)(
+			'should reject moving a parent %s its own descendant',
+			(placement) => {
+				const markdown = [
+					'---',
+					'tavern: project',
+					'---',
+					'# P',
+					'',
+					'## Backlog',
+					'',
+					'- [ ] Parent',
+					'  - [ ] Child',
+					'    - [ ] Grand',
+					'- [ ] Other',
+					'',
+				].join('\n');
+				const note = Effect.runSync(parseProjectNote(markdown));
+				const parent = note.sections[0]!.tasks.find((task) => task.text === 'Parent')!;
+				const child = note.sections[0]!.tasks.find((task) => task.text === 'Child')!;
+				const error = Effect.runSync(
+					Effect.flip(
+						moveTaskToPosition({
+							note,
+							placement,
+							sourceTaskId: parent.id,
+							targetTaskId: child.id,
+						}),
+					),
+				);
+
+				if (!('taskId' in error)) {
+					throw new Error('expected a task error');
+				}
+				expect(error.message).toBe('Cannot move a task inside its own children.');
+				expect(error.taskId).toBe(parent.id);
+				expect(serializeProjectNote(note)).toBe(markdown);
+			},
+		);
 
 		it('should ignore dropping a task on itself', () => {
 			const serialized = Effect.runSync(
